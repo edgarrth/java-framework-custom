@@ -34,6 +34,14 @@ configurado, el saneamiento de la auditoría, el mapeo de errores y el convertid
 respuestas del servidor. Cubre los casos de éxito, fallo, timeout y rollback; los servicios JPA además
 provocan un fallo real de restricción en PostgreSQL y su rollback. Se amplía con los DTO y las
 integraciones propias del servicio. Nunca se ejecuta un canario con valores sensibles reales.
+{{#fw.exampleEvents}}
+Al no suministrar AsyncAPI, se incluye `ExampleCreated` en `{{fw.eventPackage}}` y su handler en
+`{{fw.handlerPackage}}`, con la suscripción `{{project.groupId}}.example.created.v1`.
+`ExampleCreatedHandlerTest` verifica el tipo del evento y su recepción; en el stack reactivo también
+comprueba que el procesamiento empieza al suscribirse. El ejemplo registra únicamente identificadores
+sintéticos: reemplaza el payload y la operación por el contrato y caso de uso de tu aplicación, sin
+registrar datos sensibles. Un contrato AsyncAPI sustituye este ejemplo por los eventos declarados.
+{{/fw.exampleEvents}}
 {{#fw.batch}}
 La prueba de aplicación importa dos veces un CSV sintético desde LocalStack S3 en PostgreSQL y
 comprueba la normalización, las filas filtradas y la supresión de duplicados. Esta prueba de

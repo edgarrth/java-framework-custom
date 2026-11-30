@@ -1,7 +1,8 @@
 package pe.axiz.core.tokenization.pan;
 
+import java.util.Arrays;
 import java.util.Map;
-import pe.axiz.core.carddata.Pan;
+import pe.axiz.core.carddata.PanDigits;
 import pe.axiz.core.tokenization.SensitiveValue;
 import pe.axiz.core.tokenization.TokenProfile;
 
@@ -24,11 +25,19 @@ public final class PanTokenProfile implements TokenProfile {
 
   @Override
   public SensitiveValue canonicalize(SensitiveValue input) {
-    return SensitiveValue.of(Pan.parse(input.reveal()).reveal());
+    return input.use(
+        chars -> {
+          char[] canonical = PanDigits.canonical(chars);
+          try {
+            return SensitiveValue.of(canonical);
+          } finally {
+            Arrays.fill(canonical, '\0');
+          }
+        });
   }
 
   @Override
   public Map<String, String> metadata(SensitiveValue canonical) {
-    return Map.of("last4", Pan.parse(canonical.reveal()).last4());
+    return canonical.use(chars -> Map.of("last4", PanDigits.last4(chars)));
   }
 }

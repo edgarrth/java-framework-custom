@@ -26,9 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslStoreBundle;
-import org.springframework.mock.env.MockEnvironment;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.kafka.KafkaContainer;
 import pe.axiz.core.commons.net.DataTransportSecurityPolicy;
@@ -122,10 +122,9 @@ class KafkaTlsIT {
 
   private static Map<String, Object> properties(
       KafkaConnectionDetails details, KafkaConnectionProperties.ClientKind kind) {
-    var environment =
-        new MockEnvironment().withProperty("spring.kafka.bootstrap-servers", "ignored.test:1");
-    var properties =
-        new HashMap<>(KafkaConnectionProperties.properties(environment, details, kind));
+    var kafka = new KafkaProperties();
+    kafka.setBootstrapServers(List.of("ignored.test:1"));
+    var properties = new HashMap<>(KafkaConnectionProperties.properties(kafka, details, kind));
     properties.putAll(
         Map.of(
             "request.timeout.ms",

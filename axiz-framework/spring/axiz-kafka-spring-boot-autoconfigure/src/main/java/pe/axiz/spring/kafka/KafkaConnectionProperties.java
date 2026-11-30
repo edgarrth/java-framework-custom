@@ -5,12 +5,10 @@ import java.util.Map;
 import org.apache.kafka.clients.CommonClientConfigs;
 import org.apache.kafka.common.config.SslConfigs;
 import org.jspecify.annotations.Nullable;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.boot.kafka.autoconfigure.SslBundleSslEngineFactory;
 import org.springframework.boot.ssl.SslBundle;
-import org.springframework.core.env.Environment;
 
 /**
  * Propiedades nativas de Kafka tomadas de la integración de Boot seleccionada; no se crea ningún
@@ -34,8 +32,7 @@ public final class KafkaConnectionProperties {
    * personalizaciones finales.
    */
   public static Map<String, Object> properties(
-      Environment environment, @Nullable KafkaConnectionDetails details, ClientKind kind) {
-    var properties = Binder.get(environment).bindOrCreate("spring.kafka", KafkaProperties.class);
+      KafkaProperties properties, @Nullable KafkaConnectionDetails details, ClientKind kind) {
     Map<String, Object> result =
         new HashMap<>(
             switch (kind) {

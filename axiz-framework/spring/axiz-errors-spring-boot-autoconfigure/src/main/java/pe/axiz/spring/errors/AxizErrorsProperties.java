@@ -1,6 +1,7 @@
 package pe.axiz.spring.errors;
 
 import java.util.List;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -16,13 +17,16 @@ import pe.axiz.core.errors.ErrorType;
  * @param exposeExternalDetail indica si las respuestas incluyen el nombre y el código de la
  *     dependencia que falla
  * @param catalog catálogo de errores del servicio
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.errors")
 public record AxizErrorsProperties(
+    @DefaultValue("true") Boolean enabled,
     @DefaultValue("") String typeBaseUri,
     @DefaultValue("false") boolean exposeExternalDetail,
     @DefaultValue List<CatalogEntry> catalog) {
   public AxizErrorsProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     catalog = List.copyOf(catalog);
   }
 

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import pe.axiz.codegen.ArtifactGenerator;
 import pe.axiz.codegen.ProjectGenerator;
+import pe.axiz.codegen.ServiceRoles;
 import pe.axiz.codegen.model.Archetype;
 import pe.axiz.codegen.model.Extension;
 import pe.axiz.codegen.model.ProjectRequest;
@@ -232,7 +233,7 @@ public final class SampleProjects {
             : "";
     return switch (archetype.name()) {
       case "business" -> "sample-orders" + variant;
-      case "event-processor" -> "sample-notifications" + variant + "-processor";
+      case ServiceRoles.EVENT_PROCESSOR -> "sample-notifications" + variant + "-processor";
       case "batch" -> "sample-settlement" + variant + "-batch";
       default -> "sample" + variant + "-" + archetype.name();
     };

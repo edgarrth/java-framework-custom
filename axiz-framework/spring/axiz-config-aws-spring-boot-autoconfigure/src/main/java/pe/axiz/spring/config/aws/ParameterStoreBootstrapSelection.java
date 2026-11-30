@@ -1,7 +1,6 @@
 package pe.axiz.spring.config.aws;
 
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.PropertySource;
 import pe.axiz.spring.config.ConfigurationEnvironment;
 
@@ -15,16 +14,15 @@ final class ParameterStoreBootstrapSelection
   record Selection(
       @Nullable String environment, boolean enabled, String application, String prefix) {}
 
-  ParameterStoreBootstrapSelection(ConfigurableEnvironment environment) {
-    super(NAME, capture(environment));
+  ParameterStoreBootstrapSelection(Selection selection) {
+    super(NAME, validate(selection));
   }
 
-  private static Selection capture(ConfigurableEnvironment env) {
-    boolean enabled = env.getProperty("axiz.config.parameter-store.enabled", Boolean.class, false);
-    String environment =
-        ConfigurationEnvironment.normalize(env.getProperty("axiz.config.environment"));
-    String application = env.getProperty("axiz.config.parameter-store.application", "");
-    String prefix = env.getProperty("axiz.config.parameter-store.prefix", "/axiz");
+  private static Selection validate(Selection selection) {
+    boolean enabled = selection.enabled();
+    String environment = selection.environment();
+    String application = selection.application();
+    String prefix = selection.prefix();
     if (enabled) {
       ConfigurationEnvironment.requireEnvironment(environment);
       if (!application.matches("[a-zA-Z0-9][a-zA-Z0-9_.-]*"))
@@ -34,7 +32,7 @@ final class ParameterStoreBootstrapSelection
       if (!validPrefix(prefix))
         throw new IllegalStateException("Invalid axiz.config.parameter-store.prefix");
     }
-    return new Selection(environment, enabled, application, prefix);
+    return selection;
   }
 
   private static boolean validPrefix(String value) {

@@ -25,11 +25,12 @@ aplicación ni modelos de dominio.
 Tipos públicos que declara este módulo:
 
 - `AxizSequenceR2dbcAutoConfiguration`
-- `AxizSequenceR2dbcProperties`
 
 ## Configuración
 
-Prefijos de propiedades propios: `axiz.sequence.*`.
+El nombre de la tabla se enlaza mediante `AxizSequenceStoreProperties`, cuyo propietario es `axiz-sequence-spring-boot-autoconfigure`.
+
+Prefijos de propiedades consumidos: `axiz.sequence.*`.
 
 ## Operación
 

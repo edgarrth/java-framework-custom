@@ -12,12 +12,12 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.observability.aws.AwsObservability;
 import pe.axiz.adapter.secrets.aws.ParameterStoreAsyncResolver;
 import pe.axiz.adapter.secrets.aws.SecretsManagerAsyncResolver;
 import pe.axiz.core.secrets.AsyncSecretResolver;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.secrets.AsyncSecretSource;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerAsyncClient;
 import software.amazon.awssdk.services.ssm.SsmAsyncClient;
@@ -48,13 +48,13 @@ public class AxizSecretsNativeAwsAutoConfiguration {
     @ConditionalOnMissingBean
     SecretsManagerAsyncClient axizSecretsManagerAsyncClient(
         @Qualifier("axizSecretsManagerAsyncAwsResources") AsyncAwsClients clients,
-        Environment env,
+        AwsClientConfiguration env,
         ObjectProvider<ObservationRegistry> observations) {
       return AwsObservability.configured(
           clients,
           SecretsManagerAsyncClient.builder(),
           observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "secretsmanager");
     }
 
@@ -77,13 +77,13 @@ public class AxizSecretsNativeAwsAutoConfiguration {
     @ConditionalOnMissingBean
     SsmAsyncClient axizSsmAsyncClient(
         @Qualifier("axizSsmAsyncAwsResources") AsyncAwsClients clients,
-        Environment env,
+        AwsClientConfiguration env,
         ObjectProvider<ObservationRegistry> observations) {
       return AwsObservability.configured(
           clients,
           SsmAsyncClient.builder(),
           observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "ssm");
     }
 

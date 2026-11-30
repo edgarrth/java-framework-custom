@@ -22,7 +22,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.Ordered;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.audit.AsyncAuditEventPublisher;
 import pe.axiz.core.audit.AuditIntegrityMetrics;
 import pe.axiz.core.audit.Auditable;
@@ -34,6 +33,7 @@ import pe.axiz.core.audit.QueuedAsyncAuditPublisher;
 import pe.axiz.core.audit.SealingAsyncAuditPublisher;
 import pe.axiz.core.id.IdGenerator;
 import pe.axiz.core.sensitive.ObjectMasker;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
 import pe.axiz.spring.foundation.ReactiveDispatchBoundary;
 
 /** Cableado de auditoría nativa para aplicaciones reactivas; nunca adapta un destino imperativo. */
@@ -41,7 +41,7 @@ import pe.axiz.spring.foundation.ReactiveDispatchBoundary;
 @ConditionalOnClass(name = "reactor.core.publisher.Mono")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
 @ConditionalOnBooleanProperty(name = "axiz.audit.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizAuditProperties.class)
+@EnableConfigurationProperties({AxizAuditProperties.class, ApplicationIdentityProperties.class})
 public class AxizNativeAuditAutoConfiguration {
   @Bean
   ReactiveDispatchBoundary axizReactiveAuditDispatchBoundary() {
@@ -129,13 +129,13 @@ public class AxizNativeAuditAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean
   ReactiveAuditTrail axizReactiveAuditTrail(
-      Environment env,
+      ApplicationIdentityProperties app,
       ReactiveAuditPublisher publisher,
       ObjectProvider<ObjectMasker> masker,
       ObjectProvider<IdGenerator> ids,
       ObjectProvider<Clock> clock) {
     return new ReactiveAuditTrail(
-        env.getProperty("spring.application.name", "application"),
+        app.nameOrApplication(),
         publisher,
         masker.getIfAvailable(ObjectMasker::defaults),
         ids.getIfAvailable(IdGenerator::uuidV7),

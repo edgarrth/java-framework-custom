@@ -11,6 +11,7 @@ import org.junit.jupiter.api.TestReporter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,6 +20,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import pe.axiz.core.idempotency.IdempotencyStore;
 import pe.axiz.spring.security.AxizJwtConverter;
 import pe.axiz.spring.test.EphemeralSecrets;
 import pe.axiz.spring.test.KafkaTestConfiguration;
@@ -55,7 +57,49 @@ class PaymentOrdersApplicationTest {
   }
 
   @Test
-  void startsAndReportsHealth(@Autowired MockMvc mvc) throws Exception {
+  void statusAuthorizationPrecedesBinding(
+      @Autowired MockMvc mvc, @Autowired AxizJwtConverter converter) throws Exception {
+    String route = "/v1/payment-orders/no-such-order/status";
+    String valid = "{\"status\":\"PROCESSING\"}";
+    for (String scope : new String[] {"payments:channel", "payments:read", "payments:process"}) {
+      var identity =
+          authentication(
+              converter.convert(
+                  Jwt.withTokenValue("synthetic-status-token")
+                      .header("alg", "RS256")
+                      .issuer("https://issuer.example.test")
+                      .subject("C-RECIPE")
+                      .claim("azp", "payment-process")
+                      .claim("scope", scope)
+                      .claim(
+                          "axiz_token_kind", scope.equals("payments:channel") ? "user" : "service")
+                      .build()));
+      if (scope.equals("payments:process")) {
+        for (String id : new String[] {"A".repeat(65), "a.b", "other@email", "á"}) {
+          mvc.perform(get("/v1/payment-orders/{id}", id).with(identity))
+              .andExpect(status().isBadRequest());
+          mvc.perform(
+                  post("/v1/payment-orders/{id}/status", id)
+                      .with(identity)
+                      .contentType(MediaType.APPLICATION_JSON)
+                      .content(valid))
+              .andExpect(status().isBadRequest());
+        }
+      }
+      for (String body : new String[] {"{}", valid}) {
+        mvc.perform(
+                post(route).with(identity).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(
+                status()
+                    .is(scope.equals("payments:process") ? (body.equals("{}") ? 400 : 404) : 403));
+      }
+    }
+  }
+
+  @Test
+  void startsAndReportsHealth(@Autowired MockMvc mvc, @Autowired ApplicationContext context)
+      throws Exception {
+    assertThat(context.getBeansOfType(IdempotencyStore.class)).isEmpty();
     mvc.perform(get("/actuator/health")).andExpect(status().isOk());
   }
 
@@ -85,6 +129,22 @@ class PaymentOrdersApplicationTest {
         {"customerId":"C-RECIPE","debtorAccount":"1910012345678",
          "creditorCci":"00219100123456789053","amount":15.75,"currency":"PEN"}
         """;
+    mvc.perform(
+            post("/v1/payment-orders")
+                .with(identity)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isBadRequest());
+    for (String invalidKey : new String[] {" ", "x".repeat(65)}) {
+      mvc.perform(
+              post("/v1/payment-orders")
+                  .with(identity)
+                  .header("Idempotency-Key", invalidKey)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(body))
+          .andExpect(status().isBadRequest());
+    }
+
     var first =
         mvc.perform(
                 post("/v1/payment-orders")
@@ -157,6 +217,23 @@ class PaymentOrdersApplicationTest {
             result ->
                 assertThat(result.getResponse().getContentType())
                     .startsWith("application/problem+json"));
+    var processor =
+        authentication(
+            converter.convert(
+                Jwt.withTokenValue("synthetic-process-token")
+                    .header("alg", "RS256")
+                    .issuer("https://issuer.example.test")
+                    .subject("payment-process")
+                    .claim("azp", "payment-process")
+                    .claim("scope", "payments:process")
+                    .claim("axiz_token_kind", "service")
+                    .build()));
+    mvc.perform(
+            post(first.getHeader("Location") + "/status")
+                .with(processor)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"PROCESSING\"}"))
+        .andExpect(status().isOk());
     evidence.publishEntry("axiz.capability.foundation", "servlet");
     evidence.publishEntry("axiz.capability.jpa", "aurora,servlet");
     evidence.publishEntry("axiz.capability.outbox", "aurora,servlet");

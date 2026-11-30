@@ -54,7 +54,7 @@ class TokenRedisBootstrapTest {
         new Redis("redis", 6379, true, "vault", "budget/password", Duration.ofMillis(100), 10);
     assertThrows(
         IllegalArgumentException.class,
-        () -> new AxizTokenizationRedisProperties("vault", policy, settings, true));
+        () -> new AxizTokenizationRedisProperties(null, "vault", policy, settings, true));
     assertThrows(
         IllegalArgumentException.class,
         () ->
@@ -98,10 +98,10 @@ class TokenRedisBootstrapTest {
     for (String namespace : new String[] {null, "", "INVALID"})
       assertThrows(
           IllegalArgumentException.class,
-          () -> new AxizTokenizationRedisProperties(namespace, null, valid, false));
+          () -> new AxizTokenizationRedisProperties(null, namespace, null, valid, false));
     assertThrows(
         NullPointerException.class,
-        () -> new AxizTokenizationRedisProperties("vault", null, valid, false));
+        () -> new AxizTokenizationRedisProperties(null, "vault", null, valid, false));
   }
 
   @Test

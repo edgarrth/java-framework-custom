@@ -39,7 +39,7 @@ paths:
       tags: [payments]
       summary: A payment with its beneficiary
       parameters:
-        - {name: paymentId, in: path, required: true, schema: {type: string}}
+        - {name: paymentId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$'}}
       responses:
         '200':
           description: The payment
@@ -95,7 +95,7 @@ components:
       additionalProperties: false
       required: [beneficiaryId, debtorAccount, amount, currency]
       properties:
-        beneficiaryId: {type: string, maxLength: 64}
+        beneficiaryId: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$'}
         debtorAccount: {type: string, pattern: '^[0-9]{10,20}$'}
         amount: {type: number, minimum: 0.01, maximum: 9999999999999999.99, multipleOf: 0.01}
         currency: {type: string, pattern: '^(PEN|USD)$'}

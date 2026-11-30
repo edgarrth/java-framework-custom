@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,6 +28,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import pe.axiz.core.errors.NotFoundException;
+import pe.axiz.core.idempotency.AsyncIdempotencyStore;
 import pe.axiz.core.messaging.EventFactory;
 import pe.axiz.core.messaging.EventPublisher;
 import pe.axiz.core.time.BusinessCalendar;
@@ -90,7 +92,9 @@ class PaymentsHistoryApplicationTest {
   @LocalServerPort int port;
 
   @Test
-  void startsAndReportsHealth(@Autowired WebTestClient client) {
+  void startsAndReportsHealth(
+      @Autowired WebTestClient client, @Autowired ApplicationContext context) {
+    assertThat(context.getBeansOfType(AsyncIdempotencyStore.class)).isEmpty();
     client.get().uri("/actuator/health").exchange().expectStatus().isOk();
   }
 

@@ -16,6 +16,10 @@ server:
   port: 8080
   shutdown: graceful
 axiz:
+  # La deduplicación de eventos pertenece al inbox R2DBC; no hay endpoints @Idempotent
+  # ni IdempotentCommand que necesiten un segundo almacén HTTP/CQRS.
+  idempotency:
+    enabled: false
   cqrs:
     authorization:
       unprotected: fail

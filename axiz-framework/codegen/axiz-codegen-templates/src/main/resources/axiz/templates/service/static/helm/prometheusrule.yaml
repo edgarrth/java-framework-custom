@@ -1,4 +1,4 @@
-{{- if and .Values.monitoring.prometheusRules.enabled (or .Values.monitoring.prometheusRules.audit .Values.monitoring.prometheusRules.outbox) }}
+{{- if and .Values.monitoring.prometheusRules.enabled (or .Values.monitoring.prometheusRules.audit .Values.monitoring.prometheusRules.outbox .Values.monitoring.prometheusRules.independentPools) }}
 {{- $selector := default (printf "namespace=%q,service=%q" .Release.Namespace (include "service.fullname" .)) .Values.monitoring.prometheusRules.metricSelector }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -32,6 +32,22 @@ spec:
             severity: critical
           annotations:
             summary: "Audit delivery and fallback both failed"
+        {{- end }}
+        {{- if .Values.monitoring.prometheusRules.independentPools }}
+        - alert: AxizIndependentJdbcPoolSaturated
+          expr: hikaricp_connections_active{ {{ $selector }},pool=~".*-(sequence|saga|audit)" } / hikaricp_connections_max{ {{ $selector }},pool=~".*-(sequence|saga|audit)" } >= 0.9
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Reserva JDBC independiente próxima a su límite; revisar la capacidad por réplica"
+        - alert: AxizIndependentR2dbcPoolSaturated
+          expr: axiz_r2dbc_connections_active{ {{ $selector }},pool=~".*-(sequence|saga|audit)" } / axiz_r2dbc_connections_max{ {{ $selector }},pool=~".*-(sequence|saga|audit)" } >= 0.9
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Reserva R2DBC independiente próxima a su límite; revisar la capacidad por réplica"
         {{- end }}
         {{- if .Values.monitoring.prometheusRules.outbox }}
         - alert: AxizOutboxAggregateBlocked

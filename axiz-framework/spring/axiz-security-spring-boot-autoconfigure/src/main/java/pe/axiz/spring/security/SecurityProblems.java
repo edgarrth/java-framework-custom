@@ -10,13 +10,17 @@ import pe.axiz.core.errors.ErrorDefinition;
 import pe.axiz.core.errors.ProblemFactory;
 import pe.axiz.core.errors.ProblemJson;
 
-/** Representa las respuestas 401, 403 y 429 como problemas RFC 9457 con códigos del catálogo. */
+/** Representa rechazos HTTP de seguridad como problemas RFC 9457 con códigos del catálogo. */
 public class SecurityProblems {
 
   private final @Nullable ProblemFactory factory;
 
   public SecurityProblems(@Nullable ProblemFactory factory) {
     this.factory = factory;
+  }
+
+  public String badRequest(Locale locale) {
+    return body(CoreErrors.VALIDATION_FAILED, locale, null);
   }
 
   public String unauthorized(Locale locale, String path) {
@@ -35,7 +39,7 @@ public class SecurityProblems {
     return body(CoreErrors.UNAVAILABLE, locale, path);
   }
 
-  private String body(ErrorDefinition definition, Locale locale, String path) {
+  private String body(ErrorDefinition definition, Locale locale, @Nullable String path) {
     RequestMetadata m = RequestContext.get();
     String correlationId = m != null ? m.correlationId() : null;
     if (factory != null) {

@@ -24,6 +24,7 @@ import pe.axiz.spring.aws.AxizAwsIdentityAutoConfiguration;
 import pe.axiz.spring.foundation.AxizFoundationAutoConfiguration;
 import pe.axiz.spring.messaging.AxizMessagingAutoConfiguration;
 import pe.axiz.spring.messaging.AxizNativeMessagingAutoConfiguration;
+import pe.axiz.spring.messaging.properties.AxizMessagingAwsClientProperties;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.services.sqs.SqsAsyncClient;
@@ -97,16 +98,27 @@ class SqsOnlyClasspathTest {
         .withBean(JsonMapper.class, JsonMapper::new)
         .withPropertyValues(
             "axiz.aws.region=us-east-1",
+            "axiz.messaging.aws.api-call-timeout=250ms",
             "axiz.aws.endpoint=https://localhost:4566",
             "axiz.messaging.destinations.orders=" + DESTINATION)
         .run(
-            context ->
-                assertThat(context)
-                    .hasNotFailed()
-                    .hasSingleBean(SqsClient.class)
-                    .doesNotHaveBean(SqsAsyncClient.class));
-    assertThrows(
-        IllegalArgumentException.class, () -> new AxizMessagingSqsClientProperties(Duration.ZERO));
+            context -> {
+              assertThat(context)
+                  .hasNotFailed()
+                  .hasSingleBean(SqsClient.class)
+                  .doesNotHaveBean(SqsAsyncClient.class)
+                  .hasSingleBean(AxizMessagingAwsClientProperties.class);
+              assertThat(
+                      context
+                          .getBean(SqsClient.class)
+                          .serviceClientConfiguration()
+                          .overrideConfiguration()
+                          .apiCallTimeout())
+                  .contains(
+                      context.getBean(AxizMessagingAwsClientProperties.class).apiCallTimeout());
+              assertThat(context.getBean(AxizMessagingAwsClientProperties.class).apiCallTimeout())
+                  .isEqualTo(Duration.ofMillis(250));
+            });
   }
 
   @Test

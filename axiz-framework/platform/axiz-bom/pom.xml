@@ -32,6 +32,13 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-support</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>pe.axiz</groupId><artifactId>axiz-outbox-properties</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>pe.axiz</groupId><artifactId>axiz-messaging-properties</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>pe.axiz</groupId><artifactId>axiz-inbox-properties</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>pe.axiz</groupId><artifactId>axiz-tenancy-properties</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-properties</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>pe.axiz</groupId><artifactId>axiz-foundation-native</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-saga-jdbc-spring-boot-starter</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-saga-jdbc-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-tokenization-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
@@ -623,6 +630,11 @@
       </dependency>
       <dependency>
         <groupId>pe.axiz</groupId>
+        <artifactId>axiz-structure-batch-spring-boot-autoconfigure</artifactId>
+        <version>${revision}</version>
+      </dependency>
+<dependency>
+        <groupId>pe.axiz</groupId>
         <artifactId>axiz-structure-batch-spring-boot-starter</artifactId>
         <version>${revision}</version>
       </dependency>
@@ -632,6 +644,11 @@
         <version>${revision}</version>
       </dependency>
       <dependency>
+        <groupId>pe.axiz</groupId>
+        <artifactId>axiz-structure-bff-spring-boot-autoconfigure</artifactId>
+        <version>${revision}</version>
+      </dependency>
+<dependency>
         <groupId>pe.axiz</groupId>
         <artifactId>axiz-structure-bff-spring-boot-starter</artifactId>
         <version>${revision}</version>
@@ -643,10 +660,20 @@
       </dependency>
       <dependency>
         <groupId>pe.axiz</groupId>
+        <artifactId>axiz-extension-cqrs-spring-boot-autoconfigure</artifactId>
+        <version>${revision}</version>
+      </dependency>
+<dependency>
+        <groupId>pe.axiz</groupId>
         <artifactId>axiz-extension-cqrs-spring-boot-starter</artifactId>
         <version>${revision}</version>
       </dependency>
       <dependency>
+        <groupId>pe.axiz</groupId>
+        <artifactId>axiz-structure-eda-spring-boot-autoconfigure</artifactId>
+        <version>${revision}</version>
+      </dependency>
+<dependency>
         <groupId>pe.axiz</groupId>
         <artifactId>axiz-structure-eda-spring-boot-starter</artifactId>
         <version>${revision}</version>
@@ -658,6 +685,11 @@
       </dependency>
       <dependency>
         <groupId>pe.axiz</groupId>
+        <artifactId>axiz-structure-hexagonal-spring-boot-autoconfigure</artifactId>
+        <version>${revision}</version>
+      </dependency>
+<dependency>
+        <groupId>pe.axiz</groupId>
         <artifactId>axiz-structure-hexagonal-spring-boot-starter</artifactId>
         <version>${revision}</version>
       </dependency>
@@ -667,6 +699,11 @@
         <version>${revision}</version>
       </dependency>
       <dependency>
+        <groupId>pe.axiz</groupId>
+        <artifactId>axiz-structure-layered-spring-boot-autoconfigure</artifactId>
+        <version>${revision}</version>
+      </dependency>
+<dependency>
         <groupId>pe.axiz</groupId>
         <artifactId>axiz-structure-layered-spring-boot-starter</artifactId>
         <version>${revision}</version>
@@ -816,6 +853,12 @@
       <dependency>
         <groupId>pe.axiz</groupId>
         <artifactId>axiz-parent-spring</artifactId>
+        <version>${revision}</version>
+        <type>pom</type>
+      </dependency>
+      <dependency>
+        <groupId>pe.axiz</groupId>
+        <artifactId>axiz-parent-starter</artifactId>
         <version>${revision}</version>
         <type>pom</type>
       </dependency>

@@ -8,9 +8,9 @@ import pe.axiz.core.sensitive.Masker;
 import pe.axiz.payments.ux.client.beneficiaries.model.Beneficiary;
 import pe.axiz.payments.ux.client.beneficiaries.model.BeneficiaryPage;
 import pe.axiz.payments.ux.client.paymentorders.model.PaymentOrder;
-import pe.axiz.payments.ux.composition.model.BeneficiaryList;
-import pe.axiz.payments.ux.composition.model.BeneficiaryView;
-import pe.axiz.payments.ux.composition.model.PaymentView;
+import pe.axiz.payments.ux.composition.generated.model.BeneficiaryList;
+import pe.axiz.payments.ux.composition.generated.model.BeneficiaryView;
+import pe.axiz.payments.ux.composition.generated.model.PaymentView;
 
 /**
  * Adapta los datos aguas abajo para los canales: los números de cuenta conservan sus últimos 4

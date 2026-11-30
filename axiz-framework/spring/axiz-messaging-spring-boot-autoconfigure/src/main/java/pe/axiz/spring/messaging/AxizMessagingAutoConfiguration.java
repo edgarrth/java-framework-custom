@@ -2,7 +2,6 @@ package pe.axiz.spring.messaging;
 
 import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.LoggerFactory;
@@ -12,10 +11,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.ReactiveTransactionManager;
 import pe.axiz.core.id.IdGenerator;
@@ -29,8 +26,13 @@ import pe.axiz.core.messaging.EventRoutes;
 import pe.axiz.core.messaging.PayloadCodec;
 import pe.axiz.core.messaging.RoutingEventPublisher;
 import pe.axiz.core.resilience.Backoff;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
+import pe.axiz.spring.foundation.AxizJsonProperties;
 import pe.axiz.spring.foundation.DispatchBoundary;
 import pe.axiz.spring.foundation.ReactiveDispatchBoundary;
+import pe.axiz.spring.foundation.StrictJson;
+import pe.axiz.spring.inbox.properties.AxizInboxProperties;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -40,11 +42,17 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @AutoConfiguration(
     afterName = {
+      "pe.axiz.spring.foundation.AxizFoundationAutoConfiguration",
       "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration",
       "pe.axiz.spring.inbox.AxizInboxAutoConfiguration"
     })
 @ConditionalOnBooleanProperty(name = "axiz.messaging.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizMessagingProperties.class)
+@EnableConfigurationProperties({
+  AxizMessagingProperties.class,
+  AxizJsonProperties.class,
+  AxizInboxProperties.class,
+  ApplicationIdentityProperties.class
+})
 public class AxizMessagingAutoConfiguration {
 
   @Bean
@@ -54,9 +62,9 @@ public class AxizMessagingAutoConfiguration {
   static TransactionalEventHandlerPostProcessor axizTransactionalEventHandlers(
       ObjectProvider<PlatformTransactionManager> tx,
       ObjectProvider<InboxCompletion> completion,
-      Environment environment) {
+      ObjectProvider<AxizInboxProperties> inbox) {
     return new TransactionalEventHandlerPostProcessor(
-        tx, completion, environment.getProperty("axiz.inbox.transactional", "auto"));
+        tx, completion, () -> inbox.getObject().transactional());
   }
 
   /** Handlers reactivos: transacción, contexto y timeout (servicios reactivos). */
@@ -67,23 +75,11 @@ public class AxizMessagingAutoConfiguration {
     @Bean
     static ReactiveEventHandlerPostProcessor axizReactiveEventHandlers(
         ObjectProvider<ReactiveTransactionManager> tx,
-        Environment env,
+        ObjectProvider<AxizMessagingProperties> messaging,
+        ObjectProvider<AxizInboxProperties> inbox,
         ObjectProvider<ReactiveInboxCompletion> completion,
         ObjectProvider<ReactiveDispatchBoundary> boundaries) {
-      // un post-processor estático no puede recibir @ConfigurationProperties: los valores se
-      // enlazan con las conversiones de Spring Boot ("100ms", "30s", nombres relajados).
-      // Environment.getProperty(Duration) solo funciona cuando el entorno lleva el servicio de
-      // conversión de Boot, no en todos los contextos
-      Binder binder = Binder.get(env);
-      return new ReactiveEventHandlerPostProcessor(
-          tx,
-          binder.bind("axiz.messaging.consumer.transactional", Boolean.class).orElseGet(() -> true),
-          binder
-              .bind("axiz.messaging.consumer.handler-timeout", Duration.class)
-              .orElseGet(() -> Duration.ofSeconds(30)),
-          completion,
-          env.getProperty("axiz.inbox.transactional", "auto"),
-          boundaries);
+      return new ReactiveEventHandlerPostProcessor(tx, messaging, inbox, completion, boundaries);
     }
   }
 
@@ -95,23 +91,19 @@ public class AxizMessagingAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  PayloadCodec axizPayloadCodec(ObjectProvider<JsonMapper> mapper) {
-    return new JacksonPayloadCodec(
-        mapper.getIfAvailable(() -> JsonMapper.builder().findAndAddModules().build()));
+  PayloadCodec axizPayloadCodec(ObjectProvider<JsonMapper> mapper, AxizJsonProperties jsonPolicy) {
+    return new JacksonPayloadCodec(mapper.getIfAvailable(() -> StrictJson.mapper(jsonPolicy)));
   }
 
   @Bean
   @ConditionalOnMissingBean
   EventFactory axizEventFactory(
       AxizMessagingProperties p,
-      Environment env,
+      ApplicationIdentityProperties app,
       PayloadCodec codec,
       ObjectProvider<IdGenerator> ids,
       ObjectProvider<Clock> clock) {
-    String source =
-        p.source() != null
-            ? p.source()
-            : "urn:axiz:" + env.getProperty("spring.application.name", "application");
+    String source = p.source() != null ? p.source() : "urn:axiz:" + app.nameOrApplication();
     return new EventFactory(
         source,
         p.typePrefix(),
@@ -144,13 +136,12 @@ public class AxizMessagingAutoConfiguration {
   @ConditionalOnMissingBean
   EventDispatcher axizEventDispatcher(
       AxizMessagingProperties p,
-      Environment env,
+      ApplicationIdentityProperties app,
       ObjectProvider<EventHandler<?>> handlers,
       PayloadCodec codec,
       ObjectProvider<Deduplicator> deduplicator) {
     AxizMessagingProperties.Consumer c = p.consumer();
-    String name =
-        c.name() != null ? c.name() : env.getProperty("spring.application.name", "application");
+    String name = c.name() != null ? c.name() : app.nameOrApplication();
     Deduplicator dedup =
         deduplicator.getIfAvailable(
             () -> {

@@ -55,6 +55,14 @@ reutilizan la imagen identificada por el contenido de la receta.
 Ejecuta como UID/GID 1000, con código y ejecutables no modificables por ese usuario.
 Los datos y la caché se escriben en `/var/lib/localstack` y los temporales en `/tmp`.
 
+LocalStack genera su certificado TLS y clave privada localmente (`SKIP_SSL_CERT_DOWNLOAD=1`),
+sin depender de un certificado descargado ni de acceso externo durante el arranque. El parche
+de compatibilidad utiliza `cryptography` porque PyOpenSSL 26 retiró la API de extensiones X509
+usada por LocalStack 4.14. Su adaptador Twisted configura ALPN antes de crear conexiones,
+conservando la inmutabilidad posterior del contexto SSL. La construcción falla si cambian
+los bloques upstream esperados.
+Son certificados autofirmados de pruebas, no una autoridad de confianza para producción.
+
 Para LocalStack se usa `AxizContainers.localstack()` o `TestContainerImages.localstack()` y se
 aplica `withServices(...)` al contenedor, de modo que las pruebas usen siempre la imagen corregida.
 No se sustituye por un nombre de imagen fijo en cada consumidor.

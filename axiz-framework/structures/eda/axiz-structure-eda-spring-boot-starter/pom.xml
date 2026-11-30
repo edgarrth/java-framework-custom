@@ -5,9 +5,9 @@
 
   <parent>
     <groupId>pe.axiz</groupId>
-    <artifactId>axiz-parent-spring</artifactId>
+    <artifactId>axiz-parent-starter</artifactId>
     <version>${revision}</version>
-    <relativePath>../../../platform/axiz-parent-spring/pom.xml</relativePath>
+    <relativePath>../../../platform/axiz-parent-starter/pom.xml</relativePath>
   </parent>
 
   <artifactId>axiz-structure-eda-spring-boot-starter</artifactId>
@@ -15,15 +15,11 @@
   <description>Event-driven style: typed event handlers, idempotent consumption, outbox publication, retries and DLQ</description>
 
   <properties>
-    <axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity>
-
-    <axiz.module.name>pe.axiz.structure.eda.spring</axiz.module.name>
+    <axiz.module.name>pe.axiz.structure.eda.spring.starter</axiz.module.name>
   </properties>
 
   <dependencies>
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-id</artifactId><version>${project.version}</version><scope>test</scope></dependency>
-
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-kit-outbox-reactor</artifactId><version>${project.version}</version><optional>true</optional></dependency>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-structure-eda-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
 
     <dependency>
       <groupId>pe.axiz</groupId>
@@ -74,30 +70,13 @@
       <artifactId>axiz-sensitive-spring-boot-starter</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <!-- un procesador de eventos no tiene API y, por tanto, tampoco resource server: la capacidad de seguridad lo añade
-         (con axiz.security.issuers) cuando el servicio también expone endpoints -->
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-security-spring-boot-starter</artifactId>
-      <version>${project.version}</version>
-      <optional>true</optional>
-    </dependency>
+
     <dependency>
       <groupId>pe.axiz</groupId>
       <artifactId>axiz-messaging-spring-boot-starter</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-inbox-spring-boot-starter</artifactId>
-      <version>${project.version}</version>
-    <optional>true</optional></dependency>
-    <!-- Las capacidades de persistencia se seleccionan de forma explícita; el cableado del estilo no elige un backend. -->
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-outbox-spring-boot-autoconfigure</artifactId>
-      <version>${project.version}</version>
-    <optional>true</optional></dependency>
+
     <dependency>
       <groupId>pe.axiz</groupId>
       <artifactId>axiz-audit-spring-boot-starter</artifactId>
@@ -108,37 +87,6 @@
       <artifactId>axiz-core-outbox</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-adapter-outbox-r2dbc</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>io.projectreactor</groupId>
-      <artifactId>reactor-core</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>io.micrometer</groupId>
-      <artifactId>context-propagation</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework</groupId>
-      <artifactId>spring-r2dbc</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-test-support</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
+
   </dependencies>
 </project>

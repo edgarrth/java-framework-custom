@@ -90,13 +90,18 @@ scripts/compose.sh up --no-build   # con las imágenes ya construidas
 scripts/compose.sh status | routes | logs [service] | down
 ```
 
-Ambas formas se comprueban con los mismos comandos:
+Las verificaciones de endpoints y humo sirven para ambas formas:
 
 ```bash
 scripts/curl-tests.sh    # cada endpoint en el orden del flujo de pago: estado HTTP y estado final
 scripts/test-all.sh      # endpoints, prueba de humo y, con servicios en el host, escenarios funcionales
 scripts/test-all.sh --dast   # además el escaneo OWASP ZAP autenticado de cada contrato
 ```
+
+Para `--dast`, prepara los servicios locales con el perfil adicional `dast` según la
+[guía de DAST](dast/README.md). Si ya estaban arrancados, detén los servicios antes de
+cambiar el perfil; la infraestructura se conserva. La guía explica las identidades de
+laboratorio, los requisitos de Python y el tratamiento privado de los reportes nativos.
 
 `up` ejecuta cada servicio desde su jar (`services/<service>/target`) y recompila los jars que faltan
 o que son más antiguos que sus fuentes o que el framework axiz instalado en `~/.m2` (`--build`

@@ -110,3 +110,17 @@ Observation actual de la clave de observación de Reactor. Nunca importa identid
 suscriptor ni de un contexto residual del worker. Limpia el MDC, abre el scope de esa observación, instala
 IDs de correlación y de petición validados para el renderizado y restaura el estado previo del worker en
 `finally`, incluidos los fallos del resolvedor. La escritura de la respuesta HTTP sigue al scope de renderizado.
+
+### Solicitudes rechazadas por el firewall servlet
+
+El firewall conserva sus reglas estrictas. Las rutas malformadas se responden directamente con
+HTTP 400 y un problema `AXZ-CORE-0001`, sin redispatch a `/error`, sin reflejar la URI hostil ni la excepción interna
+y sin convertir ese rechazo en un 401 secundario. Se conservan las observaciones del rechazo y
+se envían `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`. La ruta `/error` no se
+habilita para solicitudes anónimas. Un consumidor puede proporcionar su propio
+`RequestRejectedHandler`; la configuración de Axiz respeta ese reemplazo.
+
+Esta respuesta RFC 9457 corresponde al firewall servlet. El firewall WebFlux de Spring mantiene su
+rechazo 400 sin cuerpo antes del manejo de errores de la aplicación; no se presenta ese caso como
+un problema RFC 9457. Las validaciones del cuerpo y los errores de aplicación conservan el contrato
+de problemas de Axiz en ambos stacks.

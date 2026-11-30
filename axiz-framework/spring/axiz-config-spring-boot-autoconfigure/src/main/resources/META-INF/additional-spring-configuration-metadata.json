@@ -1,10 +1,10 @@
 {
   "properties": [
     {
-      "name": "axiz.config.enabled",
-      "type": "java.lang.Boolean",
-      "defaultValue": true,
-      "description": "Enables config auto-configuration."
+      "name": "axiz.config.directory",
+      "type": "java.lang.String",
+      "description": "Directorio de archivos de configuración montados; se selecciona antes de Config Data.",
+      "defaultValue": "/etc/axiz/config"
     }
   ]
 }

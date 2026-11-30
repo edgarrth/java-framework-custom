@@ -2,3 +2,4 @@ Dockerfile
 requirements.lock
 build-requirements.lock
 libraries.lock.json
+patch-crypto.py

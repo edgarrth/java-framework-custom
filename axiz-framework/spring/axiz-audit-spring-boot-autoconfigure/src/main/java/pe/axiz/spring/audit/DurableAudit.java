@@ -27,16 +27,19 @@ final class DurableAudit {
       throw new IllegalStateException(
           "axiz.audit.mode=DURABLE needs the outbox capability (axiz add outbox)", e);
     }
-    return TransactionalAuditPublisher.builder()
-        .outbox(writer)
-        .destination(durable.destination())
-        .fallback(fallback)
-        .outside(durable.outsideTransaction())
-        .transactions(beans.getBean(PlatformTransactionManager.class))
-        .timeout(durable.failureTimeout())
-        .concurrency(durable.failureConcurrency())
-        .durable(integrity.sealer("durable", beans.getBean(AuditChainState.class)))
-        .degradation(integrity.memory("degradation"))
-        .build();
+    var builder =
+        TransactionalAuditPublisher.builder()
+            .outbox(writer)
+            .destination(durable.destination())
+            .fallback(fallback)
+            .outside(durable.outsideTransaction())
+            .transactions(beans.getBean(PlatformTransactionManager.class))
+            .timeout(durable.failureTimeout())
+            .concurrency(durable.failureConcurrency())
+            .durable(integrity.sealer("durable", beans.getBean(AuditChainState.class)))
+            .degradation(integrity.memory("degradation"));
+    var independent = beans.getBean(IndependentAuditResources.class);
+    builder.failures(independent, integrity.sealer("durable-failure", independent.state()));
+    return builder.build();
   }
 }

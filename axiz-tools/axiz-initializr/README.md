@@ -21,12 +21,21 @@ Generador web y API REST de la plataforma axiz, detrás del SSO corporativo. La 
 - Despliegue: chart en `deploy/helm`, configuración en ConfigMaps y secretos de cliente desde el
   ExternalSecret.
 
+El artefacto incorpora `axiz-secrets-file-spring-boot-starter` para leer los secretos montados en
+`/var/run/secrets/axiz`, tanto por referencia como mediante config tree. El chart configura auditoría
+HMAC y requiere el archivo `audit-hmac-v1`: una clave aleatoria Base64 de al menos 32 bytes, independiente
+de las claves de publicación y de los clientes OAuth. Su valor se obtiene del ExternalSecret y nunca
+se escribe en el ConfigMap. El chart desactiva la resolución alternativa por variables de entorno.
+Fuera de `local/test/ci`, una clave ausente o inválida impide el arranque. Para rotarla se configura una
+nueva referencia y un nuevo `axiz.audit.integrity.hmac-key-id`, se conservan las claves anteriores para
+verificar la auditoría histórica y se reinician las réplicas: el sellador toma la clave al arrancar.
+
 Ejecución local contra el Keycloak de la demo (`axiz-demo`: `scripts/demo.sh up`; realm `axiz`,
 cliente `axiz-initializr`), en el puerto 8090:
 
 ```bash
 ./mvnw -pl axiz-initializr -am clean package -DskipTests
-java -jar axiz-initializr/target/axiz-initializr-2.0.0.jar --spring.profiles.active=local
+AXIZ_CONFIG_ENVIRONMENT=local java -jar axiz-initializr/target/axiz-initializr-2.0.0.jar --spring.profiles.active=local
 # http://localhost:8090, user ana / local-only-ana
 ```
 

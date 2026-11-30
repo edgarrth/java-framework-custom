@@ -36,6 +36,8 @@
 # WireMock de local/compose.yaml.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+# shellcheck source=scripts/jvm-options.sh
+source "$root/scripts/jvm-options.sh"
 KC_URL=${KC_URL:-http://localhost:8180}
 EXP=http://localhost:8080
 BUS=http://localhost:8081
@@ -170,14 +172,15 @@ lag_report() {
   kafka kafka-consumer-groups.sh --describe --group "$1" | awk 'NF && $1 != ""' | head -n 6
 }
 
-# objetos archivados hoy bajo audit/. La CLI pagina list-objects-v2 y combina las páginas,
-# lo que descarta KeyCount (imprimía None): por eso se cuentan los Contents combinados
+# Objetos archivados hoy bajo audit/. Con JSON, la CLI aplica la consulta después de
+# combinar las páginas; con text la aplicaría por página y devolvería varios conteos.
 audit_objects() {
   local n
   # shellcheck disable=SC2016 # JMESPath literal, not a shell expansion
   n=$(awsl s3api list-objects-v2 --bucket local-bucket --prefix "audit/$(date -u +%Y/%m/%d)/" \
-    --query 'length(Contents || `[]`)' --output text | tr -dc '0-9')
-  echo "${n:-0}"
+    --query 'length(Contents || `[]`)' --output json) || return 1
+  [[ "$n" =~ ^[0-9]+$ ]] || return 1
+  printf '%s\n' "$n"
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -749,7 +752,7 @@ settle() {
     cd "$root/services/settlement-batch" || exit 1
     export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1
     # shellcheck disable=SC2086
-    timeout 300 java -Djava.security.egd=file:/dev/./urandom --enable-native-access=ALL-UNNAMED ${AXIZ_JAVA_OPTS:--XX:TieredStopAtLevel=1} -jar "$jar" \
+    timeout 300 java -Djava.security.egd=file:/dev/./urandom --enable-native-access=ALL-UNNAMED ${AXIZ_JAVA_OPTS:--XX:TieredStopAtLevel=1} "${AXIZ_SAFE_JVM_FLAGS[@]}" -jar "$jar" \
       --spring.profiles.active=local,platform --settlement.input-key="$key" > "$log" 2>&1
   )
 }

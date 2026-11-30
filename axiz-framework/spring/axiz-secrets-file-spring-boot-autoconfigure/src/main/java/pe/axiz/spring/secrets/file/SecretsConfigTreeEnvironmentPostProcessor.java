@@ -9,6 +9,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.util.StringUtils;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Importa los archivos de secretos montados como un config tree ({@code optional:configtree:}), de
@@ -22,14 +23,24 @@ public class SecretsConfigTreeEnvironmentPostProcessor
 
   @Override
   public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication application) {
-    String dir = env.getProperty("axiz.secrets.directory", "/var/run/secrets/axiz");
-    if (!env.getProperty("axiz.secrets.enabled", Boolean.class, true)
-        || !env.getProperty("axiz.secrets.config-tree", Boolean.class, true)
+    String dir =
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("axiz.secrets.directory", String.class)
+            .orElseGet(() -> "/var/run/secrets/axiz");
+    if (!ConfigurationBindingPrivacy.binder(env)
+            .bind("axiz.secrets.enabled", Boolean.class)
+            .orElseGet(() -> true)
+        || !ConfigurationBindingPrivacy.binder(env)
+            .bind("axiz.secrets.config-tree", Boolean.class)
+            .orElseGet(() -> true)
         || !Files.isDirectory(Path.of(dir))) {
       return;
     }
     String entry = "optional:configtree:" + (dir.endsWith("/") ? dir : dir + "/");
-    String existing = env.getProperty("spring.config.import");
+    String existing =
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("spring.config.import", String.class)
+            .orElse(null);
     if (existing != null && existing.contains(entry)) {
       return;
     }

@@ -17,6 +17,36 @@ class PatchedContainersIT {
     Assumptions.assumeTrue(available);
     try (var localstack = TestContainerImages.localstack().withServices("dynamodb", "kms")) {
       localstack.start();
+      var certificate =
+          localstack.execInContainer(
+              "python",
+              "-c",
+              """
+              import os, ssl, urllib.request
+              from cryptography import x509
+              from cryptography.hazmat.primitives import serialization
+              from cryptography.x509.oid import ExtendedKeyUsageOID
+              from localstack.utils.crypto import generate_ssl_cert
+              from localstack.utils.ssl import create_ssl_cert
+              assert os.environ['SKIP_SSL_CERT_DOWNLOAD'] == '1'
+              _, cert_file, key_file = create_ssl_cert(serial_number=4566)
+              cert = x509.load_pem_x509_certificate(open(cert_file, 'rb').read())
+              key = serialization.load_pem_private_key(open(key_file, 'rb').read(), password=None)
+              assert cert.public_key().public_numbers() == key.public_key().public_numbers()
+              assert cert.signature_hash_algorithm.name == 'sha256'
+              assert not cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+              assert ExtendedKeyUsageOID.SERVER_AUTH in cert.extensions.get_extension_for_class(
+                  x509.ExtendedKeyUsage).value
+              context = ssl.create_default_context(cafile=cert_file)
+              for _ in range(2):
+                  with urllib.request.urlopen('https://localhost:4566/_localstack/health',
+                                              context=context) as response:
+                      assert response.status == 200
+              _, other_cert, _ = generate_ssl_cert('/tmp/axiz-fresh.pem')
+              other = x509.load_pem_x509_certificate(open(other_cert, 'rb').read())
+              assert cert.public_key().public_numbers() != other.public_key().public_numbers()
+              """);
+      assertEquals(0, certificate.getExitCode(), certificate.getStderr());
       assertEquals("1000", localstack.execInContainer("id", "-u").getStdout().strip());
       var immutable =
           localstack.execInContainer(

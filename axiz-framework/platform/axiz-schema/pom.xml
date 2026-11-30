@@ -5,7 +5,10 @@
   <artifactId>axiz-schema</artifactId>
   <name>axiz :: platform :: schema resources</name>
   <description>Canonical SQL resources; no runtime, database driver or automatic DDL execution</description>
-  <properties><axiz.module.name>pe.axiz.schema</axiz.module.name></properties>
+  <properties>
+    <!-- Solo recursos SQL; los contratos de almacenes verifican su ejecución. -->
+    <axiz.tests.required>false</axiz.tests.required>
+    <axiz.module.name>pe.axiz.schema</axiz.module.name></properties>
   <build><plugins><plugin>
     <groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId>
     <configuration><archive><manifestEntries><Automatic-Module-Name>${axiz.module.name}</Automatic-Module-Name></manifestEntries></archive></configuration>

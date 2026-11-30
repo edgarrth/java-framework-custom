@@ -1,7 +1,14 @@
 package pe.axiz.payments.history;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import pe.axiz.core.idempotency.Idempotent;
+import pe.axiz.extension.cqrs.IdempotentCommand;
 import pe.axiz.quality.archunit.Archetype;
 import pe.axiz.quality.archunit.AxizArchitecture;
 import pe.axiz.quality.archunit.CardDataScope;
@@ -18,6 +25,17 @@ class ArchitectureTest {
   @Test
   void followsTheArchitecture() {
     architecture().verify();
+  }
+
+  @Test
+  void doesNotDeclareIdempotencyWithoutItsProvider() {
+    var classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("pe.axiz.payments.history");
+    noClasses().should().beAnnotatedWith(Idempotent.class).check(classes);
+    noMethods().should().beAnnotatedWith(Idempotent.class).check(classes);
+    noClasses().should().beAssignableTo(IdempotentCommand.class).check(classes);
   }
 
   static AxizArchitecture architecture() {

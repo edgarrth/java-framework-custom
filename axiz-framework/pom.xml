@@ -41,6 +41,7 @@
     <module>platform/axiz-parent-tooling</module>
     <module>platform/axiz-parent-technology</module>
     <module>platform/axiz-parent-spring</module>
+    <module>platform/axiz-parent-starter</module>
     <module>platform/axiz-parent-service</module>
     <module>platform/axiz-schema</module>
     <module>core</module>
@@ -91,6 +92,8 @@
     <axiz.packages.url>https://maven.pkg.github.com/edgarrth/java-framework-custom</axiz.packages.url>
 
     <!-- Quality gates (sección 15 de la definición) -->
+    <!-- quality exige pruebas propias; solo los módulos sin lógica declaran una exención justificada. -->
+    <axiz.tests.required>true</axiz.tests.required>
     <axiz.coverage.line>0.80</axiz.coverage.line>
     <axiz.coverage.branch>0.70</axiz.coverage.branch>
     <axiz.mutation.threshold>81</axiz.mutation.threshold>
@@ -624,6 +627,13 @@
                 </configuration>
               </execution>
             </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <failIfNoTests>${axiz.tests.required}</failIfNoTests>
+            </configuration>
           </plugin>
         </plugins>
       </build>

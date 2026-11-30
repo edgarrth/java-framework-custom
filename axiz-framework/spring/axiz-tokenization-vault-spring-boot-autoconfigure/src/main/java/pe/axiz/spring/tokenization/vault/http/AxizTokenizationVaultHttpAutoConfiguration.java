@@ -3,12 +3,13 @@ package pe.axiz.spring.tokenization.vault.http;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.commons.Environments;
 import pe.axiz.core.tokenization.vault.AsyncVaultOperations;
 import pe.axiz.core.tokenization.vault.VaultOperations;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 import pe.axiz.spring.tokenization.vault.VerifiedTokenCaller;
 
 /**
@@ -18,17 +19,23 @@ import pe.axiz.spring.tokenization.vault.VerifiedTokenCaller;
 @AutoConfiguration(
     afterName = "pe.axiz.spring.tokenization.vault.AxizTokenizationVaultAutoConfiguration")
 @ConditionalOnWebApplication
+@EnableConfigurationProperties({
+  VaultHttpProperties.class,
+  AxizConfigProperties.class,
+  RequestLoggingProperties.Mvc.class,
+  RequestLoggingProperties.Codec.class
+})
 public class AxizTokenizationVaultHttpAutoConfiguration {
   @Bean
-  VaultHttpPolicy axizVaultHttpPolicy(Environment environment) {
-    boolean allow =
-        environment.getProperty(
-            "axiz.tokenization.vault.http.allow-insecure", Boolean.class, false);
-    if (allow
-        && !Environments.allowsInMemoryState(environment.getProperty("axiz.config.environment")))
+  VaultHttpPolicy axizVaultHttpPolicy(
+      VaultHttpProperties http,
+      AxizConfigProperties config,
+      RequestLoggingProperties.Mvc mvc,
+      RequestLoggingProperties.Codec codec) {
+    boolean allow = http.allowInsecure();
+    if (allow && !Environments.allowsInMemoryState(config.environment()))
       throw new IllegalStateException("Insecure token vault HTTP is restricted to local/test/ci");
-    if (environment.getProperty("spring.mvc.log-request-details", Boolean.class, false)
-        || environment.getProperty("spring.codec.log-request-details", Boolean.class, false))
+    if (mvc.logRequestDetails() || codec.logRequestDetails())
       throw new IllegalStateException("Token vault HTTP prohibits request detail logging");
     return new VaultHttpPolicy(allow);
   }

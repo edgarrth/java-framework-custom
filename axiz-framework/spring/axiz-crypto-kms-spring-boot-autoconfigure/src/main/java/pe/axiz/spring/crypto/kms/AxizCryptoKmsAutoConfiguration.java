@@ -14,7 +14,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.crypto.kms.KmsAsyncDataKeyProvider;
 import pe.axiz.adapter.crypto.kms.KmsDataKeyProvider;
@@ -27,6 +26,7 @@ import pe.axiz.core.crypto.KeyringAsyncDataKeyProvider;
 import pe.axiz.core.crypto.KeyringDataKeyProvider;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
@@ -57,14 +57,14 @@ public class AxizCryptoKmsAutoConfiguration {
   @ConditionalOnImperativeApplication
   KmsClient axizKmsClient(
       AxizCryptoKmsProperties properties,
-      Environment env,
+      AwsClientConfiguration env,
       ObjectProvider<ObservationRegistry> registry,
       AwsIdentity identity) {
     Objects.requireNonNull(properties.keyId(), "KMS key id is required before opening a client");
     return AwsObservability.configured(
         identity.configure(KmsClient.builder(), AwsService.KMS, AwsCapability.CRYPTO),
         registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-        env::getProperty,
+        env,
         "kms");
   }
 
@@ -122,13 +122,13 @@ public class AxizCryptoKmsAutoConfiguration {
       @ConditionalOnMissingBean
       KmsAsyncClient axizKmsAsyncClient(
           @Qualifier("axizCryptoAsyncAwsResources") AsyncAwsClients clients,
-          Environment env,
+          AwsClientConfiguration env,
           ObjectProvider<ObservationRegistry> observations) {
         return AwsObservability.configured(
             clients,
             KmsAsyncClient.builder(),
             observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-            env::getProperty,
+            env,
             "kms");
       }
 

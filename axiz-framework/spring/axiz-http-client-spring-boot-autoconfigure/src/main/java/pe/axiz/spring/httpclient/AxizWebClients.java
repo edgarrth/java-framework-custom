@@ -60,7 +60,10 @@ public final class AxizWebClients implements AutoCloseable {
             registry.tenantHeader(),
             translateErrors);
     var mapper =
-        CardDataClientMapper.forClient(mappers.get(), registry.revealCardData(settings.name()));
+        CardDataClientMapper.forClient(
+            mappers.get(),
+            registry.revealCardData(settings.name()),
+            registry.allowDuplicateKeys(settings.name()));
     var transport =
         resources.computeIfAbsent(
             settings.name(),

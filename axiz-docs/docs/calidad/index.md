@@ -19,8 +19,8 @@ las referencian: un servicio no copia archivos de configuración.
 | Errores y nulos | Error Prone + NullAway sobre JSpecify, `@NullMarked` en cada paquete (`-Pquality`) | falla el build |
 | Bytecode y seguridad | SpotBugs + FindSecBugs | sin advertencias de prioridad alta |
 | Modernización | OpenRewrite (análisis estático) en modo informe en cada PR | informativo |
-| Cobertura | JaCoCo por módulo, sobre el código escrito: los modelos que genera openapi-generator llevan `@Generated` de axiz (retención en el bytecode) y JaCoCo los deja fuera, como a todo lo marcado así. Ver [Cobertura de fuentes y modelos](#cobertura-de-fuentes-y-modelos) | al menos 80 % de líneas y 70 % de ramas |
-| Calidad de pruebas | PIT en la capa 1 | al menos 81 % de mutantes eliminados |
+| Cobertura | Pruebas propias obligatorias con Surefire y JaCoCo por módulo sobre el código escrito; los modelos generados se filtran mediante `@Generated`. Ver [Cobertura de fuentes y modelos](#cobertura-de-fuentes-y-modelos) | al menos 80 % de líneas y 70 % de ramas; falla si faltan pruebas en un módulo no exento |
+| Calidad de pruebas | PIT en core y en servicios que heredan `axiz-parent-service` | umbral de mutación 81 por módulo, sin reducciones |
 | Integración | Failsafe + Testcontainers + LocalStack; BlockHound en reactivo | obligatorio por starter |
 | Nativo | compilación y pruebas nativas del demo y de un servicio por arquetipo | nocturno en verde |
 | SAST | CodeQL (`security-extended`, sobre el código que se distribuye: excluye `src/test`) y las reglas Semgrep de axiz | sin alertas abiertas |
@@ -85,6 +85,29 @@ No se usa Lombok: los modelos son `record` de Java y el resto del código es exp
 
 ## Cobertura de fuentes y modelos
 
+Con `-Pquality`, Surefire exige pruebas propias mediante
+`failIfNoTests=${axiz.tests.required}` (por defecto `true`). Un módulo con lógica sin pruebas
+falla en la fase `test`, antes de que JaCoCo pueda omitir el control por falta de datos.
+La regla se aplica también a un build local de un solo módulo. Las pruebas deben ejercitar su
+código: añadir una prueba vacía no sustituye el umbral de JaCoCo.
+
+Las exenciones son explícitas, justificadas en el POM y limitadas a módulos sin lógica relevante:
+
+- Los starters que solo componen dependencias heredan `axiz-parent-starter`, que define
+  `axiz.tests.required=false`. Enforcer prohíbe `src/main/java`, incluso sin `quality`; el
+  código debe ir en autoconfigure con sus pruebas. El starter de soporte de pruebas y los de
+  estructuras/extensiones que sí contienen código conservan `axiz-parent-spring`.
+- `axiz-schema`, `axiz-codegen-templates`, `axiz-archetypes` y `axiz-code-standards` contienen
+  recursos que verifican sus consumidores.
+- `axiz-kit-audit-reactor` y `axiz-kit-outbox-reactor` contienen contratos; su único método
+  default devuelve el marcador `null` de recurso transaccional. Las implementaciones se prueban
+  en los adaptadores. Agregar lógica exige retirar la exención y aportar pruebas propias.
+
+Los agregadores con packaging `pom` no ejecutan Surefire por el ciclo de vida de Maven. Los
+módulos de arquitectura e integración sí tienen pruebas y no están exentos. `-DskipTests`
+conserva su comportamiento explícito; una ejecución que omite tests no acredita cobertura.
+No se añade una exención para silenciar un módulo con lógica ni se reduce su umbral.
+
 El umbral de JaCoCo mide el código que escribe el equipo, que es el que sus pruebas deben ejercitar.
 Los modelos que openapi-generator produce desde el contrato (getters, setters, `equals`,
 `hashCode`, `toString`) no son código del servicio: su forma la fija el contrato, que validan las
@@ -103,6 +126,24 @@ vacío. El reporte se genera en los builds locales completos; en CI el framework
 capas en jobs paralelos y el umbral de cobertura se exige en cada módulo.
 
 PIT corre con `axiz.pit.threads` hilos por módulo (4 por defecto, los vCPU de un runner hospedado).
+En un servicio, `-Pquality verify` muta `${axiz.base-package}.*`. El paquete base y
+`axiz.main-class` son obligatorios: la misma clase exacta configura Spring Boot y la exclusión del
+arranque en PIT. Los paquetes de API y modelos generados deben pertenecer al paquete base y tener
+el segmento `generated`; Semgrep prohíbe ese segmento en fuentes manuales bajo `src/main/java`.
+También se mutan las clases de seguridad, API y configuración escritas a mano. El enforcer rechaza
+umbrales inferiores a 81 y no se permite sustituir esta validación por un `skipPitest`.
+
+Las exclusiones son la clase de arranque exacta y los paquetes `generated` del servicio. Un
+agregador o un ejemplo sin código productivo propio no tiene mutantes aplicables; ello no acredita
+la mutación de los servicios que usa. La demo contiene nueve servicios con código propio y todos
+heredan esta política. Initializr también la hereda.
+
+Conservar el POM efectivo, el log y los archivos nativos de `target/pit-reports`: `mutations.xml`,
+`linecoverage.xml` y HTML. Los XML de Surefire/Failsafe prueban qué casos JUnit se ejecutaron;
+`linecoverage.xml` solo identifica pruebas con cobertura exportada por PIT, no todas las que
+seleccionó ni cuáles ejecutó contra cada mutante. Informar separadamente mutantes eliminados,
+sobrevivientes, sin cobertura, timeouts y errores de ejecución. El umbral es por módulo y no es una
+garantía individual sobre cada clase de seguridad.
 
 Las ramas del código escrito se cubren con pruebas de comportamiento: adaptadores REST sobre los
 casos de uso reales, adaptadores de persistencia sobre el cliente real de DynamoDB o Spring Data

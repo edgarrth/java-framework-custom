@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.time.Duration;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.env.MockEnvironment;
 import pe.axiz.adapter.tokenization.redis.TokenBudgetOwner;
 import pe.axiz.core.commons.net.DataTransportSecurityPolicy;
 import pe.axiz.core.secrets.SecretValue;
@@ -14,6 +13,8 @@ import pe.axiz.core.tokenization.vault.TokenBudgetPolicy;
 import pe.axiz.core.tokenization.vault.TokenBudgetPolicy.Limits;
 import pe.axiz.core.tokenization.vault.TokenBudgetPolicy.Windows;
 import pe.axiz.quality.containers.TestContainerImages;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 import pe.axiz.spring.tokenization.vault.redis.AxizTokenizationRedisProperties.Redis;
 
 class TokenRedisResourcesIT {
@@ -45,15 +46,15 @@ class TokenRedisResourcesIT {
               .tenantConcurrent(3)
               .concurrencyRetryAfter(Duration.ofSeconds(1))
               .build();
-      var properties = new AxizTokenizationRedisProperties("vault", policy, connection, false);
+      var properties =
+          new AxizTokenizationRedisProperties(null, "vault", policy, connection, false);
       var secret = SecretValue.of("synthetic-test-password");
       var configuration = new AxizTokenizationRedisAutoConfiguration();
       var resources =
           configuration.axizTokenBudgetRedisResources(
               properties,
-              new MockEnvironment()
-                  .withProperty("axiz.config.environment", "test")
-                  .withProperty("axiz.transport.allow-insecure-data-stores", "true"),
+              new AxizConfigProperties(true, "test", java.util.List.of()),
+              new AxizTransportProperties(null, "true"),
               name -> Optional.of(secret));
       try (resources) {
         assertThat(resources.connection().sync().ping()).isEqualTo("PONG");

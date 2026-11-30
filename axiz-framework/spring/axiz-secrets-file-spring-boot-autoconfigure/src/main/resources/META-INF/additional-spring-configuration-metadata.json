@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "axiz.secrets.directory",
+      "type": "java.lang.String",
+      "description": "Directorio de secretos montados para importar como Config Tree.",
+      "defaultValue": "/var/run/secrets/axiz"
+    },
+    {
+      "name": "axiz.secrets.config-tree",
+      "type": "java.lang.Boolean",
+      "description": "Importa los secretos montados antes de Config Data.",
+      "defaultValue": true
+    }
+  ]
+}

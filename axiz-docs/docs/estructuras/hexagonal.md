@@ -87,3 +87,11 @@ quiere documentarlas); los adaptadores las implementan en `adapter/out` y traduc
 errores del exterior (por ejemplo `CoreBankingAdapter` en el demo convierte `CB-51` en
 "fondos insuficientes" del dominio). Los clientes generados con `axiz generate http-client` caen en
 `adapter/out/<cliente>`.
+
+### Eventos y concurrencia
+
+`DomainEvents` pertenece al hilo de la ejecución del caso de uso. Una tarea hija no puede publicar
+eventos en el buffer del padre. Si se paraleliza un cálculo, devolver los eventos como datos
+inmutables y registrarlos en el hilo propietario después de reunir los resultados; el runner los
+publica una sola vez al confirmar la transacción. No propagar el buffer mutable mediante ejecutores
+ni confiar en que un `ThreadLocal` se herede entre hilos.

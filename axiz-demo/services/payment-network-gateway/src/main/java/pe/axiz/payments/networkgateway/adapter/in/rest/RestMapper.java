@@ -1,8 +1,8 @@
 package pe.axiz.payments.networkgateway.adapter.in.rest;
 
 import pe.axiz.core.money.Money;
-import pe.axiz.payments.networkgateway.adapter.in.rest.model.Transfer;
-import pe.axiz.payments.networkgateway.adapter.in.rest.model.TransferRequest;
+import pe.axiz.payments.networkgateway.adapter.in.rest.generated.model.Transfer;
+import pe.axiz.payments.networkgateway.adapter.in.rest.generated.model.TransferRequest;
 import pe.axiz.payments.networkgateway.domain.TransferOrder;
 
 /** Convierte la frontera HTTP en valores de dominio validados. */

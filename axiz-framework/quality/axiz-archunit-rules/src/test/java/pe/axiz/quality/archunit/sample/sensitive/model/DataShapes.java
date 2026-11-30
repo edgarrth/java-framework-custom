@@ -7,9 +7,11 @@ import jakarta.persistence.Converter;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import pe.axiz.core.carddata.CardVerificationCode;
 import pe.axiz.core.carddata.Pan;
+import pe.axiz.core.carddata.Pin;
 import pe.axiz.core.carddata.TruncatedPan;
 import pe.axiz.core.crypto.EncryptedValue;
 import pe.axiz.core.crypto.FieldEncryptor;
@@ -26,6 +28,58 @@ import pe.axiz.kit.jpa.EncryptedConverter;
  * mapeos de aplicación.
  */
 public class DataShapes {
+  public record MapKeyBypass(Map<Token, String> pan) {}
+
+  public record NestedBypass(List<Map<Token, String>> pan) {}
+
+  public record WrongCvv(Token cvv) {}
+
+  public record WrongPin(EncryptedValue pin) {}
+
+  public record UnsupportedPvv(Pin pvv) {}
+
+  public record TextMapKey(Map<String, Token> pan) {}
+
+  public record NumericMapKey(Map<Long, Token> pan) {}
+
+  public record AllowedMap(Map<Token, Token> pan) {}
+
+  public enum CardSlot {
+    PRIMARY,
+    SECONDARY
+  }
+
+  public record AllowedLabelMap(Map<CardSlot, Token> pan) {}
+
+  public record AllowedList(List<EncryptedValue> pan) {}
+
+  public record AllowedArray(Pan[] pan) {}
+
+  public record AllowedNested(List<Optional<Token>> pan) {}
+
+  public record AllowedUpper(List<? extends Pan> pan) {}
+
+  public record RejectedLower(List<? super Pan> pan) {}
+
+  public record RejectedUnbounded(List<?> pan) {}
+
+  public record SpanishRaw(String numeroTarjeta) {}
+
+  @Entity
+  public static class EncryptedSad {
+    EncryptedValue codigoDeSeguridad;
+  }
+
+  @Entity
+  public static class EncryptedPin {
+    EncryptedValue pin;
+  }
+
+  @Entity
+  public static class EncryptedPvv {
+    EncryptedValue pvv;
+  }
+
   public record RawPan(String maskedPan) {}
 
   public record NumericPan(long cardNumber) {}

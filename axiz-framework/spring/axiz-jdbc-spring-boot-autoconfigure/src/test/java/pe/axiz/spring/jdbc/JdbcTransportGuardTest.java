@@ -17,21 +17,53 @@ import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import net.ttddyy.observation.boot.SpringJdbcProxyFactory;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.mock.env.MockEnvironment;
 import pe.axiz.core.commons.net.DataTransportSecurityPolicy;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 
 class JdbcTransportGuardTest {
+  private static DefaultListableBeanFactory configuration(Environment env) {
+    var beans = new DefaultListableBeanFactory();
+    beans.registerSingleton(
+        "config", Binder.get(env).bindOrCreate("axiz.config", AxizConfigProperties.class));
+    beans.registerSingleton(
+        "transport", Binder.get(env).bindOrCreate("axiz.transport", AxizTransportProperties.class));
+    return beans;
+  }
+
+  private static AxizJdbcTransportAutoConfiguration.JdbcSources guard(
+      Environment env, ObjectProvider<JdbcDataSourceTlsValidator> validators) {
+    var beans = configuration(env);
+    return AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(
+        beans.getBeanProvider(AxizConfigProperties.class),
+        beans.getBeanProvider(AxizTransportProperties.class),
+        validators);
+  }
+
+  private static BeanPostProcessor flywayGuard(
+      Environment env, AxizJdbcTransportAutoConfiguration.JdbcSources sources) {
+    var beans = configuration(env);
+    return AxizJdbcTransportAutoConfiguration.Migrations.axizFlywayTransportGuard(
+        beans.getBeanProvider(AxizConfigProperties.class),
+        beans.getBeanProvider(AxizTransportProperties.class),
+        sources);
+  }
+
   @Test
   void instrumentedPoolsAreRevalidatedThroughTheirActualTargetWithoutConnectionIo() {
     var env = new MockEnvironment().withProperty("axiz.config.environment", "prod");
     var sources =
-        AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(
+        guard(
             env,
             new DefaultListableBeanFactory().getBeanProvider(JdbcDataSourceTlsValidator.class));
-    var guard =
-        AxizJdbcTransportAutoConfiguration.Migrations.axizFlywayTransportGuard(env, sources);
+    var guard = flywayGuard(env, sources);
     var opens = new AtomicInteger();
     try (var pool =
         new HikariDataSource() {
@@ -77,11 +109,10 @@ class JdbcTransportGuardTest {
   void bootMigrationSourcesAreCheckedWithoutOpeningConnections() {
     var env = new MockEnvironment().withProperty("axiz.config.environment", "prod");
     var sources =
-        AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(
+        guard(
             env,
             new DefaultListableBeanFactory().getBeanProvider(JdbcDataSourceTlsValidator.class));
-    var guard =
-        AxizJdbcTransportAutoConfiguration.Migrations.axizFlywayTransportGuard(env, sources);
+    var guard = flywayGuard(env, sources);
     var source =
         new SimpleDriverDataSource(
             new org.postgresql.Driver(),
@@ -121,9 +152,7 @@ class JdbcTransportGuardTest {
               opens.incrementAndGet();
               throw new AssertionError("Transport validation must precede connection I/O");
             });
-    var guard =
-        AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(
-            env, beans.getBeanProvider(JdbcDataSourceTlsValidator.class));
+    var guard = guard(env, beans.getBeanProvider(JdbcDataSourceTlsValidator.class));
     assertThatThrownBy(() -> guard.postProcessBeforeInitialization(source, "custom"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("JdbcDataSourceTlsValidator");
@@ -155,7 +184,7 @@ class JdbcTransportGuardTest {
   @Test
   void opaqueOrCyclicPoolsAreRejectedBeforeInitialization() {
     var guard =
-        AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(
+        guard(
             new MockEnvironment().withProperty("axiz.config.environment", "prod"),
             new DefaultListableBeanFactory().getBeanProvider(JdbcDataSourceTlsValidator.class));
     try (var source = new HikariDataSource()) {
@@ -178,11 +207,10 @@ class JdbcTransportGuardTest {
   void flywayWithoutItsOwnUrlUsesTheVerifiedApplicationSource() {
     var env = new MockEnvironment().withProperty("axiz.config.environment", "prod");
     var sources =
-        AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(
+        guard(
             env,
             new DefaultListableBeanFactory().getBeanProvider(JdbcDataSourceTlsValidator.class));
-    var guard =
-        AxizJdbcTransportAutoConfiguration.Migrations.axizFlywayTransportGuard(env, sources);
+    var guard = flywayGuard(env, sources);
     try (var source = new HikariDataSource()) {
       source.setJdbcUrl("jdbc:postgresql://never-connect.test/payments?sslmode=verify-full");
       var flyway = Flyway.configure().dataSource(source).load();
@@ -201,7 +229,7 @@ class JdbcTransportGuardTest {
     var environment = new MockEnvironment().withProperty("axiz.config.environment", "prod");
     var validators =
         new DefaultListableBeanFactory().getBeanProvider(JdbcDataSourceTlsValidator.class);
-    var guard = AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(environment, validators);
+    var guard = guard(environment, validators);
     var opens = new AtomicInteger();
     try (var source =
         new HikariDataSource() {
@@ -227,12 +255,10 @@ class JdbcTransportGuardTest {
   void flywayOwnConnectionIsValidatedIndependentlyOfTheApplicationPool() {
     var environment = new MockEnvironment().withProperty("axiz.config.environment", "prod");
     var sources =
-        AxizJdbcTransportAutoConfiguration.axizJdbcTransportGuard(
+        guard(
             environment,
             new DefaultListableBeanFactory().getBeanProvider(JdbcDataSourceTlsValidator.class));
-    var guard =
-        AxizJdbcTransportAutoConfiguration.Migrations.axizFlywayTransportGuard(
-            environment, sources);
+    var guard = flywayGuard(environment, sources);
     var insecure =
         Flyway.configure()
             .dataSource(

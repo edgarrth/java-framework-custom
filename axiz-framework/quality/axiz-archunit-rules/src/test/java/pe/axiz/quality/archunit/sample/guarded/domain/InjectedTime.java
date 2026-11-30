@@ -11,6 +11,10 @@ public class InjectedTime {
     this.clock = clock;
   }
 
+  public long elapsedOrigin() {
+    return System.nanoTime();
+  }
+
   public Instant now() {
     return Instant.now(clock);
   }

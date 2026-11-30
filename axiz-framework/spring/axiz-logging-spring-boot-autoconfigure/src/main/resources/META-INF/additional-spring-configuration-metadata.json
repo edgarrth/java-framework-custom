@@ -1,10 +1,9 @@
 {
   "properties": [
     {
-      "name": "axiz.logging.enabled",
+      "name": "axiz.logging.json",
       "type": "java.lang.Boolean",
-      "defaultValue": true,
-      "description": "Enables logging auto-configuration."
+      "description": "Selecciona JSON explícitamente; ausente se deriva de Kubernetes salvo que el perfil local esté activo."
     }
   ]
 }

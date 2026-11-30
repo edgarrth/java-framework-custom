@@ -5,9 +5,9 @@
 
   <parent>
     <groupId>pe.axiz</groupId>
-    <artifactId>axiz-parent-spring</artifactId>
+    <artifactId>axiz-parent-starter</artifactId>
     <version>${revision}</version>
-    <relativePath>../../../platform/axiz-parent-spring/pom.xml</relativePath>
+    <relativePath>../../../platform/axiz-parent-starter/pom.xml</relativePath>
   </parent>
 
   <artifactId>axiz-structure-batch-spring-boot-starter</artifactId>
@@ -15,17 +15,13 @@
   <description>Batch style on Spring Batch: restartable jobs, chunked steps, files on S3, CronJob or ShedLock execution</description>
 
   <properties>
-    <axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity>
-
-    <axiz.module.name>pe.axiz.structure.batch.spring</axiz.module.name>
+    <axiz.module.name>pe.axiz.structure.batch.spring.starter</axiz.module.name>
   </properties>
 
   <dependencies>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-structure-batch-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-audit</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-storage</artifactId><version>${project.version}</version></dependency>
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-id</artifactId><version>${project.version}</version><scope>test</scope></dependency>
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-sensitive</artifactId><version>${project.version}</version><scope>test</scope></dependency>
-
     <dependency>
       <groupId>pe.axiz</groupId>
       <artifactId>axiz-structure-batch-api</artifactId>
@@ -114,20 +110,6 @@
       <artifactId>axiz-core-observability</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.batch</groupId>
-      <artifactId>spring-batch-core</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.batch</groupId>
-      <artifactId>spring-batch-infrastructure</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
+
   </dependencies>
 </project>

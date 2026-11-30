@@ -3,6 +3,7 @@ package pe.axiz.spring.sensitive;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import pe.axiz.core.sensitive.MaskType;
@@ -19,9 +20,11 @@ import pe.axiz.core.sensitive.SensitivityLevel;
  *     y su máscara
  * @param detectPan detecta candidatos a PAN en logs y auditoría sin importar el nombre de la
  *     propiedad
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.sensitive")
 public record AxizSensitiveProperties(
+    @DefaultValue("true") Boolean enabled,
     @DefaultValue("MEDIUM") SensitivityLevel response,
     @DefaultValue("LOW") SensitivityLevel log,
     @DefaultValue("MEDIUM") SensitivityLevel audit,
@@ -29,6 +32,7 @@ public record AxizSensitiveProperties(
     @DefaultValue Map<String, Key> keys,
     @DefaultValue("true") boolean detectPan) {
   public AxizSensitiveProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     keys = Collections.unmodifiableMap(new LinkedHashMap<>(keys));
   }
 

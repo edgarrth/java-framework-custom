@@ -21,6 +21,13 @@
   </properties>
 
   <modules>
+    <module>axiz-config-support</module>
+    <module>axiz-outbox-properties</module>
+    <module>axiz-messaging-properties</module>
+    <module>axiz-inbox-properties</module>
+    <module>axiz-tenancy-properties</module>
+    <module>axiz-config-properties</module>
+    <module>axiz-foundation-native</module>
     <module>axiz-saga-jdbc-spring-boot-starter</module>
     <module>axiz-saga-jdbc-spring-boot-autoconfigure</module>
     <module>axiz-tokenization-spring-boot-autoconfigure</module>

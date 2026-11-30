@@ -198,11 +198,22 @@ public final class GeneralRules {
                         || (owner.equals("java.time.Clock")
                             && Set.of("systemUTC", "systemDefaultZone", "system")
                                 .contains(call.getName()))
+                        || (owner.equals("java.time.InstantSource")
+                            && call.getName().equals("system"))
+                        || (owner.equals("java.util.Calendar")
+                            && call.getName().equals("getInstance"))
                         || (TEMPORAL_TYPES.contains(owner)
                             && call.getName().equals("now")
                             && (parameters.isEmpty()
                                 || parameters.get(0).getName().equals("java.time.ZoneId")));
-                  }));
+                  }))
+          .orShould()
+          .callConstructorWhere(
+              DescribedPredicate.describe(
+                  "ambient Date",
+                  call ->
+                      call.getTargetOwner().getName().equals("java.util.Date")
+                          && call.getTarget().getRawParameterTypes().isEmpty()));
 
   private static final Set<String> JCA_ENGINES =
       Set.of(
@@ -229,13 +240,24 @@ public final class GeneralRules {
                   call ->
                       (JCA_ENGINES.contains(call.getTargetOwner().getName())
                               && call.getName().equals("getInstance"))
+                          || (call.getTargetOwner()
+                                  .getName()
+                                  .equals("java.util.concurrent.ThreadLocalRandom")
+                              && call.getName().equals("current"))
+                          || (Set.of(
+                                      "java.util.random.RandomGenerator",
+                                      "java.util.random.RandomGeneratorFactory")
+                                  .contains(call.getTargetOwner().getName())
+                              && Set.of("of", "getDefault").contains(call.getName()))
                           || (call.getTargetOwner().getName().equals("java.lang.Math")
                               && call.getName().equals("random"))))
           .orShould()
           .callConstructorWhere(
               DescribedPredicate.describe(
                   "java.util.Random",
-                  call -> call.getTargetOwner().getName().equals("java.util.Random")))
+                  call ->
+                      Set.of("java.util.Random", "java.util.SplittableRandom")
+                          .contains(call.getTargetOwner().getName())))
           .because(
               "algorithms, modes and random sources are reviewed once in axiz-core-crypto"
                   + " (Hashing, AesGcm, FieldEncryptor, SecureRandoms)");

@@ -21,9 +21,13 @@ import pe.axiz.core.api.HeaderDefinition;
  * @param apiVersion versionado nativo de la API de Spring
  * @param cors política CORS
  * @param json convenciones de salida JSON
+ * @param enabled activa la autoconfiguración de esta capacidad
+ * @param bodyLimits límites de tamaño por ruta y método HTTP
+ * @param maxRequestBody límite general de bytes del cuerpo de solicitudes HTTP
  */
 @ConfigurationProperties("axiz.web")
 public record AxizWebProperties(
+    @DefaultValue("true") Boolean enabled,
     @DefaultValue List<Header> headers,
     @DefaultValue({
           "/actuator/**",
@@ -42,6 +46,7 @@ public record AxizWebProperties(
     @DefaultValue List<BodyLimit> bodyLimits) {
   @ConstructorBinding
   public AxizWebProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     excludedPaths = List.copyOf(excludedPaths);
     headers = List.copyOf(headers);
     bodyLimits = List.copyOf(bodyLimits);
@@ -265,9 +270,6 @@ public record AxizWebProperties(
    * Lectura y escritura JSON de la API propia del servicio.
    *
    * @param includeNulls indica si se escriben las propiedades nulas
-   * @param maxNumberLength número más largo aceptado
-   * @param maxStringLength cadena más larga aceptada
-   * @param maxNestingDepth anidamiento más profundo aceptado
    * @param rejectUnknownProperties indica si un cuerpo de solicitud con una propiedad que su tipo
    *     no declara se rechaza (400) en lugar de ignorarse en silencio (OWASP API3, asignación
    *     masiva). Los clientes HTTP y los consumidores de eventos siguen leyendo de forma tolerante
@@ -275,20 +277,7 @@ public record AxizWebProperties(
    */
   public record Json(
       @DefaultValue("false") boolean includeNulls,
-      @DefaultValue("100") int maxNumberLength,
-      @DefaultValue("1048576") int maxStringLength,
-      @DefaultValue("64") int maxNestingDepth,
-      @DefaultValue("true") boolean rejectUnknownProperties) {
-    @ConstructorBinding
-    public Json {
-      if (maxNumberLength < 1 || maxStringLength < 1 || maxNestingDepth < 1)
-        throw new IllegalArgumentException("JSON read constraints must be positive");
-    }
-
-    public Json(boolean includeNulls) {
-      this(includeNulls, 100, 1048576, 64, true);
-    }
-  }
+      @DefaultValue("true") boolean rejectUnknownProperties) {}
 
   /**
    * La primera ruta que coincide sobrescribe el tamaño de cuerpo por defecto; el streaming se
@@ -369,6 +358,7 @@ public record AxizWebProperties(
 
     public AxizWebProperties build() {
       return new AxizWebProperties(
+          true,
           Objects.requireNonNull(headers, "headers"),
           Objects.requireNonNull(excludedPaths, "excludedPaths"),
           channelHeader,

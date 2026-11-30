@@ -19,23 +19,26 @@ final class ReactiveDurableAudit {
       ReactiveAuditPublisher fallback,
       AuditIntegritySupport integrity) {
     try {
-      return ReactiveTransactionalAuditPublisher.builder()
-          .outbox(beans.getBean(ReactiveOutboxWriter.class))
-          .destination(durable.destination())
-          .fallback(fallback)
-          .outside(durable.outsideTransaction())
-          .transactions(beans.getBean(ReactiveTransactionManager.class))
-          .failureTimeout(durable.failureTimeout())
-          .failureConcurrency(durable.failureConcurrency())
-          .state(beans.getBean(ReactiveAuditChainState.class))
-          .chain(integrity.chain("durable"))
-          .calculator(integrity.calculator())
-          .degradation(integrity.memory("degradation"))
-          .build();
+      var builder =
+          ReactiveTransactionalAuditPublisher.builder()
+              .outbox(beans.getBean(ReactiveOutboxWriter.class))
+              .destination(durable.destination())
+              .fallback(fallback)
+              .outside(durable.outsideTransaction())
+              .transactions(beans.getBean(ReactiveTransactionManager.class))
+              .failureTimeout(durable.failureTimeout())
+              .failureConcurrency(durable.failureConcurrency())
+              .state(beans.getBean(ReactiveAuditChainState.class))
+              .chain(integrity.chain("durable"))
+              .calculator(integrity.calculator())
+              .degradation(integrity.memory("degradation"));
+      var independent = beans.getBean(ReactiveIndependentAuditResources.class);
+      builder.failures(independent, integrity.chain("durable-failure"));
+      return builder.build();
     } catch (NoSuchBeanDefinitionException | NoClassDefFoundError missing) {
       throw new IllegalStateException(
           "Reactive durable audit requires ReactiveOutboxWriter, ReactiveAuditChainState"
-              + " and ReactiveTransactionManager",
+              + " and ReactiveTransactionManager plus ReactiveIndependentAuditResources",
           missing);
     }
   }

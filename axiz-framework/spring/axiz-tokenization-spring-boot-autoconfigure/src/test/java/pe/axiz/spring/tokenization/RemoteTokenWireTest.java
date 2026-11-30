@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -177,7 +178,11 @@ class RemoteTokenWireTest {
     registry =
         HttpClientRegistry.builder()
             .properties(
-                new AxizHttpClientProperties(Map.of("token-vault", client), Duration.ofSeconds(60)))
+                new AxizHttpClientProperties(
+                    new AxizHttpClientProperties.Json(Set.of()),
+                    true,
+                    Map.of("token-vault", client),
+                    Duration.ofSeconds(60)))
             .circuitBreakers(CircuitBreakerRegistry.ofDefaults())
             .secrets(null)
             .asyncSecrets(null)

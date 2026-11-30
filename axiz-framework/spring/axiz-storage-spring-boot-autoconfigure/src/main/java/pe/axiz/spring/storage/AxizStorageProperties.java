@@ -7,6 +7,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Selección común del almacenamiento y política de vigencia de las URLs firmadas, independiente del
  * proveedor.
+ *
+ * @param maxPresignTtl vigencia máxima permitida para una URL prefirmada
+ * @param type tipo de proveedor de almacenamiento seleccionado
  */
 @ConfigurationProperties("axiz.storage")
 public record AxizStorageProperties(

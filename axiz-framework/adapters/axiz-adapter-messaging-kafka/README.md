@@ -26,10 +26,10 @@ Tipos relacionados: `AxizIamClientCallbackHandler`, `MskIam` están en `axiz-ada
 
 ## Autenticación con AWS
 
-Las dependencias opcionales `aws-msk-iam-auth` y `axiz-adapter-aws` habilitan IAM. Los proyectos
+El módulo separado `axiz-adapter-kafka-msk`, junto con `aws-msk-iam-auth` y `axiz-adapter-aws`, habilita IAM. Los proyectos
 `messaging-kafka` generados incluyen ambas. Un consumidor MSK independiente las incluye de forma
 explícita; Kafka genérico sin IAM no las necesita. `MskIam.clientProperties()` selecciona el
-callback de `pe.axiz.adapter.messaging.kafka.aws`. Con IRSA se rechazan los roles o perfiles
+callback de `pe.axiz.adapter.kafka.msk`. Con IRSA se rechazan los roles o perfiles
 sobrescritos en JAAS y una identidad web inválida no puede caer en las credenciales del nodo. El
 callback es dueño de su fuente y la cierra. La librería IAM sigue manejando su protocolo SASL y la firma.
 

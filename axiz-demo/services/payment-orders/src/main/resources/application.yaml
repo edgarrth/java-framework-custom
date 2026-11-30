@@ -21,6 +21,10 @@ server:
   port: 8080
   shutdown: graceful
 axiz:
+  # La clave de solicitud se conserva en PostgreSQL dentro de la transacción de negocio.
+  # Este servicio no usa @Idempotent ni IdempotentCommand; evita un segundo almacén HTTP implícito.
+  idempotency:
+    enabled: false
   cqrs:
     authorization:
       unprotected: fail

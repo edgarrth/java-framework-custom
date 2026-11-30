@@ -2,6 +2,7 @@ package pe.axiz.core.carddata;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 import pe.axiz.core.errors.BusinessException;
 import pe.axiz.core.identifiers.banking.BankingIdentifiers.CardBrand;
@@ -18,9 +19,15 @@ public final class Pan implements SelfMasking {
 
   public static Pan parse(String value) {
     if (value == null || value.length() > 64) throw invalid();
-    String digits = value.replaceAll("[\\s-]", "");
-    if (!PanDetector.isPan(digits)) throw invalid();
-    return new Pan(digits);
+    char[] input = value.toCharArray();
+    char[] digits = null;
+    try {
+      digits = PanDigits.canonical(input);
+      return new Pan(new String(digits));
+    } finally {
+      Arrays.fill(input, '\0');
+      if (digits != null) Arrays.fill(digits, '\0');
+    }
   }
 
   public static boolean looksLikePan(String value) {

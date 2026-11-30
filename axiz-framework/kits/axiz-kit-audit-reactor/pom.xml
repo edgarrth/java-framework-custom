@@ -7,7 +7,10 @@
   <artifactId>axiz-kit-audit-reactor</artifactId>
   <name>axiz :: kit :: audit :: reactor</name>
   <description>Provider-independent Reactor contract for transactional audit chain state</description>
-  <properties><axiz.technology.reactive-native>true</axiz.technology.reactive-native><axiz.module.name>pe.axiz.kit.reactor.audit</axiz.module.name><axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity></properties>
+  <properties>
+    <!-- Solo contrato transaccional y marcador default null; las implementaciones se prueban en los adaptadores. -->
+    <axiz.tests.required>false</axiz.tests.required>
+    <axiz.technology.reactive-native>true</axiz.technology.reactive-native><axiz.module.name>pe.axiz.kit.reactor.audit</axiz.module.name><axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity></properties>
   <dependencies><dependency><groupId>io.projectreactor</groupId><artifactId>reactor-core</artifactId></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-audit</artifactId><version>${project.version}</version></dependency>
 </dependencies>

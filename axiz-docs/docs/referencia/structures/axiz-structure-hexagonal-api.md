@@ -42,3 +42,10 @@ de eventos y la clase del fallo, y luego lanza `PostCommitPublicationException`
 catálogo, no HTTP 410. La operación de negocio nunca se repite para reparar este error. La entrega
 directa no tiene garantía de durabilidad; se selecciona el destino del outbox transaccional cuando se
 requieren entrega eventual y conciliación por parte del operador.
+
+## Eventos y concurrencia
+
+`DomainEvents` pertenece al hilo dueño del caso de uso. Una subtarea concurrente devuelve
+su resultado y los eventos; el caso de uso llama `DomainEvents.raise(eventos)` en su hilo,
+dentro de la transacción. El contexto no se hereda ni se propaga a hilos hijos: invocar
+`raise` desde ellos falla. No se comparte una conexión transaccional entre subtareas.

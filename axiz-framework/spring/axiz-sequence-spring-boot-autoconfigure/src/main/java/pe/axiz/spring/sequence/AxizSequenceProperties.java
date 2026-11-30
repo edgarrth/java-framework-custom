@@ -4,22 +4,31 @@ import java.time.ZoneId;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.NestedConfigurationProperty;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import pe.axiz.core.sequence.ResetPolicy;
+import pe.axiz.spring.foundation.IndependentPoolPolicy;
 
 /**
  * Secuencias de negocio ({@code axiz.sequence.*}), p. ej. números de operación {@code
  * OP-2026-00001234}.
  *
+ * @param pool reserva independiente de conexiones de la capacidad
  * @param store {@code jdbc} (Aurora; R2DBC nativo en un servicio reactivo), {@code r2dbc} o {@code
  *     dynamodb}
  * @param sequences secuencias por nombre
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.sequence")
 public record AxizSequenceProperties(
-    @DefaultValue("jdbc") String store, @DefaultValue Map<String, Spec> sequences) {
+    @DefaultValue("true") Boolean enabled,
+    @DefaultValue @NestedConfigurationProperty IndependentPoolPolicy pool,
+    @DefaultValue("jdbc") String store,
+    @DefaultValue Map<String, Spec> sequences) {
   public AxizSequenceProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     sequences = Collections.unmodifiableMap(new LinkedHashMap<>(sequences));
   }
 

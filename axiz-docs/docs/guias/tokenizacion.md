@@ -152,3 +152,7 @@ La aceptación combina JWT firmado, ambos stacks, DynamoDB/KMS local, Redis aute
 Verifica aislamiento, cuotas, repetición, revelación, errores y auditoría sin valores completos.
 LocalStack no prueba IAM real. `verify_iam.py` requiere credenciales y permisos AWS; tampoco
 sustituye pruebas de los roles y recursos finales. La capacidad no certifica PCI DSS por sí sola.
+
+## Diagnóstico y memoria
+
+Consulte [Operación segura de JVM](operacion-segura-jvm.md) para controles de volcados, attach, acceso de operadores y diagnóstico excepcional.

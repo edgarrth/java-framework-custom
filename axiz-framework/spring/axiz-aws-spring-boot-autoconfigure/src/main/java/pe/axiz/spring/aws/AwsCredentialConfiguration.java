@@ -2,8 +2,6 @@ package pe.axiz.spring.aws;
 
 import java.util.Locale;
 import java.util.Map;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
 
 /**
  * Rechaza políticas de propiedades de credenciales en conflicto; los beans de proveedor explícitos
@@ -12,10 +10,8 @@ import org.springframework.boot.context.properties.bind.Binder;
 public final class AwsCredentialConfiguration {
   private AwsCredentialConfiguration() {}
 
-  public static void validate(Binder binder) {
-    binder
-        .bind("spring.cloud.aws.credentials", Bindable.mapOf(String.class, Object.class))
-        .ifBound(values -> validate(values, ""));
+  public static void validate(Map<String, Object> values) {
+    validate(values, "");
   }
 
   private static void validate(Map<?, ?> values, String prefix) {

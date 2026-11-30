@@ -1,0 +1,77 @@
+package {{project.basePackage}}.job;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.batch.core.BatchStatus;
+import org.springframework.batch.core.job.parameters.JobParameters;
+import org.springframework.batch.core.repository.support.ResourcelessJobRepository;
+import org.springframework.batch.infrastructure.item.ExecutionContext;
+import org.springframework.batch.infrastructure.support.transaction.ResourcelessTransactionManager;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
+import pe.axiz.core.storage.InMemoryObjectStorage;
+import pe.axiz.core.storage.ObjectMetadata;
+
+class BatchJobConfigurationTest {
+  @Test
+  void readsNormalizesAndWritesAChunkThroughTheConfiguredJob() throws Exception {
+    var configuration = new {{project.className}}JobConfiguration();
+    var repository = new ResourcelessJobRepository();
+    var storage = new InMemoryObjectStorage();
+    byte[] csv =
+        "reference;value\n first ; 10 \n;ignored\nfirst;duplicate\nsecond;20\n"
+            .getBytes(StandardCharsets.UTF_8);
+    storage.put(
+        "in/probe.csv", new ByteArrayInputStream(csv), ObjectMetadata.of("text/csv", csv.length));
+    var reader = configuration.inputReader(storage, "in/probe.csv");
+    var sql = mock(NamedParameterJdbcOperations.class);
+    when(sql.batchUpdate(anyString(), any(SqlParameterSource[].class)))
+        .thenReturn(new int[] {1, 0, 1});
+    var writer = configuration.inputWriter(mock(DataSource.class));
+    writer.setJdbcTemplate(sql);
+    var step =
+        configuration.loadStep(
+            repository,
+            new ResourcelessTransactionManager(),
+            reader,
+            new InputLineProcessor(),
+            writer);
+    var job = configuration.{{project.camelName}}Job(repository, step);
+    var parameters = new JobParameters();
+    var instance = repository.createJobInstance(job.getName(), parameters);
+    var execution = repository.createJobExecution(instance, parameters, new ExecutionContext());
+
+    job.execute(execution);
+
+    assertThat(job.getName()).isEqualTo("{{project.name}}");
+    assertThat(execution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+    assertThat(execution.getStepExecutions())
+        .singleElement()
+        .satisfies(
+            result -> {
+              assertThat(result.getReadCount()).isEqualTo(4);
+              assertThat(result.getFilterCount()).isEqualTo(1);
+              assertThat(result.getWriteCount()).isEqualTo(3);
+            });
+    var statement = ArgumentCaptor.forClass(String.class);
+    var rows = ArgumentCaptor.forClass(SqlParameterSource[].class);
+    verify(sql).batchUpdate(statement.capture(), rows.capture());
+    assertThat(statement.getValue()).contains("ON CONFLICT (reference) DO NOTHING");
+    assertThat(rows.getValue())
+        .extracting(row -> row.getValue("reference"))
+        .containsExactly("first", "first", "second");
+    assertThat(rows.getValue())
+        .extracting(row -> row.getValue("value"))
+        .containsExactly("10", "duplicate", "20");
+  }
+}

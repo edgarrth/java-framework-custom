@@ -15,14 +15,31 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * (los campos omitidos toman los valores por defecto del framework, no los del servicio). Los
  * timeouts siempre están definidos.
  *
+ * @param methods activación de las anotaciones de resiliencia
  * @param defaults política aplicada a cualquier dependencia sin entrada propia
  * @param instances políticas por nombre de dependencia (cliente HTTP, cliente SOAP, ...)
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.resilience")
 public record AxizResilienceProperties(
-    @DefaultValue Policy defaults, @DefaultValue Map<String, Policy> instances) {
+    @DefaultValue Methods methods,
+    @DefaultValue("true") Boolean enabled,
+    @DefaultValue Policy defaults,
+    @DefaultValue Map<String, Policy> instances) {
   public AxizResilienceProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     instances = Collections.unmodifiableMap(new LinkedHashMap<>(instances));
+  }
+
+  /**
+   * Activación del interceptor de métodos.
+   *
+   * @param enabled activa las anotaciones de resiliencia, sin alterar la condición de registro
+   */
+  public record Methods(@DefaultValue("true") Boolean enabled) {
+    public Methods {
+      enabled = Objects.requireNonNullElse(enabled, true);
+    }
   }
 
   public Policy policy(String name) {

@@ -6,6 +6,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Configuración compartida de admisión de callbacks que las capacidades AWS usan de forma
  * independiente.
+ *
+ * @param queueCapacity capacidad adicional de espera; la saturación rechaza nuevas admisiones
+ * @param workers cantidad de trabajadores dedicados a completar operaciones
  */
 @ConfigurationProperties("axiz.aws.completion")
 public record AxizAwsCompletionProperties(

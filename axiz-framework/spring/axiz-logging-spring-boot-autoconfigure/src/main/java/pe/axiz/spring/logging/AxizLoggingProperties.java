@@ -1,6 +1,7 @@
 package pe.axiz.spring.logging;
 
 import java.util.List;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -11,9 +12,14 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param json indica si la salida de consola es JSON estructurado; por defecto solo dentro de
  *     Kubernetes
  * @param http logging de solicitudes y respuestas HTTP
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.logging")
-public record AxizLoggingProperties(@Nullable Boolean json, @DefaultValue Http http) {
+public record AxizLoggingProperties(
+    @DefaultValue("true") Boolean enabled, @Nullable Boolean json, @DefaultValue Http http) {
+  public AxizLoggingProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
+  }
 
   /**
    * Log de acceso HTTP.

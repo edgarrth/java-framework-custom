@@ -12,11 +12,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionOutcome;
 import org.springframework.boot.autoconfigure.condition.SpringBootCondition;
 import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Coincide cuando una propiedad de lista tiene al menos un elemento no vacío, sin importar cómo se
@@ -52,7 +52,10 @@ public @interface ConditionalOnListProperty {
 
     /** Elementos no vacíos de la propiedad de lista, en cualquiera de sus formas aceptadas. */
     static List<String> values(Environment env, String name) {
-      return Binder.get(env).bind(name, Bindable.listOf(String.class)).orElseGet(List::of).stream()
+      return ConfigurationBindingPrivacy.binder(env)
+          .bind(name, Bindable.listOf(String.class))
+          .orElseGet(List::of)
+          .stream()
           .filter(v -> v != null && !v.isBlank())
           .toList();
     }

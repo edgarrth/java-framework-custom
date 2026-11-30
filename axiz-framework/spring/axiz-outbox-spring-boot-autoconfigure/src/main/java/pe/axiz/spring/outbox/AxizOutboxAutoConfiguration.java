@@ -27,6 +27,7 @@ import pe.axiz.core.outbox.OutboxWriteTracing;
 import pe.axiz.core.outbox.OutboxWriter;
 import pe.axiz.core.resilience.Backoff;
 import pe.axiz.kit.reactor.outbox.ReactiveOutboxWriter;
+import pe.axiz.spring.outbox.properties.AxizOutboxProperties;
 
 /** Política común del outbox compuesta a partir de los puertos de persistencia y mensajería. */
 @AutoConfiguration(

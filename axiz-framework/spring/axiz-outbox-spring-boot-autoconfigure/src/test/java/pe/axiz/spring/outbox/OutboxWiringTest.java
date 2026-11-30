@@ -29,6 +29,7 @@ import pe.axiz.core.outbox.OutboxRecord;
 import pe.axiz.core.outbox.OutboxRelay;
 import pe.axiz.core.outbox.OutboxStore;
 import pe.axiz.core.resilience.Backoff;
+import pe.axiz.spring.outbox.properties.AxizOutboxProperties;
 
 /** El bucle del relay, el cableado del relay reactivo y el gauge de pendientes. */
 class OutboxWiringTest {

@@ -19,6 +19,35 @@ class SensitiveArchitectureTest {
   }
 
   @Test
+  void categoryAndActualValueTypeGovernContainersAndEncryptedSad() {
+    for (Class<?> type :
+        List.of(
+            DataShapes.MapKeyBypass.class,
+            DataShapes.TextMapKey.class,
+            DataShapes.NumericMapKey.class,
+            DataShapes.NestedBypass.class,
+            DataShapes.WrongCvv.class,
+            DataShapes.WrongPin.class,
+            DataShapes.UnsupportedPvv.class,
+            DataShapes.RejectedLower.class,
+            DataShapes.RejectedUnbounded.class,
+            DataShapes.SpanishRaw.class,
+            DataShapes.EncryptedSad.class,
+            DataShapes.EncryptedPin.class,
+            DataShapes.EncryptedPvv.class))
+      assertTrue(fails(CardDataScope.VAULT, type), type.getName());
+    for (Class<?> type :
+        List.of(
+            DataShapes.AllowedMap.class,
+            DataShapes.AllowedLabelMap.class,
+            DataShapes.AllowedList.class,
+            DataShapes.AllowedArray.class,
+            DataShapes.AllowedNested.class,
+            DataShapes.AllowedUpper.class))
+      assertFalse(fails(CardDataScope.VAULT, type), type.getName());
+  }
+
+  @Test
   void cardNamesRequireSemanticTypesAndUnsupportedDataCannotBeModeled() {
     for (Class<?> bad :
         List.of(

@@ -27,14 +27,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaConsumerFactoryCustomizer;
 import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryCustomizer;
 import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaAdmin;
@@ -56,15 +54,18 @@ import pe.axiz.core.messaging.EventDispatcher;
 import pe.axiz.core.messaging.EventEnvelope;
 import pe.axiz.core.messaging.PayloadException;
 import pe.axiz.core.messaging.PublishResult;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 import pe.axiz.spring.foundation.BoundedAsyncDispatcher;
 import pe.axiz.spring.kafka.KafkaConnectionProperties;
 import pe.axiz.spring.kafka.KafkaConnectionProperties.ClientKind;
 import pe.axiz.spring.kafka.KafkaTransportSecurity;
 import pe.axiz.spring.messaging.AsyncEventPublisherAdapter;
-import pe.axiz.spring.messaging.AxizMessagingProperties;
 import pe.axiz.spring.messaging.ConditionalOnListProperty;
 import pe.axiz.spring.messaging.EventPublisherAdapter;
 import pe.axiz.spring.messaging.ObservedDispatcher;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 /**
  * Amazon MSK: productor idempotente autenticado con IAM para los destinos {@code kafka:}, y
@@ -86,16 +87,35 @@ import pe.axiz.spring.messaging.ObservedDispatcher;
 @ConditionalOnExpression(
     "'${axiz.messaging.kafka.bootstrap-servers:${spring.kafka.bootstrap-servers:}}' != ''")
 @ConditionalOnBooleanProperty(name = "axiz.messaging.enabled", matchIfMissing = true)
-@EnableConfigurationProperties({AxizMessagingProperties.class, AxizMessagingKafkaProperties.class})
+@EnableConfigurationProperties({
+  AxizMessagingProperties.class,
+  AxizMessagingKafkaProperties.class,
+  KafkaProperties.class,
+  AxizConfigProperties.class,
+  AxizTransportProperties.class,
+  ApplicationIdentityProperties.class
+})
 public class AxizMessagingKafkaAutoConfiguration {
+  record KafkaSettings(
+      KafkaProperties properties, String application, DataTransportSecurityPolicy transport) {}
+
+  @Bean
+  KafkaSettings axizMessagingKafkaSettings(
+      KafkaProperties properties,
+      ApplicationIdentityProperties app,
+      AxizConfigProperties config,
+      AxizTransportProperties transport) {
+    return new KafkaSettings(properties, app.nameOrApplication(), transport.data(config));
+  }
 
   static Map<String, Object> common(
       AxizMessagingKafkaProperties p,
-      Environment env,
+      KafkaSettings env,
       ObjectProvider<KafkaClientAuthentication> authentication,
       @Nullable KafkaConnectionDetails details,
       ClientKind kind) {
-    Map<String, Object> props = KafkaConnectionProperties.properties(env, details, kind);
+    Map<String, Object> props =
+        KafkaConnectionProperties.properties(env.properties(), details, kind);
     String selected = p.bootstrapServers();
     String servers =
         selected != null
@@ -106,7 +126,7 @@ public class AxizMessagingKafkaAutoConfiguration {
                     Objects.requireNonNull(
                         props.get("bootstrap.servers"), "Kafka bootstrap servers are required")));
     props.put("bootstrap.servers", servers);
-    props.put("client.id", env.getProperty("spring.application.name", "application"));
+    props.put("client.id", env.application());
     if (!"configured".equals(p.authentication())) {
       var selectedAuthentication =
           authentication
@@ -132,7 +152,7 @@ public class AxizMessagingKafkaAutoConfiguration {
   @Bean
   DefaultKafkaProducerFactoryCustomizer axizKafkaProducerIdentity(
       AxizMessagingKafkaProperties p,
-      Environment env,
+      KafkaSettings env,
       ObjectProvider<KafkaClientAuthentication> authentication,
       @Nullable KafkaConnectionDetails details) {
     return factory ->
@@ -142,7 +162,7 @@ public class AxizMessagingKafkaAutoConfiguration {
   @Bean
   DefaultKafkaConsumerFactoryCustomizer axizKafkaConsumerIdentity(
       AxizMessagingKafkaProperties p,
-      Environment env,
+      KafkaSettings env,
       ObjectProvider<KafkaClientAuthentication> authentication,
       @Nullable KafkaConnectionDetails details) {
     return factory ->
@@ -153,13 +173,13 @@ public class AxizMessagingKafkaAutoConfiguration {
   @ConditionalOnMissingBean(KafkaAdmin.class)
   KafkaAdmin axizKafkaAdmin(
       AxizMessagingKafkaProperties p,
-      Environment env,
+      KafkaSettings env,
       ObjectProvider<KafkaClientAuthentication> authentication,
       @Nullable KafkaConnectionDetails details) {
     var properties = common(p, env, authentication, details, ClientKind.ADMIN);
-    KafkaTransportSecurity.validate(properties, DataTransportSecurityPolicy.from(env::getProperty));
+    KafkaTransportSecurity.validate(properties, env.transport());
     var admin = new KafkaAdmin(properties);
-    var settings = Binder.get(env).bindOrCreate("spring.kafka", KafkaProperties.class).getAdmin();
+    var settings = env.properties().getAdmin();
     var closeTimeout = settings.getCloseTimeout();
     var operationTimeout = settings.getOperationTimeout();
     if (closeTimeout != null) admin.setCloseTimeout(Math.toIntExact(closeTimeout.toSeconds()));
@@ -174,7 +194,7 @@ public class AxizMessagingKafkaAutoConfiguration {
   @Bean
   Map<String, Object> axizKafkaProducerProperties(
       AxizMessagingKafkaProperties p,
-      Environment env,
+      KafkaSettings env,
       ObjectProvider<KafkaClientAuthentication> authentication,
       @Nullable KafkaConnectionDetails details) {
     Map<String, Object> props = common(p, env, authentication, details, ClientKind.PRODUCER);
@@ -187,8 +207,8 @@ public class AxizMessagingKafkaAutoConfiguration {
 
   @Bean(destroyMethod = "close")
   KafkaProducer<String, byte[]> axizKafkaProducer(
-      @Qualifier("axizKafkaProducerProperties") Map<String, Object> properties, Environment env) {
-    KafkaTransportSecurity.validate(properties, DataTransportSecurityPolicy.from(env::getProperty));
+      @Qualifier("axizKafkaProducerProperties") Map<String, Object> properties, KafkaSettings env) {
+    KafkaTransportSecurity.validate(properties, env.transport());
     return new KafkaProducer<>(properties);
   }
 
@@ -213,11 +233,11 @@ public class AxizMessagingKafkaAutoConfiguration {
   @Bean(destroyMethod = "close")
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
   BoundedAsyncDispatcher axizKafkaSendDispatcher(
-      AxizMessagingKafkaProperties p, Environment env, ObjectProvider<MeterRegistry> registries) {
+      AxizMessagingKafkaProperties p, ObjectProvider<MeterRegistry> registries) {
     return new BoundedAsyncDispatcher(
         "kafka-events",
-        env.getProperty("axiz.messaging.kafka.send-workers", Integer.class, 2),
-        env.getProperty("axiz.messaging.kafka.send-queue-capacity", Integer.class, 256),
+        p.sendWorkers(),
+        p.sendQueueCapacity(),
         p.sendTimeout(),
         registries.getIfAvailable());
   }
@@ -257,14 +277,14 @@ public class AxizMessagingKafkaAutoConfiguration {
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
   KafkaTemplate<String, byte[]> axizAsyncKafkaTemplate(
       AxizMessagingKafkaProperties p,
-      Environment env,
+      KafkaSettings env,
       ObjectProvider<KafkaClientAuthentication> authentication,
       @Nullable KafkaConnectionDetails details) {
     Map<String, Object> props = common(p, env, authentication, details, ClientKind.PRODUCER);
     props.putAll(KafkaProducerPolicy.reliableProducer());
     props.put(ProducerConfig.CLIENT_ID_CONFIG, props.get("client.id") + "-reactive");
     props.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, p.sendTimeout().toMillis());
-    KafkaTransportSecurity.validate(props, DataTransportSecurityPolicy.from(env::getProperty));
+    KafkaTransportSecurity.validate(props, env.transport());
     var factory =
         new DefaultKafkaProducerFactory<String, byte[]>(
             props, new StringSerializer(), new ByteArraySerializer());
@@ -289,26 +309,23 @@ public class AxizMessagingKafkaAutoConfiguration {
     KafkaConsumers axizKafkaConsumers(
         AxizMessagingKafkaProperties p,
         AxizMessagingProperties common,
-        Environment env,
+        KafkaSettings env,
         ObservedDispatcher dispatcher,
         ObjectProvider<KafkaClientAuthentication> authentication,
         @Nullable KafkaConnectionDetails details) {
       Map<String, Object> consumer = common(p, env, authentication, details, ClientKind.CONSUMER);
       consumer.put(
-          ConsumerConfig.GROUP_ID_CONFIG,
-          p.groupId() != null
-              ? p.groupId()
-              : env.getProperty("spring.application.name", "application"));
+          ConsumerConfig.GROUP_ID_CONFIG, p.groupId() != null ? p.groupId() : env.application());
       consumer.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
       consumer.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
       consumer.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
-      KafkaTransportSecurity.validate(consumer, DataTransportSecurityPolicy.from(env::getProperty));
+      KafkaTransportSecurity.validate(consumer, env.transport());
       DefaultKafkaConsumerFactory<String, byte[]> consumers =
           new DefaultKafkaConsumerFactory<>(
               consumer, new StringDeserializer(), new ByteArrayDeserializer());
       Map<String, Object> producer = common(p, env, authentication, details, ClientKind.PRODUCER);
       producer.putAll(KafkaProducerPolicy.reliableProducer());
-      KafkaTransportSecurity.validate(producer, DataTransportSecurityPolicy.from(env::getProperty));
+      KafkaTransportSecurity.validate(producer, env.transport());
       KafkaTemplate<String, byte[]> dlqTemplate =
           new KafkaTemplate<>(
               new DefaultKafkaProducerFactory<>(

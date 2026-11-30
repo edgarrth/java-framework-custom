@@ -9,12 +9,14 @@
   <description>JDBC saga integration</description>
   <properties><axiz.module.name>pe.axiz.spring.saga.jdbc</axiz.module.name><axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity></properties>
   <dependencies>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-foundation-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-core</artifactId></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-jdbc-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-saga</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-crypto</artifactId><version>${project.version}</version><scope>test</scope></dependency>
 
-    <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-core</artifactId><scope>test</scope></dependency>
-    
+
+
 
 
 
@@ -26,4 +28,24 @@
 
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-saga-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
 </dependencies>
+  <build><plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId><artifactId>maven-resources-plugin</artifactId>
+      <executions><execution><id>shared-pool-documentation</id><phase>generate-sources</phase><goals><goal>copy-resources</goal></goals>
+        <configuration><outputDirectory>${project.build.directory}/metadata-source</outputDirectory><resources><resource>
+          <directory>${project.basedir}/../axiz-foundation-spring-boot-autoconfigure/src/main/java</directory>
+          <includes><include>pe/axiz/spring/foundation/IndependentPoolPolicy.java</include></includes><filtering>false</filtering>
+        </resource></resources></configuration>
+      </execution></executions>
+    </plugin>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId>
+      <configuration><compilerArgs combine.children="append">
+        <!-- Boot necesita el Javadoc de este tipo externo para documentar sus componentes.
+             -implicit:none prohíbe emitir o empaquetar otra copia de la clase compartida. -->
+        <arg>-sourcepath</arg><arg>${project.build.directory}/metadata-source</arg>
+        <arg>-Xprefer:source</arg><arg>-implicit:none</arg>
+      </compilerArgs></configuration>
+    </plugin>
+  </plugins></build>
 </project>

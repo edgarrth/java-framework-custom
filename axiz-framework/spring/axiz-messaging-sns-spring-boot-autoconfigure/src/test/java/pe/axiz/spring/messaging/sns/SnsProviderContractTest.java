@@ -1,7 +1,6 @@
 package pe.axiz.spring.messaging.sns;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
@@ -12,6 +11,7 @@ import org.springframework.boot.test.context.runner.ReactiveWebApplicationContex
 import pe.axiz.spring.aws.AxizAwsIdentityAutoConfiguration;
 import pe.axiz.spring.messaging.AsyncEventPublisherAdapter;
 import pe.axiz.spring.messaging.EventPublisherAdapter;
+import pe.axiz.spring.messaging.properties.AxizMessagingAwsClientProperties;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -26,7 +26,8 @@ class SnsProviderContractTest {
       "axiz.aws.region=us-east-1",
       "axiz.aws.endpoint=http://127.0.0.1:9",
       "axiz.config.environment=test",
-      "axiz.transport.allow-plain-http=true"
+      "axiz.transport.allow-plain-http=true",
+      "axiz.messaging.aws.api-call-timeout=250ms"
     };
     new ApplicationContextRunner()
         .withConfiguration(
@@ -35,11 +36,20 @@ class SnsProviderContractTest {
         .withBean(AwsCredentialsProvider.class, () -> identity)
         .withPropertyValues(settings)
         .run(
-            context ->
-                assertThat(context)
-                    .hasNotFailed()
-                    .hasSingleBean(SnsClient.class)
-                    .hasSingleBean(EventPublisherAdapter.class));
+            context -> {
+              assertThat(context)
+                  .hasNotFailed()
+                  .hasSingleBean(SnsClient.class)
+                  .hasSingleBean(EventPublisherAdapter.class)
+                  .hasSingleBean(AxizMessagingAwsClientProperties.class);
+              assertThat(
+                      context
+                          .getBean(SnsClient.class)
+                          .serviceClientConfiguration()
+                          .overrideConfiguration()
+                          .apiCallTimeout())
+                  .contains(Duration.ofMillis(250));
+            });
     var nativeRunner =
         new ReactiveWebApplicationContextRunner()
             .withConfiguration(
@@ -94,14 +104,5 @@ class SnsProviderContractTest {
     runner
         .withPropertyValues("axiz.messaging.enabled=false")
         .run(context -> assertThat(context).doesNotHaveBean(EventPublisherAdapter.class));
-  }
-
-  @Test
-  void networkCallsAlwaysHaveAPositiveDeadline() {
-    assertThrows(
-        IllegalArgumentException.class, () -> new AxizMessagingSnsClientProperties(Duration.ZERO));
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> new AxizMessagingSnsClientProperties(Duration.ofNanos(-1)));
   }
 }

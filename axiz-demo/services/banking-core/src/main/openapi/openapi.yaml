@@ -166,6 +166,8 @@ components:
         reference:
           type: string
           maxLength: 40
+          pattern: '^[^\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]*$'
+          description: Business reference without characters forbidden in the downstream XML message
         holderId:
           type: string
           maxLength: 20

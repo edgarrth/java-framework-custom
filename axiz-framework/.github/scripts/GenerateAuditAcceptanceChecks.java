@@ -14,11 +14,9 @@ class GenerateAuditAcceptanceChecks {
         boolean sns = name.endsWith("-outbox-sns");
         String sdk = sns ? "sns.Sns" : "sqs.Sqs";
         String type = (sns ? "Sns" : "Sqs") + (reactive ? "AsyncClient" : "Client");
-        // Cada transporte de mensajería tiene sus propias propiedades de cliente.
+        // Los transportes SNS y SQS comparten el contrato de presupuesto de llamadas.
         String properties =
-            sns
-                ? "pe.axiz.spring.messaging.sns.AxizMessagingSnsClientProperties"
-                : "pe.axiz.spring.messaging.sqs.AxizMessagingSqsClientProperties";
+            "pe.axiz.spring.messaging.properties.AxizMessagingAwsClientProperties";
         String propertiesType = properties.substring(properties.lastIndexOf('.') + 1);
         String owner =
             sink
@@ -63,7 +61,7 @@ class GenerateAuditAcceptanceChecks {
           String source = Files.readString(test);
           if (source.contains("verifiesFrameworkOwnedAuditTransport"))
             throw new IllegalStateException(
-                "Regenerate fixtures before adding the harness: " + test);
+                "Regenera las muestras antes de agregar el arnés: " + test);
           String imports =
               "import static org.assertj.core.api.Assertions.assertThat;\n"
                   + "import org.springframework.context.ApplicationContext;\n"

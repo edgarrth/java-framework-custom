@@ -68,8 +68,8 @@ files:
   # bff
   - {template: java/bff/Composition.java.mustache, path: "src/main/java/{{project.packagePath}}/composition/{{item.className}}Composition.java", each: tags, when: fw.bff}
   # eda
-  - {template: java/eda/ExampleCreated.java.mustache, path: "src/main/java/{{project.packagePath}}/event/ExampleCreated.java", when: fw.exampleEvents}
-  - {template: java/eda/ExampleCreatedHandler.java.mustache, path: "src/main/java/{{project.packagePath}}/handler/ExampleCreatedHandler.java", when: fw.exampleEvents}
+  - {template: java/eda/ExampleCreated.java.mustache, path: "src/main/java/{{project.packagePath}}/{{fw.eventPath}}/ExampleCreated.java", when: fw.exampleEvents}
+  - {template: java/eda/ExampleCreatedHandler.java.mustache, path: "src/main/java/{{project.packagePath}}/{{fw.handlerPath}}/ExampleCreatedHandler.java", when: fw.exampleEvents}
   # batch
   - {template: java/batch/InputLine.java.mustache, path: "src/main/java/{{project.packagePath}}/job/InputLine.java", when: fw.batch}
   - {template: java/batch/InputLineProcessor.java.mustache, path: "src/main/java/{{project.packagePath}}/job/InputLineProcessor.java", when: fw.batch}
@@ -92,7 +92,8 @@ files:
   - {template: test/AuditTestConfiguration.java.mustache, path: "src/test/java/{{project.packagePath}}/AuditTestConfiguration.java", when: auditResources.required}
   - {template: test/ContractExamplesTest.java.mustache, path: "src/test/java/{{project.packagePath}}/{{fw.restPath}}/ContractExamplesTest.java", when: hasExamples}
   - {template: test/example.json.mustache, path: "src/test/resources/contract-examples/{{item.operationId}}.json", each: examples}
-  - {template: test/ExampleCreatedHandlerTest.java.mustache, path: "src/test/java/{{project.packagePath}}/handler/ExampleCreatedHandlerTest.java", when: fw.exampleEvents}
+  - {template: test/ExampleCreatedHandlerTest.java.mustache, path: "src/test/java/{{project.packagePath}}/{{fw.handlerPath}}/ExampleCreatedHandlerTest.java", when: fw.exampleEvents}
+  - {template: test/BatchJobConfigurationTest.java.mustache, path: "src/test/java/{{project.packagePath}}/job/BatchJobConfigurationTest.java", when: fw.batch}
   - {template: test/InputLineProcessorTest.java.mustache, path: "src/test/java/{{project.packagePath}}/job/InputLineProcessorTest.java", when: fw.batch}
 
   # --- deployment (Helm) ---------------------------------------------------------------------
@@ -127,6 +128,7 @@ files:
   - {template: local/images/localstack/build-requirements.lock, path: local/images/localstack/build-requirements.lock, binary: true, when: infra.localstack}
   - {template: local/images/localstack/libraries.lock.json, path: local/images/localstack/libraries.lock.json, binary: true, when: infra.localstack}
   - {template: local/images/localstack/files.list, path: local/images/localstack/files.list, binary: true, when: infra.localstack}
+  - {template: local/images/localstack/patch-crypto.py, path: local/images/localstack/patch-crypto.py, binary: true, when: infra.localstack}
   - {template: local/images/otel-lgtm/Dockerfile, path: local/images/otel-lgtm/Dockerfile, binary: true}
   - {template: local/images/otel-lgtm/collector-LICENSE, path: local/images/otel-lgtm/collector-LICENSE, binary: true}
   - {template: local/images/otel-lgtm/collector-components.go, path: local/images/otel-lgtm/collector-components.go, binary: true}

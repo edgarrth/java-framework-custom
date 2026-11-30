@@ -16,6 +16,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import pe.axiz.core.crypto.AsyncDataKeyProvider;
 import pe.axiz.core.crypto.DataKeyProvider;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
 import pe.axiz.spring.aws.AxizAwsCompletionProperties;
@@ -93,7 +94,7 @@ class DynamoVaultStartupTest {
               var observations = context.getBeanProvider(ObservationRegistry.class);
               try (var sync =
                       config.axizTokenVaultDynamoClient(
-                          identity, context.getEnvironment(), observations);
+                          identity, context.getBean(AwsClientConfiguration.class), observations);
                   var resources =
                       nativeConfig.axizTokenVaultAwsResources(
                           new AxizAwsCompletionProperties(1, 10),
@@ -103,7 +104,7 @@ class DynamoVaultStartupTest {
                           identity);
                   var async =
                       nativeConfig.axizTokenVaultDynamoAsyncClient(
-                          resources, context.getEnvironment(), observations)) {
+                          resources, context.getBean(AwsClientConfiguration.class), observations)) {
                 assertThat(sync.serviceName()).isEqualTo("dynamodb");
                 assertThat(async.serviceName()).isEqualTo("dynamodb");
                 verify(provider, atLeastOnce()).resolveCredentials();

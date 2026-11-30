@@ -7,10 +7,10 @@ import javax.sql.DataSource;
 
 /**
  * Toma prestada una conexión dedicada en modo auto-commit para cada operación y la cierra al
- * liberarla. Su trabajo nunca se une a una transacción de quien llama ni la espera: cada sentencia
- * hace commit por sí sola. La usan los almacenes cuyas escrituras deben ser visibles de inmediato
- * para otros workers (leases, propiedad, estado del proceso), de modo que se comportan igual dentro
- * o fuera de las transacciones de la aplicación.
+ * liberarla. Su trabajo nunca se une a una transacción de quien llama: cada sentencia hace commit
+ * por sí sola. La usan los almacenes cuyas escrituras deben ser visibles de inmediato para otros
+ * workers (leases, propiedad, estado del proceso), de modo que se comportan igual dentro o fuera de
+ * las transacciones de la aplicación. El pool y los bloqueos SQL deben acotarse por separado.
  */
 public final class AutoCommitConnectionProvider implements ConnectionProvider {
 

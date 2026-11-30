@@ -6,6 +6,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /** Indica al bootstrap genérico de base de datos que IAM aporta una contraseña dinámica. */
 public final class AxizR2dbcAwsEnvironmentPostProcessor
@@ -17,7 +18,9 @@ public final class AxizR2dbcAwsEnvironmentPostProcessor
 
   @Override
   public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication application) {
-    if (env.getProperty("axiz.r2dbc.iam.enabled", Boolean.class, false)) {
+    if (ConfigurationBindingPrivacy.binder(env)
+        .bind("axiz.r2dbc.iam.enabled", Boolean.class)
+        .orElseGet(() -> false)) {
       env.getPropertySources()
           .addLast(
               new MapPropertySource(

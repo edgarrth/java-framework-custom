@@ -140,3 +140,44 @@ lugar de ejecutarse en el llamador. El timeout de Kafka configurado acota el env
 Cancelar trabajo encolado impide su envío. Una vez que Kafka aceptó un envío, la cancelación o el
 timeout no pueden retirarlo: es posible una confirmación tardía, y la capacidad sigue reservada hasta que
 el transporte termina. Un reintento debe conservar el ID del evento y usar la deduplicación del inbox del consumidor.
+
+### Conexiones independientes y orden de las cadenas
+
+Con el proveedor de outbox JDBC/R2DBC, las rutas estricta y de fallos reciben un conjunto coherente
+`IndependentAuditResources` / `ReactiveIndependentAuditResources`: writer, cabeza y gestor usan el
+mismo recurso independiente. El éxito DURABLE continúa en la transacción de negocio; su rollback
+revierte tanto la cabeza como el outbox. Los recursos independientes se crean de forma diferida:
+ASYNC sin destino estricto DURABLE no necesita otro pool.
+
+La cadena de éxito conserva `durable`; las confirmaciones estrictas usan `strict-durable` y los
+fallos `durable-failure`. Cada cadena conserva servicio e instancia en su identidad. No existe un
+orden global entre las tres cadenas: correlacionar por ID de evento, correlación y operación, y
+verificar checkpoints por cadena. Esto evita esperar una cabeza que retiene la propia transacción
+de negocio. Los registros históricos conservan su cadena y se verifican con su identidad original.
+
+`axiz.audit.pool.max-size=2` limita el pool de reserva (1..32), y
+`axiz.audit.pool.acquire-timeout=5s` limita la adquisición (mínimo 250 ms). El timeout de sentencia
+del proveedor (`axiz.outbox.audit-statement-timeout`, por defecto 2 s en ambos proveedores) y el presupuesto de publicación siguen siendo necesarios: separar pools no
+elimina los locks de filas. Dimensionar el total por réplica: negocio + auditoría + sagas + secuencias,
+multiplicado por el número máximo de réplicas. La concurrencia de publicación no amplía ese presupuesto.
+
+Para una fuente propia, aportar `axizAuditDataSource` o `axizAuditConnectionFactory`; Axiz la toma
+prestada y el consumidor conserva su cierre. Con Hikari se deriva un pool independiente, conservando
+el proveedor de credenciales y la rotación. Los proxies de observación se desenvuelven antes de
+reservar conexiones. Un pool JDBC desconocido exige una fuente dedicada: no se reutiliza
+silenciosamente la capacidad del negocio. Las fuentes JDBC reconocidas sin pool sí pueden prestar
+conexiones físicas independientes dentro de una reserva Hikari acotada. Sin Hikari debe
+aportarse explícitamente la fuente dedicada; Axiz no deriva una reserva sin límites. R2DBC desenvuelve `Wrapped` y crea su reserva acotada.
+
+Una persistencia de auditoría personalizada debe aportar también el bundle independiente; Axiz no
+sustituye silenciosamente su store ni su política de cabeza. El bundle propio debe usar un único
+recurso para writer, cabeza y gestor, y definir explícitamente su ownership.
+
+Si hay `MeterRegistry`, Hikari publica `hikaricp.connections.active`, `.idle`, `.pending` y `.max`
+con el nombre del pool de auditoría/saga; R2DBC publica `axiz.r2dbc.connections.active`, `.idle`,
+`.pending` y `.max`. Alertar cuando `pending > 0` persista o `active/max` se acerque sostenidamente a
+1, junto con las métricas de publicación no confirmada. Los recursos creados por Axiz y sus métricas
+se cierran con el contexto; los recursos dedicados conservan la instrumentación de su propietario.
+
+DURABLE y el destino estricto DURABLE requieren el bundle independiente al arrancar, también
+con persistencia personalizada. No hay respaldo silencioso sobre el pool o la cadena de negocio.

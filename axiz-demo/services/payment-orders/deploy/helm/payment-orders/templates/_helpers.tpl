@@ -34,6 +34,30 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "service.podSpec" -}}
 {{- $root := .root -}}
 {{- $values := .root.Values -}}
+{{/* El selector y los argumentos JVM tienen una sola entrada controlada en values. */}}
+{{- range $entry := ($values.env | default list) -}}
+{{- $envName := regexReplaceAll "[^[:alnum:]]" (upper $entry.name) "" -}}
+{{- if has $envName (list "JAVAOPTIONS" "JAVATOOLOPTIONS" "JDKJAVAOPTIONS" "AXIZCONFIGENVIRONMENT" "SPRINGAPPLICATIONJSON") -}}
+{{- fail "env redefine una entrada reservada; use environment y javaOpts" -}}
+{{- end -}}
+{{- end -}}
+{{/* JAVA_TOOL_OPTIONS elimina comillas antes de entregar argumentos a HotSpot. */}}
+{{- $javaOpts := regexReplaceAll "[\"']" ($values.javaOpts | default "") "" -}}
+{{- if regexMatch "-XX:(\\+HeapDumpOnOutOfMemoryError|-DisableAttachMechanism|\\+CreateCoredumpOnCrash|\\+HeapDumpBeforeFullGC|\\+HeapDumpAfterFullGC|\\+ManagementServer)([[:space:]]|$)" $javaOpts -}}
+{{- fail "javaOpts contradice los flags de endurecimiento JVM" -}}
+{{- end -}}
+{{- if regexMatch "-XX:(StartFlightRecording|FlightRecorderOptions|OnError|OnOutOfMemoryError)([=:[:space:]]|$)" $javaOpts -}}
+{{- fail "javaOpts no permite grabaciones de diagnóstico ni comandos de error en el despliegue" -}}
+{{- end -}}
+{{- range $argument := regexFindAll "-D[^[:space:]=]+" $javaOpts -1 -}}
+{{- $property := regexReplaceAll "[^[:alnum:]]" (lower (trimPrefix "-D" $argument)) "" -}}
+{{- if or (hasPrefix "comsunmanagement" $property) (has $property (list "axizconfigenvironment" "springapplicationjson")) -}}
+{{- fail "javaOpts no puede configurar el agente JMX ni sobrescribir el selector de entorno" -}}
+{{- end -}}
+{{- end -}}
+{{- if regexMatch "-(agentlib:|agentpath:|javaagent:|Xrunjdwp|Xdebug)" $javaOpts -}}
+{{- fail "javaOpts no permite depuradores ni agentes de ejecución" -}}
+{{- end -}}
 serviceAccountName: {{ include "service.serviceAccountName" $root }}
 # The pods never call the Kubernetes API (configuration is mounted as files): no token unless a
 # service needs one for something else and sets serviceAccount.automountToken

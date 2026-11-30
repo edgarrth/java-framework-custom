@@ -10,6 +10,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.pool.ConnectionPoolConfiguration;
 import io.r2dbc.spi.ConnectionFactories;
+import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.ConnectionFactoryOptions;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -19,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -55,17 +58,26 @@ import pe.axiz.core.audit.AttemptOutcome;
 import pe.axiz.core.audit.AuditChainVerifier;
 import pe.axiz.core.audit.AuditEvent;
 import pe.axiz.core.audit.AuditEventJson;
+import pe.axiz.core.audit.AuditIntegrity;
 import pe.axiz.core.audit.Auditable;
 import pe.axiz.core.audit.QueuedAsyncAuditPublisher;
 import pe.axiz.core.commons.TransactionOutcome;
+import pe.axiz.core.crypto.AsyncPayloadProtector;
 import pe.axiz.core.json.JsonReader;
 import pe.axiz.core.messaging.CloudEventJson;
+import pe.axiz.core.messaging.EventEnvelope;
+import pe.axiz.kit.r2dbc.ReactiveSql;
 import pe.axiz.kit.reactor.audit.ReactiveAuditChainState;
 import pe.axiz.kit.reactor.outbox.ReactiveOutboxWriter;
 import pe.axiz.quality.containers.TestContainerImages;
+import pe.axiz.spring.foundation.IndependentPoolPolicy;
 import pe.axiz.spring.foundation.ReactiveDispatchBoundary;
 import pe.axiz.spring.foundation.ReactiveInfrastructureBootstrap;
+import pe.axiz.spring.outbox.properties.AxizOutboxStoreProperties;
+import pe.axiz.spring.outbox.r2dbc.AxizOutboxR2dbcAuditConfiguration;
+import pe.axiz.spring.outbox.r2dbc.AxizOutboxR2dbcAutoConfiguration;
 import pe.axiz.spring.r2dbc.DatabaseClientReactiveSql;
+import pe.axiz.spring.r2dbc.IndependentR2dbcConnections;
 import pe.axiz.spring.test.BlockHoundExtension;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -79,6 +91,178 @@ class PostgresAuditBoundaryIT {
   private static PGSimpleDataSource source;
   private ConnectionPool pool;
   private DatabaseClient client;
+
+  @Test
+  void autoConfiguredAuditReservationCommitsAndRollsBackAtomicallyWithOneConnection() {
+    autoConfiguredRunner()
+        .run(
+            context -> {
+              assertNull(context.getStartupFailure());
+              assertEquals(1, context.getBeansOfType(AxizOutboxStoreProperties.class).size());
+              var resources = context.getBean(ReactiveIndependentAuditResources.class);
+              var independent = TransactionalOperator.create(resources.transactions());
+              var business = TransactionalOperator.create(new R2dbcTransactionManager(pool));
+              var committed =
+                  resources
+                      .state()
+                      .advance(
+                          "configured",
+                          head ->
+                              new AuditIntegrity(
+                                  head.chainId(),
+                                  head.sequence() + 1,
+                                  head.hash(),
+                                  "a".repeat(64),
+                                  null,
+                                  null))
+                      .then(
+                          resources
+                              .writer()
+                              .write("audit", configuredEvent("committed"), "operation"));
+              business
+                  .transactional(
+                      client
+                          .sql("SELECT 1")
+                          .fetch()
+                          .one()
+                          .then(independent.transactional(committed)))
+                  .block(Duration.ofSeconds(5));
+              assertEquals(
+                  1L,
+                  client
+                      .sql("SELECT COUNT(*) FROM axiz_outbox")
+                      .map(row -> row.get(0, Long.class))
+                      .one()
+                      .block(Duration.ofSeconds(2)));
+              assertEquals(
+                  1,
+                  resources
+                      .state()
+                      .checkpoint("configured")
+                      .block(Duration.ofSeconds(2))
+                      .sequence());
+              var rolledBack =
+                  resources
+                      .state()
+                      .advance(
+                          "configured",
+                          head ->
+                              new AuditIntegrity(
+                                  head.chainId(),
+                                  head.sequence() + 1,
+                                  head.hash(),
+                                  "b".repeat(64),
+                                  null,
+                                  null))
+                      .then(
+                          resources
+                              .writer()
+                              .write("audit", configuredEvent("rolled-back"), "operation"))
+                      .then(Mono.error(new IllegalStateException("rollback both audit resources")));
+              StepVerifier.create(independent.transactional(rolledBack))
+                  .expectErrorMessage("rollback both audit resources")
+                  .verify(Duration.ofSeconds(5));
+              assertEquals(
+                  1L,
+                  client
+                      .sql("SELECT COUNT(*) FROM axiz_outbox")
+                      .map(row -> row.get(0, Long.class))
+                      .one()
+                      .block(Duration.ofSeconds(2)));
+              assertEquals(
+                  1,
+                  resources
+                      .state()
+                      .checkpoint("configured")
+                      .block(Duration.ofSeconds(2))
+                      .sequence());
+            });
+  }
+
+  private ReactiveWebApplicationContextRunner autoConfiguredRunner() {
+    return new ReactiveWebApplicationContextRunner()
+        .withConfiguration(
+            AutoConfigurations.of(
+                AxizOutboxR2dbcAutoConfiguration.class, AxizOutboxR2dbcAuditConfiguration.class))
+        .withBean(
+            ConnectionFactory.class, () -> pool, definition -> definition.setDestroyMethodName(""))
+        .withBean(ReactiveSql.class, () -> new DatabaseClientReactiveSql(client))
+        .withBean(
+            "axizOutboxAsyncPayloadProtector",
+            AsyncPayloadProtector.class,
+            () -> AsyncPayloadProtector.NONE)
+        .withPropertyValues(
+            "axiz.outbox.store=r2dbc",
+            "axiz.audit.pool.max-size=1",
+            "axiz.audit.pool.acquire-timeout=500ms");
+  }
+
+  @Test
+  void autoConfiguredStrictPublisherCommitsWhileBusinessRollsBackItsOnlyConnection() {
+    autoConfiguredRunner()
+        .withConfiguration(
+            AutoConfigurations.of(
+                AxizAuditAutoConfiguration.class,
+                AxizNativeAuditAutoConfiguration.class,
+                AxizStrictAuditAutoConfiguration.class))
+        .withBean(DatabaseClient.class, () -> client)
+        .withBean(ReactiveTransactionManager.class, () -> new R2dbcTransactionManager(pool))
+        .withPropertyValues(
+            "axiz.config.environment=test",
+            "axiz.audit.mode=DURABLE",
+            "axiz.audit.strict.enabled=true",
+            "axiz.audit.strict.mode=DURABLE",
+            "axiz.outbox.relay.enabled=false",
+            "axiz.audit.durable.outside-transaction=fail")
+        .run(
+            context -> {
+              assertNull(context.getStartupFailure());
+              var strict = context.getBean(AsyncStrictAuditPublisher.class);
+              var business =
+                  TransactionalOperator.create(context.getBean(ReactiveTransactionManager.class));
+              Mono<Void> work =
+                  client
+                      .sql("SELECT 1")
+                      .fetch()
+                      .one()
+                      .then(
+                          Mono.defer(
+                              () -> {
+                                assertEquals(1, pool.getMetrics().orElseThrow().acquiredSize());
+                                return Mono.fromCompletionStage(
+                                    () -> strict.publish(strictEvent()));
+                              }))
+                      .then(Mono.error(new IllegalStateException("rollback de negocio")));
+              StepVerifier.create(business.transactional(work).subscribeOn(Schedulers.parallel()))
+                  .expectErrorMessage("rollback de negocio")
+                  .verify(Duration.ofSeconds(10));
+              assertEquals(
+                  1L,
+                  client
+                      .sql("SELECT COUNT(*) FROM axiz_outbox")
+                      .map(row -> row.get(0, Long.class))
+                      .one()
+                      .block(Duration.ofSeconds(2)));
+              assertEquals(
+                  1L,
+                  client
+                      .sql("SELECT COUNT(*) FROM axiz_audit_chain")
+                      .map(row -> row.get(0, Long.class))
+                      .one()
+                      .block(Duration.ofSeconds(2)));
+            });
+  }
+
+  private static EventEnvelope configuredEvent(String id) {
+    return EventEnvelope.builder()
+        .id(id)
+        .source("urn:axiz:test")
+        .type("test.audit")
+        .time(Instant.EPOCH)
+        .dataContentType("application/json")
+        .data(new byte[] {'{', '}'})
+        .build();
+  }
 
   @BeforeAll
   static void start() {
@@ -184,10 +368,17 @@ class PostgresAuditBoundaryIT {
   }
 
   private ReactiveWebApplicationContextRunner runner() {
-    return runner(new R2dbcTransactionManager(pool));
+    return runner(R2dbcTransactionManager::new);
   }
 
-  private ReactiveWebApplicationContextRunner runner(ReactiveTransactionManager transactions) {
+  private ReactiveWebApplicationContextRunner runner(
+      Function<ConnectionFactory, ReactiveTransactionManager> transactions) {
+    return runner(transactions, () -> independentResources(transactions));
+  }
+
+  private ReactiveWebApplicationContextRunner runner(
+      Function<ConnectionFactory, ReactiveTransactionManager> transactions,
+      Supplier<ReactiveIndependentAuditResources> independent) {
     var store =
         new R2dbcOutboxStore(
             new DatabaseClientReactiveSql(client), "axiz_outbox", Duration.ofSeconds(5));
@@ -213,7 +404,8 @@ class PostgresAuditBoundaryIT {
                     "axiz_audit_chain",
                     Clock.systemUTC(),
                     Duration.ofSeconds(2)))
-        .withBean(ReactiveTransactionManager.class, () -> transactions)
+        .withBean(ReactiveTransactionManager.class, () -> transactions.apply(pool))
+        .withBean(ReactiveIndependentAuditResources.class, independent)
         .withBean(
             ReactiveOutboxWriter.class, () -> new R2dbcOutboxWriter(store, Clock.systemUTC()));
   }
@@ -379,18 +571,20 @@ class PostgresAuditBoundaryIT {
   void lostCommitAcknowledgementAndTimeoutKeepBothNativeAttempts() {
     for (boolean timeout : List.of(false, true)) {
       var delivered = new CompletableFuture<AuditEvent>();
-      var transactions =
-          new R2dbcTransactionManager(pool) {
-            @Override
-            protected Mono<Void> doCommit(
-                TransactionSynchronizationManager manager, GenericReactiveTransaction status) {
-              Mono<Void> acknowledgement =
-                  timeout
-                      ? Mono.delay(Duration.ofSeconds(1)).then()
-                      : Mono.error(new TransactionSystemException("commit acknowledgement lost"));
-              return super.doCommit(manager, status).then(acknowledgement);
-            }
-          };
+      Function<ConnectionFactory, ReactiveTransactionManager> transactions =
+          factory ->
+              new R2dbcTransactionManager(factory) {
+                @Override
+                protected Mono<Void> doCommit(
+                    TransactionSynchronizationManager manager, GenericReactiveTransaction status) {
+                  Mono<Void> acknowledgement =
+                      timeout
+                          ? Mono.delay(Duration.ofSeconds(1)).then()
+                          : Mono.error(
+                              new TransactionSystemException("commit acknowledgement lost"));
+                  return super.doCommit(manager, status).then(acknowledgement);
+                }
+              };
       runner(transactions)
           .withPropertyValues("axiz.audit.durable.failure-timeout=150ms")
           .withBean(
@@ -477,15 +671,16 @@ class PostgresAuditBoundaryIT {
 
   @Test
   void nativeStrictLostAcknowledgementDoesNotReturnSuccessOrEraseTheCommittedRecord() {
-    var transactions =
-        new R2dbcTransactionManager(pool) {
-          @Override
-          protected Mono<Void> doCommit(
-              TransactionSynchronizationManager manager, GenericReactiveTransaction status) {
-            return super.doCommit(manager, status)
-                .then(Mono.error(new TransactionSystemException("ack lost")));
-          }
-        };
+    Function<ConnectionFactory, ReactiveTransactionManager> transactions =
+        factory ->
+            new R2dbcTransactionManager(factory) {
+              @Override
+              protected Mono<Void> doCommit(
+                  TransactionSynchronizationManager manager, GenericReactiveTransaction status) {
+                return super.doCommit(manager, status)
+                    .then(Mono.error(new TransactionSystemException("ack lost")));
+              }
+            };
     runner(transactions)
         .withPropertyValues(
             "axiz.audit.mode=ASYNC",
@@ -504,6 +699,122 @@ class PostgresAuditBoundaryIT {
                   .verify(Duration.ofSeconds(5));
               assertEquals(1, count("axiz_outbox"));
             });
+  }
+
+  private ReactiveIndependentAuditResources independentResources() {
+    return independentResources(R2dbcTransactionManager::new);
+  }
+
+  private ReactiveIndependentAuditResources independentResources(
+      Function<ConnectionFactory, ReactiveTransactionManager> transactions) {
+    var resources =
+        IndependentR2dbcConnections.create(
+            pool, null, "audit", new IndependentPoolPolicy(1, Duration.ofSeconds(1)));
+    var sql = new DatabaseClientReactiveSql(DatabaseClient.create(resources.connections()));
+    return new ReactiveIndependentAuditResources(
+        new R2dbcOutboxWriter(
+            new R2dbcOutboxStore(sql, "axiz_outbox", Duration.ofSeconds(2)), Clock.systemUTC()),
+        new R2dbcAuditChainState(
+            sql,
+            resources.connections(),
+            "axiz_audit_chain",
+            Clock.systemUTC(),
+            Duration.ofSeconds(1)),
+        transactions.apply(resources.connections()),
+        resources);
+  }
+
+  @Test
+  void independentStrictAndFailureRoutesProgressWhileBusinessHoldsItsOnlyConnectionAndHead()
+      throws Exception {
+    try (var independent = independentResources()) {
+      runner(R2dbcTransactionManager::new, () -> independent)
+          .withPropertyValues("axiz.audit.strict.enabled=true", "axiz.audit.strict.mode=DURABLE")
+          .run(
+              ctx -> {
+                assertNull(ctx.getStartupFailure());
+                var integrity = ctx.getBean(AuditIntegritySupport.class);
+                var state = ctx.getBean(ReactiveAuditChainState.class);
+                var publisher = ctx.getBean(ReactiveAuditPublisher.class);
+                var strict = ctx.getBean(AsyncStrictAuditPublisher.class);
+                var tx = TransactionalOperator.create(new R2dbcTransactionManager(pool));
+                var failure =
+                    AuditEvent.builder()
+                        .id("independent-failure")
+                        .occurredAt(Instant.EPOCH)
+                        .service("vault")
+                        .action("lookup")
+                        .resourceType("token")
+                        .actor(AuditEvent.Actor.system())
+                        .outcome(AuditEvent.Outcome.FAILURE)
+                        .transactionOutcome(TransactionOutcome.UNKNOWN)
+                        .operationOutcome(TransactionOutcome.UNKNOWN)
+                        .build();
+                Mono<Void> work =
+                    state
+                        .advance(
+                            integrity.chain("durable"),
+                            head -> integrity.calculator().next(strictEvent(), head, null))
+                        .then(
+                            Mono.defer(
+                                () -> {
+                                  assertEquals(1, pool.getMetrics().orElseThrow().acquiredSize());
+                                  return publisher.publish(failure);
+                                }))
+                        .then(Mono.fromCompletionStage(() -> strict.publish(strictEvent())))
+                        .then(Mono.error(new IllegalStateException("business rollback")));
+                StepVerifier.create(tx.transactional(work).subscribeOn(Schedulers.parallel()))
+                    .expectErrorMessage("business rollback")
+                    .verify(Duration.ofSeconds(10));
+                assertEquals(2, count("axiz_outbox"));
+                assertEquals(
+                    0, ((ReactiveTransactionalAuditPublisher) publisher).notConfirmedCount());
+                assertEquals(2, count("axiz_audit_chain"));
+                try (var c = source.getConnection();
+                    var st = c.createStatement();
+                    var rows = st.executeQuery("SELECT chain_id FROM axiz_audit_chain")) {
+                  while (rows.next()) {
+                    String chain = rows.getString(1);
+                    assertTrue(
+                        chain.contains("/durable-failure/") || chain.contains("/strict-durable/"));
+                  }
+                }
+              });
+    }
+  }
+
+  @Test
+  void independentHeadRollsBackWhenOutboxRejectsItsRecord() throws Exception {
+    try (var independent = independentResources()) {
+      runner(R2dbcTransactionManager::new, () -> independent)
+          .withPropertyValues(
+              "axiz.audit.mode=ASYNC",
+              "axiz.audit.strict.enabled=true",
+              "axiz.audit.strict.mode=DURABLE")
+          .run(
+              ctx -> {
+                assertNull(ctx.getStartupFailure());
+                try (var c = source.getConnection();
+                    var st = c.createStatement()) {
+                  st.execute(
+                      "ALTER TABLE axiz_outbox ADD CONSTRAINT reject_independent CHECK (false) NOT VALID");
+                }
+                var strict = ctx.getBean(AsyncStrictAuditPublisher.class);
+                StepVerifier.create(Mono.fromCompletionStage(() -> strict.publish(strictEvent())))
+                    .expectError()
+                    .verify(Duration.ofSeconds(5));
+                assertEquals(0, count("axiz_audit_chain"));
+                assertEquals(0, count("axiz_outbox"));
+                try (var c = source.getConnection();
+                    var st = c.createStatement()) {
+                  st.execute("ALTER TABLE axiz_outbox DROP CONSTRAINT reject_independent");
+                }
+                StepVerifier.create(Mono.fromCompletionStage(() -> strict.publish(strictEvent())))
+                    .verifyComplete();
+                assertEquals(1, count("axiz_audit_chain"));
+                assertEquals(1, count("axiz_outbox"));
+              });
+    }
   }
 
   private static AuditEvent strictEvent() {
@@ -545,7 +856,12 @@ class PostgresAuditBoundaryIT {
                     }))
         .run(
             ctx -> {
-              var held = Mono.from(pool.create()).block(Duration.ofSeconds(5));
+              var reserve =
+                  (ConnectionFactory)
+                      ctx.getBean(ReactiveIndependentAuditResources.class)
+                          .writer()
+                          .transactionResource();
+              var held = Mono.from(reserve.create()).block(Duration.ofSeconds(5));
               assertNotNull(held);
               try {
                 StepVerifier.create(

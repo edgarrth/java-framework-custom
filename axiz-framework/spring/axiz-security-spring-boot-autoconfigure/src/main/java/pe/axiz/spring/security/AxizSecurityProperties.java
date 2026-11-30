@@ -27,9 +27,13 @@ import pe.axiz.core.security.ClaimMapping;
  *     siempre son públicas
  * @param actuatorAuthority autoridad requerida para los endpoints del actuator distintos de health
  * @param rateLimit limitación de tasa por invocante
+ * @param enabled activa la autoconfiguración de esta capacidad
+ * @param allowHttpJwksInCluster excepción explícita para JWKS por HTTP, sujeta a los controles de
+ *     entorno
  */
 @ConfigurationProperties("axiz.security")
 public record AxizSecurityProperties(
+    @DefaultValue("true") Boolean enabled,
     @DefaultValue List<Issuer> issuers,
     @DefaultValue({"RS256", "PS256", "ES256"}) List<String> algorithms,
     @DefaultValue("30s") Duration clockSkew,
@@ -44,6 +48,7 @@ public record AxizSecurityProperties(
     @DefaultValue("false") boolean allowHttpJwksInCluster) {
   @ConstructorBinding
   public AxizSecurityProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     algorithms = List.copyOf(algorithms);
     issuers = List.copyOf(issuers);
     publicPaths = List.copyOf(publicPaths);
@@ -52,6 +57,9 @@ public record AxizSecurityProperties(
   /**
    * Plazos finitos de conexión y de respuesta completa para el descubrimiento y la descarga de
    * claves.
+   *
+   * @param connectTimeout tiempo máximo para establecer la conexión
+   * @param readTimeout tiempo máximo de espera de la respuesta remota
    */
   public record Jwks(
       @DefaultValue("2s") Duration connectTimeout, @DefaultValue("3s") Duration readTimeout) {
@@ -64,7 +72,12 @@ public record AxizSecurityProperties(
     }
   }
 
-  /** Cobertura previa de autorización; warn está pensado solo para desarrollo. */
+  /**
+   * Cobertura previa de autorización; warn está pensado solo para desarrollo.
+   *
+   * @param rules reglas declarativas de autorización por ruta y método
+   * @param unprotected política para operaciones sin protección declarada; fail rechaza el arranque
+   */
   public record Authorization(
       @DefaultValue("fail") String unprotected, @DefaultValue List<RouteRule> rules) {
     public Authorization {
@@ -402,6 +415,7 @@ public record AxizSecurityProperties(
 
     public AxizSecurityProperties build() {
       return new AxizSecurityProperties(
+          true,
           Objects.requireNonNull(issuers, "issuers"),
           Objects.requireNonNull(algorithms, "algorithms"),
           Objects.requireNonNull(clockSkew, "clockSkew"),

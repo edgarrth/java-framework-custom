@@ -18,6 +18,7 @@ import pe.axiz.core.sensitive.ObjectMasker;
 import pe.axiz.core.sensitive.OutputChannel;
 import pe.axiz.core.sensitive.Sensitive;
 import pe.axiz.core.sensitive.SensitivityLevel;
+import pe.axiz.spring.foundation.AxizJsonProperties;
 import tools.jackson.databind.json.JsonMapper;
 
 class SensitiveTest {
@@ -72,7 +73,9 @@ class SensitiveTest {
         new StaticListableBeanFactory(Map.<String, Object>of("jsonMapper", app));
     JsonMapper responses =
         AxizSensitiveAutoConfiguration.responseMapper(
-            beans.getBeanProvider(JsonMapper.class), MaskingPolicy.defaults());
+            beans.getBeanProvider(JsonMapper.class),
+            MaskingPolicy.defaults(),
+            new AxizJsonProperties(100, 1048576, 64));
     PaymentCreated event = new PaymentCreated("o-1", "1910012345678");
     assertFalse(responses.writeValueAsString(event).contains("1910012345678"));
     assertTrue(
@@ -86,6 +89,6 @@ class SensitiveTest {
         .run(ctx -> assertTrue(ctx.containsBean("axizSensitiveResponseConverter")));
     new ReactiveWebApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(AxizSensitiveAutoConfiguration.class))
-        .run(ctx -> assertTrue(ctx.containsBean("axizSensitiveResponseEncoder")));
+        .run(ctx -> assertTrue(ctx.containsBean("axizSensitiveServerCodecs")));
   }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>pe.axiz</groupId><artifactId>axiz-parent-spring</artifactId><version>${revision}</version><relativePath>../../platform/axiz-parent-spring/pom.xml</relativePath></parent>
+  <artifactId>axiz-config-properties</artifactId>
+  <name>axiz :: config :: properties</name>
+  <description>Contrato de configuración transversal sin activación de proveedores ni importaciones</description>
+  <properties><axiz.module.name>pe.axiz.spring.config.properties</axiz.module.name><axiz.provider.boundaries.skip>false</axiz.provider.boundaries.skip></properties>
+  <dependencies><dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot</artifactId></dependency></dependencies>
+</project>

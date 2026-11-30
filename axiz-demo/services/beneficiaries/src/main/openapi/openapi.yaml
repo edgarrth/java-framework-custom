@@ -57,7 +57,7 @@ paths:
   /v1/customers/{customerId}/beneficiaries/{beneficiaryId}:
     parameters:
       - {name: customerId, in: path, required: true, schema: {type: string}}
-      - {name: beneficiaryId, in: path, required: true, schema: {type: string}}
+      - {name: beneficiaryId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$'}}
     get:
       operationId: getBeneficiary
       tags: [beneficiaries]

@@ -13,6 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import pe.axiz.core.messaging.EventPublisher;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 class PublisherRouteValidationTest {
   @Test
@@ -20,7 +21,7 @@ class PublisherRouteValidationTest {
     var beans = new DefaultListableBeanFactory();
     var properties =
         new AxizMessagingProperties(
-            null, "", Map.of("audit", "${AXIZ_AUDIT_DESTINATION}"), null, null);
+            true, null, "", Map.of("audit", "${AXIZ_AUDIT_DESTINATION}"), null, null);
     assertThatThrownBy(
             () ->
                 new AxizNativeMessagingAutoConfiguration()
@@ -39,6 +40,7 @@ class PublisherRouteValidationTest {
     var beans = new DefaultListableBeanFactory();
     var properties =
         new AxizMessagingProperties(
+            true,
             null,
             "",
             Map.of(
@@ -64,7 +66,7 @@ class PublisherRouteValidationTest {
     var target = mock(EventPublisher.class);
     var properties =
         new AxizMessagingProperties(
-            null, "", Map.of("audit", "kafka:audit", "kafka:audit", "wrong"), null, null);
+            true, null, "", Map.of("audit", "kafka:audit", "kafka:audit", "wrong"), null, null);
     var observed = new ObservedEventPublisher(target, ObservationRegistry.NOOP, properties);
     when(target.supports("kafka:audit")).thenReturn(true);
     assertTrue(observed.supports("audit"));

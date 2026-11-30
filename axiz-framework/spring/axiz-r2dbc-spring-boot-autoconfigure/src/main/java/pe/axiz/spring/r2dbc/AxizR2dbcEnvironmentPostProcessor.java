@@ -9,6 +9,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import pe.axiz.kit.r2dbc.R2dbcUrls;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Valores por defecto de R2DBC (precedencia más baja) adecuados para Aurora: las conexiones se
@@ -43,19 +44,31 @@ public class AxizR2dbcEnvironmentPostProcessor implements EnvironmentPostProcess
     d.put("spring.r2dbc.properties.applicationName", "${spring.application.name:axiz}");
     d.put("spring.flyway.locations", "classpath:db/migration");
     d.put("spring.r2dbc.properties.sslMode", "verify-full");
-    String url = env.getProperty("spring.r2dbc.url");
+    String url =
+        ConfigurationBindingPrivacy.binder(env).bind("spring.r2dbc.url", String.class).orElse(null);
     if (url != null
-        && env.getProperty("axiz.r2dbc.flyway-from-r2dbc", Boolean.class, true)
+        && ConfigurationBindingPrivacy.binder(env)
+            .bind("axiz.r2dbc.flyway-from-r2dbc", Boolean.class)
+            .orElseGet(() -> true)
         && !env.containsProperty("spring.flyway.url")
         && url.contains("postgresql")) {
       d.put("spring.flyway.url", R2dbcUrls.toJdbc(url));
       d.put(
           "spring.flyway.jdbc-properties.sslmode",
-          env.getProperty("spring.r2dbc.properties.sslMode", "verify-full"));
-      String rootCert = env.getProperty("spring.r2dbc.properties.sslRootCert");
+          ConfigurationBindingPrivacy.binder(env)
+              .bind("spring.r2dbc.properties.ssl-mode", String.class)
+              .orElseGet(() -> "verify-full"));
+      String rootCert =
+          ConfigurationBindingPrivacy.binder(env)
+              .bind("spring.r2dbc.properties.ssl-root-cert", String.class)
+              .orElse(null);
       if (rootCert != null) d.put("spring.flyway.jdbc-properties.sslrootcert", rootCert);
       d.put("spring.flyway.user", "${spring.r2dbc.username:}");
-      if (!"dynamic".equals(env.getProperty("axiz.r2dbc.password-mode", "static"))) {
+      if (!"dynamic"
+          .equals(
+              ConfigurationBindingPrivacy.binder(env)
+                  .bind("axiz.r2dbc.password-mode", String.class)
+                  .orElseGet(() -> "static"))) {
         d.put("spring.flyway.password", "${spring.r2dbc.password:}");
       }
     }

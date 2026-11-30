@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  axiz-parent-spring: parent de los starters de la capa 3, las estructuras y extensiones de la capa 4 y las bibliotecas Spring de los equipos.
+  axiz-parent-spring: parent de las autoconfiguraciones, estructuras, extensiones y bibliotecas Spring con código.
+  Los starters que solo componen dependencias usan axiz-parent-starter.
   Añade: gestión de Spring Boot, procesadores de metadatos de configuración y de autoconfiguración, valores por defecto
   compatibles con AOT, soporte de pruebas de Spring. Nunca reempaqueta un fat JAR.
 -->

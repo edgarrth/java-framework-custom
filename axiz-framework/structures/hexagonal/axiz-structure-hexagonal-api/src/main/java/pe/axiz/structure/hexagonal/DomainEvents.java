@@ -10,7 +10,8 @@ import pe.axiz.core.domain.DomainEvent;
 /**
  * Recolecta los eventos de dominio lanzados durante el caso de uso actual. Los casos de uso llaman
  * a {@link #collect(AggregateRoot)} después de guardar un agregado; el runner los publica en el
- * commit.
+ * commit. Las subtareas concurrentes devuelven sus eventos al hilo dueño del caso de uso; no
+ * heredan su contexto transaccional.
  */
 public final class DomainEvents {
 
@@ -26,7 +27,8 @@ public final class DomainEvents {
   public static void raise(Collection<? extends DomainEvent> events) {
     List<DomainEvent> current = CURRENT.get();
     if (current == null) {
-      throw new IllegalStateException("Domain events can only be raised inside a use case");
+      throw new IllegalStateException(
+          "Raise domain events on the use-case thread; concurrent subtasks must return them to it");
     }
     current.addAll(events);
   }

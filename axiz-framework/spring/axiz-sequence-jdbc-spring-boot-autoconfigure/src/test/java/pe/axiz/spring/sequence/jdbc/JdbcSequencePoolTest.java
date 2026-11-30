@@ -9,12 +9,15 @@ import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import pe.axiz.spring.jdbc.IndependentJdbcConnections;
 import pe.axiz.spring.sequence.AxizSequenceAutoConfiguration;
+import pe.axiz.spring.sequence.AxizSequenceProperties;
 import pe.axiz.spring.sequence.Sequences;
 
 class JdbcSequencePoolTest {
@@ -36,7 +39,7 @@ class JdbcSequencePoolTest {
           .run(
               context -> {
                 assertThat(context).hasNotFailed();
-                assertThat(context.getBean(JdbcSequenceConnections.class).connections())
+                assertThat(context.getBean(IndependentJdbcConnections.class).connections())
                     .isNotSameAs(main);
                 String value =
                     new TransactionTemplate(transactions)
@@ -58,7 +61,14 @@ class JdbcSequencePoolTest {
     config.setUsername("sa");
     config.setPassword("");
     try (var main = new HikariDataSource(config);
-        var resources = JdbcSequenceConnections.create(main, null, new MockEnvironment())) {
+        var resources =
+            IndependentJdbcConnections.create(
+                main,
+                null,
+                "sequence",
+                Binder.get(new MockEnvironment())
+                    .bindOrCreate("axiz.sequence", AxizSequenceProperties.class)
+                    .pool())) {
       var dedicated = (HikariDataSource) resources.connections();
       assertThat(dedicated.getCredentialsProvider().getCredentials())
           .isSameAs(main.getCredentials());
@@ -72,11 +82,27 @@ class JdbcSequencePoolTest {
   void borrowedResourcesRemainOwnedByTheCaller() throws Exception {
     var environment = new MockEnvironment();
     var source = new JdbcDataSource();
-    try (var resources = JdbcSequenceConnections.create(source, source, environment)) {
+    source.setURL("jdbc:h2:mem:sequence-unpooled");
+    try (var resources =
+        IndependentJdbcConnections.create(
+            source,
+            source,
+            "sequence",
+            Binder.get(environment)
+                .bindOrCreate("axiz.sequence", AxizSequenceProperties.class)
+                .pool())) {
       assertThat(resources.connections()).isSameAs(source);
     }
-    try (var resources = JdbcSequenceConnections.create(source, null, environment)) {
-      assertThat(resources.connections()).isSameAs(source);
+    try (var resources =
+        IndependentJdbcConnections.create(
+            source,
+            null,
+            "sequence",
+            Binder.get(environment)
+                .bindOrCreate("axiz.sequence", AxizSequenceProperties.class)
+                .pool())) {
+      assertThat(resources.connections()).isInstanceOf(HikariDataSource.class).isNotSameAs(source);
+      assertThat(((HikariDataSource) resources.connections()).getMaximumPoolSize()).isEqualTo(2);
     }
   }
 }

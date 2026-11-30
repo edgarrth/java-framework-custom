@@ -21,31 +21,6 @@ import pe.axiz.core.sensitive.SensitiveKeys;
  */
 public final class CardDataRules {
   private static final SensitiveKeys KEYS = SensitiveKeys.defaults();
-  private static final Set<String> UNSUPPORTED =
-      Set.of("pinblock", "track1", "track2", "trackdata");
-  private static final Set<String> CARD =
-      Set.of(
-          "pan",
-          "cardnumber",
-          "primaryaccountnumber",
-          "numerotarjeta",
-          "cvv",
-          "cvv2",
-          "cvc",
-          "cvc2",
-          "cid",
-          "securitycode",
-          "cardverificationvalue",
-          "pin");
-  private static final Set<String> SEMANTIC =
-      Set.of(
-          "pe.axiz.core.carddata.Pan",
-          "pe.axiz.core.carddata.TruncatedPan",
-          "pe.axiz.core.carddata.CardVerificationCode",
-          "pe.axiz.core.carddata.Pin",
-          "pe.axiz.core.tokenization.Token",
-          "pe.axiz.core.crypto.EncryptedValue",
-          "pe.axiz.core.crypto.KeyedHash");
 
   private CardDataRules() {}
 
@@ -69,24 +44,12 @@ public final class CardDataRules {
                     "use semantic card types and never model unsupported authentication data") {
                   @Override
                   public void check(JavaField field, ConditionEvents events) {
-                    KEYS.find(field.getName())
-                        .ifPresent(
-                            key -> {
-                              boolean invalid =
-                                  UNSUPPORTED.contains(key.name())
-                                      || (CARD.contains(key.name())
-                                          && field.getType().getAllInvolvedRawTypes().stream()
-                                              .noneMatch(
-                                                  type ->
-                                                      SEMANTIC.contains(
-                                                          type.getBaseComponentType().getName())));
-                              if (invalid)
-                                events.add(
-                                    SimpleConditionEvent.violated(
-                                        field,
-                                        field.getFullName()
-                                            + " must use a supported semantic card type"));
-                            });
+                    if (!CardRepresentations.allowed(
+                        field.getType(), KEYS.cardData(field.getName())))
+                      events.add(
+                          SimpleConditionEvent.violated(
+                              field,
+                              field.getFullName() + " must use a supported semantic card type"));
                   }
                 }));
     rules.add(

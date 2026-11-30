@@ -12,7 +12,8 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | [`axiz-parent-api`](platform/axiz-parent-api.md) | APIs neutrales de estructuras y extensiones: contratos del núcleo más el estándar de interoperabilidad Reactive Streams; sin Reactor ni runtime. |
 | [`axiz-parent-core`](platform/axiz-parent-core.md) | Parent de los módulos de la capa 1 y de las librerías Java simples de los equipos: Java 25, los |
 | [`axiz-parent-service`](platform/axiz-parent-service.md) | Parent de todos los microservicios: repackage de Spring Boot, imagen Jib (sin root, etiqueta inmutable; |
-| [`axiz-parent-spring`](platform/axiz-parent-spring.md) | Parent de los starters de la capa 2, de los frameworks de la capa 3 y de las librerías Spring de los |
+| [`axiz-parent-spring`](platform/axiz-parent-spring.md) | Parent de autoconfiguraciones y bibliotecas Spring de la capa 3, y de estructuras y extensiones |
+| [`axiz-parent-starter`](platform/axiz-parent-starter.md) | Parent para starters Spring que solo componen dependencias. Hereda la configuración de |
 | [`axiz-parent-technology`](platform/axiz-parent-technology.md) | Parent Maven de los adaptadores de tecnología y de los kits de persistencia. Hereda los estándares y las pruebas compartidas y prohíbe el acoplamiento con frameworks de runtime. Gobierna las dependencias de tecnología con independencia de los contratos puros del núcleo. |
 | [`axiz-parent-test`](platform/axiz-parent-test.md) | Librerías de soporte de pruebas: fixtures y suites de contrato. Este parent es solo para módulos de calidad y nunca es un contrato de runtime. |
 | [`axiz-parent-tooling`](platform/axiz-parent-tooling.md) | Parent de las herramientas de build, los recursos de arquetipos y los generadores de código. Estos |
@@ -133,8 +134,10 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | [`axiz-cache-spring-boot-starter`](spring/axiz-cache-spring-boot-starter.md) | @AxizCacheable con Caffeine como L1 y Redis (ElastiCache) como L2, TTL por caché y tolerancia a fallos. |
 | [`axiz-config-aws-spring-boot-autoconfigure`](spring/axiz-config-aws-spring-boot-autoconfigure.md) | Bootstrap de AWS Parameter Store con credenciales propias y selectores inmutables. |
 | [`axiz-config-aws-spring-boot-starter`](spring/axiz-config-aws-spring-boot-starter.md) | Configuración opcional desde AWS Parameter Store. |
+| [`axiz-config-properties`](spring/axiz-config-properties.md) | Contrato tipado de `axiz.config.environment` y `axiz.config.required`. La capacidad config conserva la propiedad del contrato; este artefacto no activa lectores de Config Data, clientes remotos ni validadores. Las capacidades consumidoras registran el mismo tipo con `@EnableConfigurationProperties`. No contiene aliases ni otras capacidades. |
 | [`axiz-config-spring-boot-autoconfigure`](spring/axiz-config-spring-boot-autoconfigure.md) | ConfigMaps montados como archivos y convenciones de Parameter Store con validación temprana (autoconfiguración). |
 | [`axiz-config-spring-boot-starter`](spring/axiz-config-spring-boot-starter.md) | ConfigMaps montados como archivos y convenciones de Parameter Store con validación temprana. |
+| [`axiz-config-support`](spring/axiz-config-support.md) | Política compartida que evita incluir valores rechazados de `axiz.*` en errores de conversión. No declara propiedades, beans, proveedores, post-processors ni importaciones automáticas. No realiza I/O. |
 | [`axiz-crypto-kms-spring-boot-autoconfigure`](spring/axiz-crypto-kms-spring-boot-autoconfigure.md) | Integración con AWS KMS para cifrado de sobre. |
 | [`axiz-crypto-kms-spring-boot-starter`](spring/axiz-crypto-kms-spring-boot-starter.md) | Cifrado de sobre con AWS KMS. |
 | [`axiz-crypto-spring-boot-autoconfigure`](spring/axiz-crypto-spring-boot-autoconfigure.md) | Cifrado de campos con rotación de claves, cifrado de sobre con KMS, índice ciego, hash de contraseñas y JOSE (autoconfiguración). |
@@ -145,6 +148,7 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | [`axiz-errors-spring-boot-starter`](spring/axiz-errors-spring-boot-starter.md) | Respuestas de error RFC 9457 con el catálogo de errores externalizado para las pilas servlet y reactiva. |
 | [`axiz-featureflags-spring-boot-autoconfigure`](spring/axiz-featureflags-spring-boot-autoconfigure.md) | Feature flags desde ConfigMap o Parameter Store expuestos mediante OpenFeature (autoconfiguración). |
 | [`axiz-featureflags-spring-boot-starter`](spring/axiz-featureflags-spring-boot-starter.md) | Feature flags desde ConfigMap o Parameter Store expuestos mediante OpenFeature. |
+| [`axiz-foundation-native`](spring/axiz-foundation-native.md) | Feature de construcción de GraalVM. El perfil `native` de `axiz-parent-service` añade este módulo para fijar la variante de endurecimiento dentro del binario compilado. No contiene beans, no elige proveedores por classpath y no lee propiedades para omitir controles. |
 | [`axiz-foundation-spring-boot-autoconfigure`](spring/axiz-foundation-spring-boot-autoconfigure.md) | Dinero, tiempo y calendario de negocio, identificadores y validación de documentos para Spring Boot (autoconfiguración). |
 | [`axiz-foundation-spring-boot-starter`](spring/axiz-foundation-spring-boot-starter.md) | Dinero, tiempo y calendario de negocio, identificadores y validación de documentos para Spring Boot. |
 | [`axiz-http-client-spring-boot-autoconfigure`](spring/axiz-http-client-spring-boot-autoconfigure.md) | Clientes declarativos @HttpExchange con configuración por cliente, autenticación saliente, resiliencia, traducción de errores y logs (autoconfiguración). |
@@ -161,6 +165,7 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | [`axiz-inbox-dynamodb-spring-boot-starter`](spring/axiz-inbox-dynamodb-spring-boot-starter.md) | Inbox opcional con DynamoDB. |
 | [`axiz-inbox-jdbc-spring-boot-autoconfigure`](spring/axiz-inbox-jdbc-spring-boot-autoconfigure.md) | Integración de inbox con JDBC. |
 | [`axiz-inbox-jdbc-spring-boot-starter`](spring/axiz-inbox-jdbc-spring-boot-starter.md) | Inbox opcional con JDBC. |
+| [`axiz-inbox-properties`](spring/axiz-inbox-properties.md) | Contrato único de `axiz.inbox`. Este artefacto conserva defaults, validación e inmutabilidad de la capacidad; no contiene autoconfiguraciones, clientes ni acceso a infraestructura. Permite consumir su configuración sin activar la capacidad ni incorporar proveedores opcionales. |
 | [`axiz-inbox-r2dbc-spring-boot-autoconfigure`](spring/axiz-inbox-r2dbc-spring-boot-autoconfigure.md) | Integración de inbox con R2DBC. |
 | [`axiz-inbox-r2dbc-spring-boot-starter`](spring/axiz-inbox-r2dbc-spring-boot-starter.md) | Inbox opcional con R2DBC. |
 | [`axiz-inbox-spring-boot-autoconfigure`](spring/axiz-inbox-spring-boot-autoconfigure.md) | Consumidores idempotentes: inbox sobre Aurora PostgreSQL o DynamoDB (autoconfiguración). |
@@ -183,6 +188,7 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | [`axiz-messaging-kafka-spring-boot-starter`](spring/axiz-messaging-kafka-spring-boot-starter.md) | Mensajería CloudEvents sobre Kafka. |
 | [`axiz-messaging-msk-spring-boot-autoconfigure`](spring/axiz-messaging-msk-spring-boot-autoconfigure.md) | Integración MSK para mensajería CloudEvents. |
 | [`axiz-messaging-msk-spring-boot-starter`](spring/axiz-messaging-msk-spring-boot-starter.md) | Mensajería CloudEvents sobre MSK. |
+| [`axiz-messaging-properties`](spring/axiz-messaging-properties.md) | Contrato único de `axiz.messaging`. Este artefacto conserva defaults, validación e inmutabilidad de la capacidad; no contiene autoconfiguraciones, clientes ni acceso a infraestructura. Permite consumir su configuración sin activar la capacidad ni incorporar proveedores opcionales. |
 | [`axiz-messaging-sns-spring-boot-autoconfigure`](spring/axiz-messaging-sns-spring-boot-autoconfigure.md) | Integración SNS para mensajería CloudEvents. |
 | [`axiz-messaging-sns-spring-boot-starter`](spring/axiz-messaging-sns-spring-boot-starter.md) | Mensajería CloudEvents sobre SNS. |
 | [`axiz-messaging-spring-boot-autoconfigure`](spring/axiz-messaging-spring-boot-autoconfigure.md) | Los publicadores exponen el presupuesto visible para el llamador mediante `BoundedPublisher`. Kafka usa la |
@@ -197,6 +203,7 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | [`axiz-observability-spring-boot-starter`](spring/axiz-observability-spring-boot-starter.md) | OpenTelemetry mediante Micrometer: spans del framework, eventos estructurados, protección de datos personales, grupos de salud y trazas del AWS SDK. |
 | [`axiz-outbox-jdbc-spring-boot-autoconfigure`](spring/axiz-outbox-jdbc-spring-boot-autoconfigure.md) | Persistencia JDBC del outbox transaccional. |
 | [`axiz-outbox-jdbc-spring-boot-starter`](spring/axiz-outbox-jdbc-spring-boot-starter.md) | Integración del outbox JDBC con el relay compartido. |
+| [`axiz-outbox-properties`](spring/axiz-outbox-properties.md) | Contrato único de `axiz.outbox`. Este artefacto conserva defaults, validación e inmutabilidad de la capacidad; no contiene autoconfiguraciones, clientes ni acceso a infraestructura. Permite consumir su configuración sin activar la capacidad ni incorporar proveedores opcionales. |
 | [`axiz-outbox-r2dbc-spring-boot-autoconfigure`](spring/axiz-outbox-r2dbc-spring-boot-autoconfigure.md) | Persistencia R2DBC del outbox transaccional. |
 | [`axiz-outbox-r2dbc-spring-boot-starter`](spring/axiz-outbox-r2dbc-spring-boot-starter.md) | Integración del outbox R2DBC con el relay compartido. |
 | [`axiz-outbox-spring-boot-autoconfigure`](spring/axiz-outbox-spring-boot-autoconfigure.md) | El arranque del relay valida el presupuesto real del `EventPublisher`, incluidos los wrappers de |
@@ -246,6 +253,7 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | [`axiz-storage-s3-spring-boot-starter`](spring/axiz-storage-s3-spring-boot-starter.md) | Almacenamiento de objetos en S3 con URLs firmadas acotadas. |
 | [`axiz-storage-spring-boot-autoconfigure`](spring/axiz-storage-spring-boot-autoconfigure.md) | Almacenamiento de objetos en Amazon S3 con SSE-KMS y URLs prefirmadas (autoconfiguración). |
 | [`axiz-storage-spring-boot-starter`](spring/axiz-storage-spring-boot-starter.md) | Almacenamiento de objetos en Amazon S3 con SSE-KMS y URLs prefirmadas. |
+| [`axiz-tenancy-properties`](spring/axiz-tenancy-properties.md) | Contrato único de `axiz.tenancy`. Este artefacto conserva defaults, validación e inmutabilidad de la capacidad; no contiene autoconfiguraciones, clientes ni acceso a infraestructura. Permite consumir su configuración sin activar la capacidad ni incorporar proveedores opcionales. |
 | [`axiz-tenancy-spring-boot-autoconfigure`](spring/axiz-tenancy-spring-boot-autoconfigure.md) | Resolución del tenant desde el token o una cabecera confiable y propagación a HTTP, mensajería e Hibernate (autoconfiguración). |
 | [`axiz-tenancy-spring-boot-starter`](spring/axiz-tenancy-spring-boot-starter.md) | Resolución del tenant desde el token o una cabecera confiable y propagación a HTTP, mensajería e Hibernate. |
 | [`axiz-test-spring-boot-starter`](spring/axiz-test-spring-boot-starter.md) | Soporte de pruebas: Testcontainers (PostgreSQL, LocalStack, Kafka, Redis), WireMock, reglas ArchUnit, BlockHound y fixtures. |
@@ -268,14 +276,19 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | Módulo | Descripción |
 |---|---|
 | [`axiz-structure-batch-api`](structures/axiz-structure-batch-api.md) | Estilo batch sobre Spring Batch: jobs reiniciables, pasos por bloques, archivos en S3 y ejecución como CronJob o con ShedLock (contratos, Java simple). |
-| [`axiz-structure-batch-spring-boot-starter`](structures/axiz-structure-batch-spring-boot-starter.md) | Estilo batch sobre Spring Batch: jobs reiniciables, pasos por bloques, archivos en S3 y ejecución como CronJob o con ShedLock. |
+| [`axiz-structure-batch-spring-boot-autoconfigure`](structures/axiz-structure-batch-spring-boot-autoconfigure.md) | Estilo batch sobre Spring Batch: jobs reiniciables, pasos por bloques, archivos en S3 y ejecución como CronJob o con ShedLock. |
+| [`axiz-structure-batch-spring-boot-starter`](structures/axiz-structure-batch-spring-boot-starter.md) | Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias |
 | [`axiz-structure-bff-api`](structures/axiz-structure-bff-api.md) | Backend for frontend: composición en paralelo, resultados parciales, adaptación por canal y caché de lectura (contratos, Java simple). |
-| [`axiz-structure-bff-spring-boot-starter`](structures/axiz-structure-bff-spring-boot-starter.md) | Backend for frontend: composición en paralelo, resultados parciales, adaptación por canal y caché de lectura. |
-| [`axiz-structure-eda-spring-boot-starter`](structures/axiz-structure-eda-spring-boot-starter.md) | Estilo orientado a eventos: handlers tipados, consumo idempotente, publicación por outbox, reintentos y DLQ. |
+| [`axiz-structure-bff-spring-boot-autoconfigure`](structures/axiz-structure-bff-spring-boot-autoconfigure.md) | Backend for frontend: composición en paralelo, resultados parciales, adaptación por canal y caché de lectura. |
+| [`axiz-structure-bff-spring-boot-starter`](structures/axiz-structure-bff-spring-boot-starter.md) | Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias |
+| [`axiz-structure-eda-spring-boot-autoconfigure`](structures/axiz-structure-eda-spring-boot-autoconfigure.md) | Estilo orientado a eventos: handlers tipados, consumo idempotente, publicación por outbox, reintentos y DLQ. |
+| [`axiz-structure-eda-spring-boot-starter`](structures/axiz-structure-eda-spring-boot-starter.md) | Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias |
 | [`axiz-structure-hexagonal-api`](structures/axiz-structure-hexagonal-api.md) | Estilo hexagonal: casos de uso, puertos y adaptadores, transacción por caso de uso y eventos de dominio al confirmar (contratos, Java simple). |
-| [`axiz-structure-hexagonal-spring-boot-starter`](structures/axiz-structure-hexagonal-spring-boot-starter.md) | Estilo hexagonal: casos de uso, puertos y adaptadores, transacción por caso de uso y eventos de dominio al confirmar. |
+| [`axiz-structure-hexagonal-spring-boot-autoconfigure`](structures/axiz-structure-hexagonal-spring-boot-autoconfigure.md) | Estilo hexagonal: casos de uso, puertos y adaptadores, transacción por caso de uso y eventos de dominio al confirmar. |
+| [`axiz-structure-hexagonal-spring-boot-starter`](structures/axiz-structure-hexagonal-spring-boot-starter.md) | Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias |
 | [`axiz-structure-layered-api`](structures/axiz-structure-layered-api.md) | Estilo en capas para servicios CRUD simples: controller, service y repository (contratos, Java simple). |
-| [`axiz-structure-layered-spring-boot-starter`](structures/axiz-structure-layered-spring-boot-starter.md) | Estilo en capas para servicios CRUD simples: controller, service y repository. |
+| [`axiz-structure-layered-spring-boot-autoconfigure`](structures/axiz-structure-layered-spring-boot-autoconfigure.md) | Estilo en capas para servicios CRUD simples: controller, service y repository. |
+| [`axiz-structure-layered-spring-boot-starter`](structures/axiz-structure-layered-spring-boot-starter.md) | Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias |
 | [`structures`](structures/structures.md) | Estructuras de servicio: layered, hexagonal, BFF, EDA y batch. Cada estructura tiene contratos neutrales y su cableado Spring. CQRS es una extensión y está en extensions/. |
 
 ## Capa 4: extensiones
@@ -283,7 +296,8 @@ Tipos públicos principales de cada módulo, generados desde los README del fram
 | Módulo | Descripción |
 |---|---|
 | [`axiz-extension-cqrs-api`](extensions/axiz-extension-cqrs-api.md) | CQRS sobre hexagonal: comandos, consultas, buses con un pipeline ordenado y proyecciones (contratos, Java simple). |
-| [`axiz-extension-cqrs-spring-boot-starter`](extensions/axiz-extension-cqrs-spring-boot-starter.md) | CQRS sobre hexagonal: comandos, consultas, buses con un pipeline ordenado y proyecciones. |
+| [`axiz-extension-cqrs-spring-boot-autoconfigure`](extensions/axiz-extension-cqrs-spring-boot-autoconfigure.md) | CQRS sobre hexagonal: comandos, consultas, buses con un pipeline ordenado y proyecciones. |
+| [`axiz-extension-cqrs-spring-boot-starter`](extensions/axiz-extension-cqrs-spring-boot-starter.md) | Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias |
 | [`extensions`](extensions/extensions.md) | Patrones estructurales opcionales. CQRS extiende hexagonal con buses y comportamientos separados para comandos y consultas, y compone las capacidades del núcleo mediante cableado Spring. |
 
 ## Generación

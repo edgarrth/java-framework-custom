@@ -14,15 +14,18 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.support.WebClientHttpServiceGroupConfigurer;
 import org.springframework.web.service.registry.HttpServiceGroupConfigurer;
-import pe.axiz.core.commons.net.TransportSecurityPolicy;
 import pe.axiz.core.secrets.AsyncSecretResolver;
 import pe.axiz.core.secrets.SecretResolver;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizJsonProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
+import pe.axiz.spring.foundation.StrictJson;
+import pe.axiz.spring.tenancy.properties.AxizTenancyProperties;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -36,32 +39,39 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @AutoConfiguration(
     afterName = {
+      "pe.axiz.spring.foundation.AxizFoundationAutoConfiguration",
       "pe.axiz.spring.resilience.AxizResilienceAutoConfiguration",
       "pe.axiz.spring.secrets.AxizSecretsAutoConfiguration",
       "org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration",
       "org.springframework.boot.webclient.autoconfigure.WebClientAutoConfiguration"
     })
 @ConditionalOnBooleanProperty(name = "axiz.http-client.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizHttpClientProperties.class)
+@EnableConfigurationProperties({
+  AxizHttpClientProperties.class,
+  AxizJsonProperties.class,
+  AxizTenancyProperties.class,
+  AxizTransportProperties.class,
+  AxizConfigProperties.class
+})
 public class AxizHttpClientAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
   HttpClientRegistry axizHttpClientRegistry(
       AxizHttpClientProperties properties,
-      Environment env,
+      AxizTenancyProperties tenancy,
+      AxizTransportProperties transport,
+      AxizConfigProperties config,
       ObjectProvider<CircuitBreakerRegistry> circuitBreakers,
       ObjectProvider<SecretResolver> secrets,
       ObjectProvider<AsyncSecretResolver> asyncSecrets,
       ObjectProvider<ObservationRegistry> observations,
       ObjectProvider<SslBundles> ssl,
       ObjectProvider<Clock> clock) {
-    String tenantHeader =
-        env.getProperty("axiz.tenancy.enabled", Boolean.class, false)
-            ? env.getProperty("axiz.tenancy.header", "X-Tenant-Id")
-            : null;
+    String tenantHeader = tenancy.enabled() ? tenancy.header() : null;
     return HttpClientRegistry.builder()
         .properties(properties)
+        .duplicateKeyExceptions(properties.json().duplicateKeyExceptions())
         .circuitBreakers(circuitBreakers.getIfAvailable(CircuitBreakerRegistry::ofDefaults))
         .secrets(secrets.getIfAvailable())
         .asyncSecrets(asyncSecrets.getIfAvailable())
@@ -69,7 +79,7 @@ public class AxizHttpClientAutoConfiguration {
         .clock(clock.getIfAvailable(Clock::systemUTC))
         .tenantHeader(tenantHeader)
         .observations(observations.getIfAvailable(() -> ObservationRegistry.NOOP))
-        .transportSecurity(TransportSecurityPolicy.from(env::getProperty))
+        .transportSecurity(transport.http(config))
         .build();
   }
 
@@ -97,6 +107,7 @@ public class AxizHttpClientAutoConfiguration {
         HttpClientRegistry registry,
         ObjectProvider<RestClient.Builder> builders,
         ObjectProvider<JsonMapper> mappers,
+        AxizJsonProperties jsonPolicy,
         ObjectProvider<ObservationRegistry> observations) {
       return new AxizHttpClients(
           registry,
@@ -104,7 +115,7 @@ public class AxizHttpClientAutoConfiguration {
               builders
                   .getIfAvailable(RestClient::builder)
                   .observationRegistry(observations.getIfAvailable(() -> ObservationRegistry.NOOP)),
-          () -> mappers.getIfAvailable(() -> JsonMapper.builder().findAndAddModules().build()));
+          () -> mappers.getIfAvailable(() -> StrictJson.mapper(jsonPolicy)));
     }
 
     @Bean
@@ -142,6 +153,7 @@ public class AxizHttpClientAutoConfiguration {
         HttpClientRegistry registry,
         ObjectProvider<WebClient.Builder> builders,
         ObjectProvider<JsonMapper> mappers,
+        AxizJsonProperties jsonPolicy,
         ObjectProvider<ObservationRegistry> observations) {
       return new AxizWebClients(
           registry,
@@ -149,7 +161,7 @@ public class AxizHttpClientAutoConfiguration {
               builders
                   .getIfAvailable(WebClient::builder)
                   .observationRegistry(observations.getIfAvailable(() -> ObservationRegistry.NOOP)),
-          () -> mappers.getIfAvailable(() -> JsonMapper.builder().findAndAddModules().build()));
+          () -> mappers.getIfAvailable(() -> StrictJson.mapper(jsonPolicy)));
     }
 
     @Bean

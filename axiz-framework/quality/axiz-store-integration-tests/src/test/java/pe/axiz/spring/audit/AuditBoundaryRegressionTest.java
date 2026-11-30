@@ -33,9 +33,6 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionTemplate;
-import pe.axiz.adapter.outbox.jdbc.Dialect;
-import pe.axiz.adapter.outbox.jdbc.JdbcAuditChainState;
-import pe.axiz.adapter.outbox.jdbc.JdbcOutboxStore;
 import pe.axiz.core.audit.AuditChainState;
 import pe.axiz.core.audit.AuditEvent;
 import pe.axiz.core.audit.AuditEvent.Actor;
@@ -49,8 +46,9 @@ import pe.axiz.core.commons.TransactionOutcome;
 import pe.axiz.core.messaging.CloudEventJson;
 import pe.axiz.core.outbox.OutboxWriter;
 import pe.axiz.spring.foundation.DispatchBoundary;
-import pe.axiz.spring.jdbc.SpringConnectionProvider;
-import pe.axiz.spring.jdbc.SpringTransactionRunner;
+import pe.axiz.spring.outbox.AxizOutboxAutoConfiguration;
+import pe.axiz.spring.outbox.jdbc.AxizOutboxJdbcAuditConfiguration;
+import pe.axiz.spring.outbox.jdbc.AxizOutboxJdbcAutoConfiguration;
 
 /**
  * Los commits y rollbacks reales con una sola conexión exponen una publicación en la frontera
@@ -104,35 +102,21 @@ class AuditBoundaryRegressionTest {
     jdbc.execute("CREATE TABLE effects (id VARCHAR(64) PRIMARY KEY)");
     return new ApplicationContextRunner()
         .withPropertyValues("axiz.config.environment=test")
-        .withConfiguration(AutoConfigurations.of(AxizAuditAutoConfiguration.class))
+        .withConfiguration(
+            AutoConfigurations.of(
+                AxizAuditAutoConfiguration.class,
+                AxizOutboxAutoConfiguration.class,
+                AxizOutboxJdbcAutoConfiguration.class,
+                AxizOutboxJdbcAuditConfiguration.class))
         .withUserConfiguration(Config.class)
         .withPropertyValues(
             "axiz.audit.mode=DURABLE",
             "axiz.outbox.relay.enabled=false",
-            "axiz.audit.durable.outside-transaction=fail")
+            "axiz.audit.durable.outside-transaction=fail",
+            "axiz.audit.pool.max-size=1")
         .withBean(DataSource.class, () -> source)
         .withBean(JdbcTemplate.class, () -> jdbc)
-        .withBean(
-            AuditChainState.class,
-            () ->
-                new JdbcAuditChainState(
-                    new SpringConnectionProvider(source),
-                    source,
-                    "axiz_audit_chain",
-                    Dialect.H2,
-                    Clock.systemUTC(),
-                    Duration.ofSeconds(2)))
-        .withBean(PlatformTransactionManager.class, () -> new DataSourceTransactionManager(source))
-        .withBean(
-            OutboxWriter.class,
-            () ->
-                new OutboxWriter(
-                    new JdbcOutboxStore(
-                        new SpringConnectionProvider(source),
-                        new SpringTransactionRunner(new DataSourceTransactionManager(source)),
-                        "axiz_outbox",
-                        Dialect.H2),
-                    Clock.systemUTC()));
+        .withBean(PlatformTransactionManager.class, () -> new DataSourceTransactionManager(source));
   }
 
   @Test
@@ -167,7 +151,7 @@ class AuditBoundaryRegressionTest {
                 assertEquals(
                     1,
                     jdbc.queryForObject("SELECT COUNT(*) FROM axiz_outbox", Integer.class),
-                    "failure audit survives rollback and uses the released connection");
+                    "failure audit survives rollback through the independent reserve");
               });
     }
   }
@@ -223,6 +207,7 @@ class AuditBoundaryRegressionTest {
           .run(
               ctx -> {
                 var fallback = new CopyOnWriteArrayList<AuditEvent>();
+                var independent = ctx.getBean(IndependentAuditResources.class);
                 try (var publisher =
                     TransactionalAuditPublisher.builder()
                         .outbox(ctx.getBean(OutboxWriter.class))
@@ -232,6 +217,14 @@ class AuditBoundaryRegressionTest {
                         .transactions(ctx.getBean(PlatformTransactionManager.class))
                         .timeout(Duration.ofMillis(30))
                         .concurrency(1)
+                        .failures(
+                            independent,
+                            new AuditSealer(
+                                "saturated-failure",
+                                AuditSealer.Mode.HASH,
+                                independent.state(),
+                                null,
+                                null))
                         .durable(
                             new AuditSealer(
                                 "saturated",
@@ -268,7 +261,8 @@ class AuditBoundaryRegressionTest {
                           .integrity(null)
                           .detailsSanitized(0)
                           .build();
-                  try (var held = source.getConnection()) {
+                  try (var held =
+                      ((DataSource) independent.writer().transactionResource()).getConnection()) {
                     assertTimeoutPreemptively(
                         Duration.ofSeconds(2), () -> publisher.publish(event));
                   }

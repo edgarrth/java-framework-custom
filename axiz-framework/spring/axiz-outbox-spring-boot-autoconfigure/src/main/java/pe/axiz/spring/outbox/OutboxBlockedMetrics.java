@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import pe.axiz.core.outbox.OutboxStore;
+import pe.axiz.spring.outbox.properties.AxizOutboxProperties;
 
 /**
  * Visibilidad agregada de los bloqueados; los scrapings nunca realizan E/S contra la base de datos.

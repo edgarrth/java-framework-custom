@@ -33,7 +33,7 @@ usan los handlers de eventos transaccionales están en `axiz-messaging-spring-bo
 
 ## Extensión de identidad AWS
 
-Las integraciones AWS inyectan el bean declarativo `foundation.aws.AwsIdentity`, propiedad del contexto.
+Las integraciones AWS inyectan el bean declarativo `pe.axiz.spring.aws.AwsIdentity` de `axiz-aws-spring-boot-autoconfigure`, propiedad del contexto.
 Selecciona beans singleton opcionales `AwsCredentialsProvider` del SDK mediante scopes tipados:
 
 ```java
@@ -149,3 +149,34 @@ Observation explícitas, con restauración del MDC y del estado ligado al hilo. 
 Netty se inicializan antes del tráfico: se permite que falte una clase opcional, pero una clase instalada
 incompatible hace fallar el arranque con su error de enlace en lugar de diferir a una petición un fallo
 de classpath inválido.
+
+## Lectura JSON estricta
+
+Foundation registra `AxizJsonProperties` incluso sin Jackson. Es la fuente única de límites de lectura:
+
+| Propiedad | Default |
+|---|---|
+| `axiz.json.max-number-length` | 100 |
+| `axiz.json.max-string-length` | 1048576 |
+| `axiz.json.max-nesting-depth` | 64 |
+
+Todos deben ser positivos. `StrictJson.mapper(policy)` crea el mapper de respaldo con la política inyectada y rechazo de claves duplicadas, incluso anidadas. No existe un interruptor global para admitir JSON ambiguo. El rechazo HTTP produce un problema 400 sin incluir el cuerpo.
+
+Los dos customizers son necesarios: uno aplica límites y duplicados al factory construido por Boot; el otro exige duplicados estrictos también cuando el consumidor aporta su propio factory y Boot no lo personaliza. Ese factory conserva sus límites explícitos.
+
+`StrictJson.rejectDuplicates(base.rebuild())` endurece una copia local del mapper prestado sin modificarlo. Solo el cliente HTTP nombrado en `axiz.http-client.json.duplicate-key-exceptions` puede tolerar duplicados; la excepción no alcanza HTTP entrante, mensajería ni otros clientes.
+
+### Mapper aportado por el consumidor
+
+Un mapper manual conserva factory, módulos y límites. Para construirlo con una política tipada:
+
+```java
+var policy = new AxizJsonProperties(100, 1048576, 64);
+var mapper = StrictJson.mapper(policy).rebuild().addModule(customModule).build();
+```
+
+En Spring se inyecta `AxizJsonProperties` ya enlazado. Los fallbacks de cache, mensajería, CQRS, datos sensibles y HTTP reciben el mismo record y respetan los valores configurados aunque no exista `JacksonAutoConfiguration`.
+
+## Endurecimiento de JVM
+
+El arranque productivo verifica attach, heap dump por OOM y core dump antes de Config Data. Solo el selector `axiz.config.environment=local/test/ci` permite la excepción de desarrollo; un perfil Spring no la concede. Véase la [guía operativa](../../guias/operacion-segura-jvm.md). El perfil nativo transforma el marcador exclusivamente en el builder; AOT sobre JVM sigue verificando los flags.

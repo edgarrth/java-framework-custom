@@ -14,13 +14,14 @@ Consumidores idempotentes: inbox sobre Aurora PostgreSQL o DynamoDB (autoconfigu
 
 La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`).
 
+El contrato `AxizInboxProperties` pertenece a [`axiz-inbox-properties`](axiz-inbox-properties.md). Este módulo lo consume para configurar sus beans; el módulo de propiedades no activa capacidades.
+
 ## Tipos principales
 
 | Tipo | Propósito |
 |---|---|
 | `ReactiveInbox` | Fachada de aplicación diferida sobre DynamoDB o R2DBC nativos; conserva la cancelación y el contexto transaccional de Reactor. |
 | `AxizInboxAutoConfiguration` | Inbox: el despachador de mensajería omite los ids de evento que un consumidor ya procesó. |
-| `AxizInboxProperties` | Consumo idempotente (`axiz.inbox.*`): ids de mensajes procesados por consumidor. |
 | `InboxPurger` | Elimina periódicamente, en un hilo virtual, las filas completadas y vencidas del inbox (almacenes JDBC y R2DBC). |
 
 ## Pruebas

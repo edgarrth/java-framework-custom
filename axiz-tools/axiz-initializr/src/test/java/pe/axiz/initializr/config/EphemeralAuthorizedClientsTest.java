@@ -119,6 +119,44 @@ class EphemeralAuthorizedClientsTest {
     assertThat(count).hasValue(1);
   }
 
+  @Test
+  void invalidGrantIsErasedWithoutRelyingOnTheConsumeOperation() {
+    for (boolean expired : new boolean[] {false, true}) {
+      var session = new org.springframework.mock.web.MockHttpSession();
+      request.setSession(session);
+      session.setAttribute("consumer-state", "retained");
+      clients.saveAuthorizedClient(
+          client("github", user, NOW.plusSeconds(30)), user, request, response);
+      var reader = expired ? at(NOW.plusSeconds(30)) : clients;
+      assertThat(
+              (OAuth2AuthorizedClient)
+                  reader.loadAuthorizedClient(
+                      "github", expired ? user : identity("other-user"), request))
+          .isNull();
+      assertThat(java.util.Collections.list(session.getAttributeNames()))
+          .containsExactly("consumer-state");
+      assertThat((OAuth2AuthorizedClient) clients.loadAuthorizedClient("github", user, request))
+          .isNull();
+    }
+  }
+
+  @Test
+  void explicitRemovalErasesBothGrantAndDeadlineButPreservesConsumerState() {
+    var session = new org.springframework.mock.web.MockHttpSession();
+    request.setSession(session);
+    session.setAttribute("consumer-state", "retained");
+    clients.saveAuthorizedClient(
+        client("github", user, NOW.plusSeconds(3600)), user, request, response);
+    clients.removeAuthorizedClient("sso", user, request, response);
+    assertThat((OAuth2AuthorizedClient) clients.loadAuthorizedClient("github", user, request))
+        .isNotNull();
+    clients.removeAuthorizedClient("github", user, request, response);
+    assertThat(java.util.Collections.list(session.getAttributeNames()))
+        .containsExactly("consumer-state");
+    assertThat((OAuth2AuthorizedClient) clients.loadAuthorizedClient("github", user, request))
+        .isNull();
+  }
+
   private static Authentication identity(String name) {
     return new UsernamePasswordAuthenticationToken(name, "unused", List.of());
   }

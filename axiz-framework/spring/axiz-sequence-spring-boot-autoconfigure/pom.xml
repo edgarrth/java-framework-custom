@@ -64,4 +64,24 @@
       <optional>true</optional>
     </dependency>
   </dependencies>
+  <build><plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId><artifactId>maven-resources-plugin</artifactId>
+      <executions><execution><id>shared-pool-documentation</id><phase>generate-sources</phase><goals><goal>copy-resources</goal></goals>
+        <configuration><outputDirectory>${project.build.directory}/metadata-source</outputDirectory><resources><resource>
+          <directory>${project.basedir}/../axiz-foundation-spring-boot-autoconfigure/src/main/java</directory>
+          <includes><include>pe/axiz/spring/foundation/IndependentPoolPolicy.java</include></includes><filtering>false</filtering>
+        </resource></resources></configuration>
+      </execution></executions>
+    </plugin>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId>
+      <configuration><compilerArgs combine.children="append">
+        <!-- Boot necesita el Javadoc de este tipo externo para documentar sus componentes.
+             -implicit:none prohíbe emitir o empaquetar otra copia de la clase compartida. -->
+        <arg>-sourcepath</arg><arg>${project.build.directory}/metadata-source</arg>
+        <arg>-Xprefer:source</arg><arg>-implicit:none</arg>
+      </compilerArgs></configuration>
+    </plugin>
+  </plugins></build>
 </project>

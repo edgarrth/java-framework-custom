@@ -1,7 +1,7 @@
 package pe.axiz.spring.audit;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.commons.Environments;
 
 /**
@@ -11,8 +11,8 @@ import pe.axiz.core.commons.Environments;
 final class AuditModeSelection {
   private AuditModeSelection() {}
 
-  static boolean development(Environment environment) {
-    return Environments.allowsInMemoryState(environment.getProperty("axiz.config.environment"));
+  static boolean development(@Nullable String environment) {
+    return Environments.allowsInMemoryState(environment);
   }
 
   static boolean managed(ConfigurableListableBeanFactory beans) {
@@ -46,9 +46,8 @@ final class AuditModeSelection {
     return type != null && type.getName().equals(owner);
   }
 
-  static void requireExplicit(Environment environment) {
-    if (development(environment) || !environment.getProperty("axiz.audit.mode", "").isBlank())
-      return;
+  static void requireExplicit(@Nullable String environment, @Nullable String mode) {
+    if (development(environment) || (mode != null && !mode.isBlank())) return;
     throw new IllegalStateException(
         "Declare axiz.audit.mode (ASYNC, DURABLE or SYNC) outside local/test/ci: "
             + "ASYNC uses an in-memory queue and cannot survive a process crash");

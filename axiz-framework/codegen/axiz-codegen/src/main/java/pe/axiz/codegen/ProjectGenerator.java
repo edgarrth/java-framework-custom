@@ -158,12 +158,15 @@ public final class ProjectGenerator {
     archetype.put(a.name().replace("-", ""), true);
     c.put("archetype", archetype);
 
-    String suppliedAsyncApi = r.asyncApi();
     Map<String, Object> fw = new LinkedHashMap<>();
     fw.put("id", r.structure().id());
-    fw.put(
-        "exampleEvents",
-        r.structure() == Structure.EDA && (suppliedAsyncApi == null || suppliedAsyncApi.isBlank()));
+    fw.put("exampleEvents", hasExampleEvents(r));
+    String eventPackage = EventAdapters.payloadPackage(r.structure());
+    String handlerPackage = EventAdapters.handlerPackage(r.structure());
+    fw.put("eventPackage", eventPackage);
+    fw.put("eventPath", eventPackage.replace('.', '/'));
+    fw.put("handlerPackage", handlerPackage);
+    fw.put("handlerPath", handlerPackage.replace('.', '/'));
     for (Structure f : Structure.values()) {
       fw.put(f.id(), f == r.structure());
     }
@@ -254,12 +257,12 @@ public final class ProjectGenerator {
     String apiModelPackage =
         r.basePackage()
             + switch (r.structure()) {
-              case HEXAGONAL -> ".adapter.in.rest.model";
-              case LAYERED -> ".model.api";
-              case BFF -> ".composition.model";
-              case EDA -> ".event.model";
-              case BATCH -> ".job.model";
-              case NONE -> ".api.model";
+              case HEXAGONAL -> ".adapter.in.rest.generated.model";
+              case LAYERED -> ".model.generated.api";
+              case BFF -> ".composition.generated.model";
+              case EDA -> ".event.generated.model";
+              case BATCH -> ".job.generated.model";
+              case NONE -> ".generated.api.model";
             };
     api.put("modelPackage", apiModelPackage);
     String openApi = r.openApi();
@@ -480,11 +483,14 @@ public final class ProjectGenerator {
           case HEXAGONAL ->
               List.of(
                   "domain", "Modelo de dominio: Java plano, sin dependencias de la estructura.",
+                  "domain.event",
+                      "Eventos inmutables del contrato, sin dependencias de transporte.",
                   "application.usecase", "Casos de uso: una clase por operación, transaccionales.",
                   "application.model",
                       "Contratos propios de la aplicación, independientes de los modelos HTTP.",
                   "application.port.out", "Puertos de salida implementados por los adaptadores.",
                   "adapter.in.rest", "Adaptador REST generado a partir del contrato OpenAPI.",
+                  "adapter.in.messaging", "Recepción de eventos y delegación a los casos de uso.",
                   "adapter.out", "Adaptadores de salida: persistencia, clientes HTTP, mensajería.",
                   "config", "Cableado de casos de uso, puertos y adaptadores.");
           case LAYERED ->
@@ -703,7 +709,7 @@ public final class ProjectGenerator {
     }
     app.putAll(a.properties());
     String asyncApi = r.asyncApi();
-    if (r.structure() == Structure.EDA && (asyncApi == null || asyncApi.isBlank())) {
+    if (hasExampleEvents(r)) {
       app.put("axiz.messaging.consumer.subscriptions[0]", r.groupId() + ".example.created.v1");
     }
     caps.forEach(cap -> app.putAll(cap.properties(store)));
@@ -783,6 +789,13 @@ public final class ProjectGenerator {
     config.put("secrets", secretRows);
     config.put("hasSecrets", !secretRows.isEmpty());
     return config;
+  }
+
+  private static boolean hasExampleEvents(ProjectRequest request) {
+    String contract = request.asyncApi();
+    return (request.structure() == Structure.EDA
+            || ServiceRoles.EVENT_PROCESSOR.equals(request.archetype()))
+        && (contract == null || contract.isBlank());
   }
 
   private static Map<String, Boolean> auditResources(List<Capability> caps) {
@@ -952,7 +965,7 @@ public final class ProjectGenerator {
     o.put("exampleJson", example == null ? "" : example);
     o.put("exampleTestable", example != null && request != null && !request.startsWith("List<"));
     o.put("example", example == null ? "" : example.replace("\\", "\\\\").replace("\"", "\\\""));
-    o.put("modelPackage", basePackage + ".api.model");
+    o.put("modelPackage", basePackage + ".generated.api.model");
     return o;
   }
 

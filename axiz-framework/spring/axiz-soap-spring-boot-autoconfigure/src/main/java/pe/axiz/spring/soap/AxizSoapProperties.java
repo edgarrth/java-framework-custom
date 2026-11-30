@@ -47,6 +47,11 @@ public record AxizSoapProperties(@DefaultValue Map<String, Client> clients) {
       @Nullable String passwordRef,
       WsSecurity.@Nullable Mode passwordMode,
       @Nullable String sslBundle) {
+    @Override
+    public String toString() {
+      return "Client[redactado]";
+    }
+
     @ConstructorBinding
     public Client {}
 

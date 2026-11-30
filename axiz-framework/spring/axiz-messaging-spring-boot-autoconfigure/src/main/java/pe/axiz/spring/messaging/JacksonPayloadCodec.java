@@ -3,6 +3,7 @@ package pe.axiz.spring.messaging;
 import java.util.Objects;
 import pe.axiz.core.messaging.PayloadCodec;
 import pe.axiz.core.messaging.PayloadException;
+import pe.axiz.spring.foundation.StrictJson;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -14,8 +15,7 @@ public final class JacksonPayloadCodec implements PayloadCodec {
 
   public JacksonPayloadCodec(JsonMapper mapper) {
     this.mapper =
-        Objects.requireNonNull(mapper)
-            .rebuild()
+        StrictJson.rejectDuplicates(Objects.requireNonNull(mapper).rebuild())
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             // Los objetos de esquema anidados usan valores Map/List; el punto flotante binario
             // perdería montos.

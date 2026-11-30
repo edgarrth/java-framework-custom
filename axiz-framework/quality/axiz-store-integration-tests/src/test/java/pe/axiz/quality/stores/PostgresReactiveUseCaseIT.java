@@ -57,10 +57,13 @@ import pe.axiz.spring.audit.AuditOutsideTransaction;
 import pe.axiz.spring.audit.AxizAuditAutoConfiguration;
 import pe.axiz.spring.audit.AxizNativeAuditAutoConfiguration;
 import pe.axiz.spring.audit.ReactiveAuditTrail;
+import pe.axiz.spring.audit.ReactiveIndependentAuditResources;
 import pe.axiz.spring.audit.ReactiveTransactionalAuditPublisher;
+import pe.axiz.spring.foundation.IndependentPoolPolicy;
 import pe.axiz.spring.foundation.ReactiveInfrastructureBootstrap;
 import pe.axiz.spring.outbox.ReactiveTransactionalEvents;
 import pe.axiz.spring.r2dbc.DatabaseClientReactiveSql;
+import pe.axiz.spring.r2dbc.IndependentR2dbcConnections;
 import pe.axiz.spring.test.BlockHoundExtension;
 import pe.axiz.structure.hexagonal.ReactiveDomainEventSink;
 import pe.axiz.structure.hexagonal.ReactiveUseCase;
@@ -439,6 +442,9 @@ class PostgresReactiveUseCaseIT {
                 AxizReactiveHexagonalAutoConfiguration.class))
         .withBean(ReactiveOutboxWriter.class, () -> writer)
         .withBean(ReactiveAuditChainState.class, PostgresReactiveUseCaseIT::auditState)
+        .withBean(
+            ReactiveIndependentAuditResources.class,
+            PostgresReactiveUseCaseIT::independentResources)
         .withBean(ReactiveTransactionManager.class, () -> new R2dbcTransactionManager(connections))
         .withPropertyValues(
             "axiz.audit.mode=DURABLE",
@@ -468,6 +474,20 @@ class PostgresReactiveUseCaseIT {
                   1,
                   auditEvents().stream().filter(e -> e.action().equals("account.change")).count());
             });
+  }
+
+  private static ReactiveIndependentAuditResources independentResources() {
+    var reserve =
+        IndependentR2dbcConnections.create(
+            connections, null, "audit", new IndependentPoolPolicy(1, T));
+    var independentSql = new R2dbcSql(reserve.connections());
+    return new ReactiveIndependentAuditResources(
+        new R2dbcOutboxWriter(
+            new R2dbcOutboxStore(independentSql, "axiz_outbox", T), Clock.systemUTC()),
+        new R2dbcAuditChainState(
+            independentSql, reserve.connections(), "axiz_audit_chain", Clock.systemUTC(), T),
+        new R2dbcTransactionManager(reserve.connections()),
+        reserve);
   }
 
   private static R2dbcAuditChainState auditState() {

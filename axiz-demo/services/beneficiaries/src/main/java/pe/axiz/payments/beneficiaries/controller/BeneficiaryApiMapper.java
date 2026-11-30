@@ -3,8 +3,8 @@ package pe.axiz.payments.beneficiaries.controller;
 import pe.axiz.core.api.Page;
 import pe.axiz.payments.beneficiaries.model.Beneficiary;
 import pe.axiz.payments.beneficiaries.model.NewBeneficiary;
-import pe.axiz.payments.beneficiaries.model.api.BeneficiaryPage;
-import pe.axiz.payments.beneficiaries.model.api.BeneficiaryRequest;
+import pe.axiz.payments.beneficiaries.model.generated.api.BeneficiaryPage;
+import pe.axiz.payments.beneficiaries.model.generated.api.BeneficiaryRequest;
 
 /** Convierte entre los modelos del contrato y el modelo del servicio. */
 final class BeneficiaryApiMapper {
@@ -16,8 +16,8 @@ final class BeneficiaryApiMapper {
         body.getAlias(), body.getHolderName(), body.getCci(), body.getCurrency());
   }
 
-  static pe.axiz.payments.beneficiaries.model.api.Beneficiary toApi(Beneficiary b) {
-    return new pe.axiz.payments.beneficiaries.model.api.Beneficiary()
+  static pe.axiz.payments.beneficiaries.model.generated.api.Beneficiary toApi(Beneficiary b) {
+    return new pe.axiz.payments.beneficiaries.model.generated.api.Beneficiary()
         .id(b.getBeneficiaryId())
         .customerId(b.getCustomerId())
         .alias(b.getAlias())

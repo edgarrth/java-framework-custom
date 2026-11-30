@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.Environment;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 
 /** Validación en el arranque de la configuración externalizada. */
 @AutoConfiguration

@@ -15,13 +15,13 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.api.HttpPayloadPolicy;
 import pe.axiz.core.commons.Environments;
 import pe.axiz.core.logging.HttpLogFormatter;
 import pe.axiz.core.logging.LogOperation;
 import pe.axiz.core.logging.OperationLogger;
 import pe.axiz.core.sensitive.ObjectMasker;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 
 /**
  * {@link LogOperation} mediante un advisor de infraestructura (compatible con AOT y nativo, sin
@@ -29,7 +29,7 @@ import pe.axiz.core.sensitive.ObjectMasker;
  */
 @AutoConfiguration(afterName = "pe.axiz.spring.sensitive.AxizSensitiveAutoConfiguration")
 @ConditionalOnBooleanProperty(name = "axiz.logging.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizLoggingProperties.class)
+@EnableConfigurationProperties({AxizLoggingProperties.class, AxizConfigProperties.class})
 public class AxizLoggingAutoConfiguration {
 
   @Bean
@@ -78,13 +78,13 @@ public class AxizLoggingAutoConfiguration {
         HttpLogFormatter formatter,
         AxizLoggingProperties properties,
         ObjectProvider<HttpPayloadPolicy> policies,
-        Environment environment) {
+        AxizConfigProperties environment) {
       if (properties.http().bodies()) {
         // el enmascaramiento por nombre de clave y por patrón de número de tarjeta es una red de
         // seguridad, no una garantía: los cuerpos de forma libre pueden contener datos de
         // autenticación que nunca deben escribirse (PCI DSS 3.3.1)
         Environments.requireSingleProcess(
-            environment.getProperty("axiz.config.environment"),
+            environment.environment(),
             "axiz.logging.http.bodies=true",
             "@LogOperation with masked arguments or audit events",
             "request and response bodies may carry cardholder or authentication data");

@@ -152,9 +152,7 @@ class OutboxR2dbcTest {
   @Test
   void rejectsNonpositiveStatementDeadlinesBeforeOpeningAConnection() {
     for (Duration timeout : new Duration[] {Duration.ZERO, Duration.ofNanos(-1)})
-      assertThrows(
-          IllegalArgumentException.class,
-          () -> new AxizOutboxR2dbcProperties("outbox", timeout, "chain", Duration.ofSeconds(1)));
+      assertThrows(IllegalArgumentException.class, () -> new AxizOutboxR2dbcProperties(timeout));
   }
 
   @Test

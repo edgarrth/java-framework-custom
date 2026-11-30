@@ -19,7 +19,9 @@ record inmutable con valores por defecto; las pruebas usan `ApplicationContextRu
 entra en la estructura llega mediante un RFC y con su caso de uso en la demo.
 
 El agregador hereda `axiz-parent` para compartir las versiones de las herramientas; cada hijo conserva el
-parent de su capa. `./mvnw verify` compila los tres módulos. `ci.yaml` usa el contrato `lib-build` de Axiz 2.0.0 para
+parent de su capa. El starter hereda `axiz-parent-starter`: compone dependencias sin código propio;
+el parent impide introducir fuentes y las pruebas del cableado pertenecen a autoconfigure.
+`./mvnw verify` compila los tres módulos. `ci.yaml` usa el contrato `lib-build` de Axiz 2.0.0 para
 conservar los bytes de Maven probados y un manifiesto firmado. `deploy.yaml` promueve de forma independiente una
 ejecución completada con éxito con su intento, el SHA-256 del manifiesto externo, el ambiente y el hash del predecesor.
 Los builds usan `GITHUB_TOKEN` con `packages: read`; la promoción aislada usa su propio token de job

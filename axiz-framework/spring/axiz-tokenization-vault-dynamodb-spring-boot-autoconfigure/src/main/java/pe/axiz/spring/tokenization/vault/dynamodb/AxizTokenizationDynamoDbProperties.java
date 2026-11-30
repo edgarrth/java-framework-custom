@@ -7,6 +7,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Tabla explícita aprovisionada de antemano; plazo finito por solicitud. Sin creación automática ni
  * interruptor de TTL.
+ *
+ * @param requestTimeout presupuesto máximo de una solicitud al proveedor
+ * @param table nombre de la tabla de persistencia de esta capacidad
  */
 @ConfigurationProperties("axiz.tokenization.vault.dynamodb")
 public record AxizTokenizationDynamoDbProperties(

@@ -266,13 +266,60 @@ class StructureBoundaryRegressionTest {
   }
 
   @Test
+  void onlyExplicitOutboxAuditConnectorsCanAssembleTheAuditResourceContracts() throws Exception {
+    for (String provider : List.of("jdbc", "r2dbc")) {
+      String connector =
+          "pe.axiz.spring.outbox."
+              + provider
+              + ".AxizOutbox"
+              + (provider.equals("jdbc") ? "Jdbc" : "R2dbc")
+              + "AuditConfiguration";
+      String bundle =
+          "pe.axiz.spring.audit."
+              + (provider.equals("jdbc")
+                  ? "IndependentAuditResources"
+                  : "ReactiveIndependentAuditResources");
+      assertFalse(
+          FrameworkArchitectureTest.STARTERS_ARE_ISOLATED
+              .evaluate(
+                  compile(
+                      Map.of(
+                          connector,
+                          "package "
+                              + connector.substring(0, connector.lastIndexOf('.'))
+                              + "; public class "
+                              + connector.substring(connector.lastIndexOf('.') + 1)
+                              + " { "
+                              + bundle
+                              + " resources; }")))
+              .hasViolation());
+      String foreign = "pe.axiz.spring.outbox." + provider + ".Unapproved";
+      assertTrue(
+          FrameworkArchitectureTest.STARTERS_ARE_ISOLATED
+              .evaluate(
+                  compile(
+                      Map.of(
+                          foreign,
+                          "package pe.axiz.spring.outbox."
+                              + provider
+                              + "; public class Unapproved { "
+                              + bundle
+                              + " resources; }")))
+              .hasViolation());
+    }
+  }
+
+  @Test
   void integrationsDependOnTheirBaseAndSharedSupportWithoutReversingTheEdge() throws Exception {
     for (var edge :
         List.of(
             List.of("spring.messaging", "spring.messaging.kafka"),
             List.of("spring.messaging.kafka", "spring.messaging.sqs"),
             List.of("spring.audit", "spring.aws"),
-            List.of("spring.config", "spring.config.aws"))) {
+            List.of("spring.config", "spring.config.aws"),
+            List.of("spring.outbox.jdbc", "spring.audit"),
+            List.of("spring.audit", "spring.outbox.jdbc"),
+            List.of("spring.sequence.jdbc", "spring.r2dbc"))) {
       assertTrue(
           FrameworkArchitectureTest.STARTERS_ARE_ISOLATED
               .evaluate(dependency("pe.axiz." + edge.get(0), "pe.axiz." + edge.get(1), false))
@@ -283,7 +330,9 @@ class StructureBoundaryRegressionTest {
         List.of(
             List.of("spring.messaging.kafka", "spring.messaging"),
             List.of("spring.messaging.msk", "spring.messaging.kafka"),
-            List.of("spring.audit.sqs", "spring.aws"))) {
+            List.of("spring.audit.sqs", "spring.aws"),
+            List.of("spring.outbox.r2dbc", "spring.r2dbc"),
+            List.of("spring.sequence.r2dbc", "spring.r2dbc"))) {
       assertFalse(
           FrameworkArchitectureTest.STARTERS_ARE_ISOLATED
               .evaluate(dependency("pe.axiz." + edge.get(0), "pe.axiz." + edge.get(1), false))

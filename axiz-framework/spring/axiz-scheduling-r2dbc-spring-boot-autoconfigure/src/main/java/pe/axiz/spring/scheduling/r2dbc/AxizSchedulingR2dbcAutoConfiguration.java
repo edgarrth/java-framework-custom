@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import pe.axiz.spring.scheduling.AxizSchedulingAutoConfiguration;
 import pe.axiz.spring.scheduling.AxizSchedulingProperties;
+import pe.axiz.spring.scheduling.AxizSchedulingStoreProperties;
 
 /**
  * ShedLock sobre Aurora mediante R2DBC ({@code axiz.scheduling.store=r2dbc}) para servicios
@@ -26,7 +27,7 @@ import pe.axiz.spring.scheduling.AxizSchedulingProperties;
 @ConditionalOnBean(ConnectionFactory.class)
 @ConditionalOnBooleanProperty(name = "axiz.scheduling.enabled", matchIfMissing = true)
 @EnableConfigurationProperties({
-  AxizSchedulingR2dbcProperties.class,
+  AxizSchedulingStoreProperties.class,
   AxizSchedulingProperties.class
 })
 public class AxizSchedulingR2dbcAutoConfiguration {
@@ -34,7 +35,7 @@ public class AxizSchedulingR2dbcAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean
   LockProvider axizR2dbcLockProvider(
-      ConnectionFactory connectionFactory, AxizSchedulingR2dbcProperties p) {
+      ConnectionFactory connectionFactory, AxizSchedulingStoreProperties p) {
     return new R2dbcLockProvider(connectionFactory, p.table());
   }
 }

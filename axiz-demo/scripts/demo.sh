@@ -23,6 +23,8 @@
 # AXIZ_JAVA_OPTS añade opciones de la JVM (por defecto: arranque más rápido, heap moderado).
 set -Eeuo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+# shellcheck source=scripts/jvm-options.sh
+source "$root/scripts/jvm-options.sh"
 run="$root/.run"
 services=(payment-orders beneficiaries banking-core payment-network-gateway payment-process notifications-processor payments-history payments-ux)
 declare -A ports=([payments-ux]=8080 [payment-orders]=8081 [beneficiaries]=8082
@@ -269,7 +271,7 @@ start() {
     export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1   # LocalStack acepta cualquier valor
     # shellcheck disable=SC2086
     nohup java -Djava.security.egd=file:/dev/./urandom --enable-native-access=ALL-UNNAMED ${AXIZ_JAVA_OPTS:--XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=10} \
-      -jar "$jar" --spring.profiles.active=local,platform "${extra[@]}" > "$run/$s.log" 2>&1 &
+      "${AXIZ_SAFE_JVM_FLAGS[@]}" -jar "$jar" --spring.profiles.active=local,platform "${extra[@]}" > "$run/$s.log" 2>&1 &
     echo $! > "$run/$s.pid"
   )
   echo "started $s on ${ports[$s]} (log .run/$s.log)"

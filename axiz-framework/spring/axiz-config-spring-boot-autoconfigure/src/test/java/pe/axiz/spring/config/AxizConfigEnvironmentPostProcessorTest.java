@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
+import org.springframework.core.Ordered;
 import org.springframework.mock.env.MockEnvironment;
 
 class AxizConfigEnvironmentPostProcessorTest {
@@ -25,6 +26,11 @@ class AxizConfigEnvironmentPostProcessorTest {
       "optional:file:/etc/axiz/config/common/application.yaml,"
           + "file:/etc/axiz/config/service/application.yaml,"
           + "file:/etc/axiz/config/errors/application.yaml";
+
+  @Test
+  void importsAreRegisteredAfterTheJvmGuardAndBeforeConfigData() {
+    assertEquals(Ordered.HIGHEST_PRECEDENCE + 7, epp.getOrder());
+  }
 
   @Test
   void insideClusterImportsTheMountedConfigMaps() {

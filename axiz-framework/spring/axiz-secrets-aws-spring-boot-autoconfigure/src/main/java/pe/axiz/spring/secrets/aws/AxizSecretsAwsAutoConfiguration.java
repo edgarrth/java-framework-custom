@@ -12,7 +12,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.observability.aws.AwsObservability;
 import pe.axiz.adapter.secrets.aws.ParameterStoreResolver;
@@ -21,6 +20,7 @@ import pe.axiz.core.secrets.AsyncSecretResolver;
 import pe.axiz.core.secrets.SecretResolver;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
@@ -104,12 +104,14 @@ public class AxizSecretsAwsAutoConfiguration {
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
     SecretsManagerClient axizSecretsManagerClient(
-        Environment env, ObjectProvider<ObservationRegistry> registry, AwsIdentity identity) {
+        AwsClientConfiguration env,
+        ObjectProvider<ObservationRegistry> registry,
+        AwsIdentity identity) {
       return AwsObservability.configured(
           identity.configure(
               SecretsManagerClient.builder(), AwsService.SECRETS_MANAGER, AwsCapability.SECRETS),
           registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "secretsmanager");
     }
 
@@ -130,11 +132,13 @@ public class AxizSecretsAwsAutoConfiguration {
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
     SsmClient axizSsmClient(
-        Environment env, ObjectProvider<ObservationRegistry> registry, AwsIdentity identity) {
+        AwsClientConfiguration env,
+        ObjectProvider<ObservationRegistry> registry,
+        AwsIdentity identity) {
       return AwsObservability.configured(
           identity.configure(SsmClient.builder(), AwsService.SSM, AwsCapability.SECRETS),
           registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "ssm");
     }
 

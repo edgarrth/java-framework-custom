@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SensitiveKeys {
 
-  private static final Map<String, SensitiveField> DEFAULTS =
+  private static final Map<String, SensitiveField> BASE_DEFAULTS =
       Map.ofEntries(
           entry("password", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("passwd", SensitivityLevel.CRITICAL, MaskType.FULL),
@@ -42,31 +42,17 @@ public final class SensitiveKeys {
           entry("apikey", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("credential", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("signature", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("pin", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("pinblock", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("cvv", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("cvv2", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("cvc", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("cvc2", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("cid", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("securitycode", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("codigoseguridad", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("codigodeseguridad", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("cardverificationvalue", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("track1", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("track2", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("trackdata", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("otp", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("clave", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("contrasena", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("sessionid", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("cookie", SensitivityLevel.CRITICAL, MaskType.FULL),
           entry("database64", SensitivityLevel.CRITICAL, MaskType.FULL),
-          entry("pan", SensitivityLevel.HIGH, MaskType.CARD),
-          entry("cardnumber", SensitivityLevel.HIGH, MaskType.CARD),
-          entry("primaryaccountnumber", SensitivityLevel.HIGH, MaskType.CARD),
-          entry("numerotarjeta", SensitivityLevel.HIGH, MaskType.CARD),
           entry("documentnumber", SensitivityLevel.HIGH, MaskType.DOCUMENT),
+          entry("numerocuenta", SensitivityLevel.HIGH, MaskType.DOCUMENT),
+          entry("numerodecuenta", SensitivityLevel.HIGH, MaskType.DOCUMENT),
+          entry("nrocuenta", SensitivityLevel.HIGH, MaskType.DOCUMENT),
+          entry("cuentabancaria", SensitivityLevel.HIGH, MaskType.DOCUMENT),
           entry("accountnumber", SensitivityLevel.HIGH, MaskType.DOCUMENT),
           entry("cci", SensitivityLevel.HIGH, MaskType.DOCUMENT),
           entry("iban", SensitivityLevel.HIGH, MaskType.DOCUMENT),
@@ -178,6 +164,37 @@ public final class SensitiveKeys {
   private static final Pattern CAMEL =
       Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])");
   private static final Pattern TRAILING_DIGITS = Pattern.compile("\\d+$");
+
+  private static final Map<String, SensitiveField> DEFAULTS = defaultKeys();
+
+  private static Map<String, SensitiveField> defaultKeys() {
+    var result = new HashMap<>(BASE_DEFAULTS);
+    for (CardDataCategory category : CardDataCategory.values()) {
+      for (String alias : category.aliases()) {
+        result.put(
+            alias,
+            new SensitiveField(
+                alias,
+                category == CardDataCategory.PAN
+                    ? SensitivityLevel.HIGH
+                    : SensitivityLevel.CRITICAL,
+                category == CardDataCategory.PAN ? MaskType.CARD : MaskType.FULL));
+      }
+    }
+    return Map.copyOf(result);
+  }
+
+  /** Misma segmentación y exclusión de metadatos que el enmascarado. */
+  public CardDataCategory cardData(String name) {
+    return find(name)
+        .map(
+            field -> {
+              for (CardDataCategory category : CardDataCategory.values())
+                if (category.aliases().contains(field.name())) return category;
+              return CardDataCategory.NONE;
+            })
+        .orElse(CardDataCategory.NONE);
+  }
 
   private final Map<String, SensitiveField> keys;
 

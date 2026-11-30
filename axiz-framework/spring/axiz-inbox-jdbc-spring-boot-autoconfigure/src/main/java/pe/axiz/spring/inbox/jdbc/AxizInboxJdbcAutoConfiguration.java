@@ -14,8 +14,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import pe.axiz.adapter.inbox.jdbc.JdbcInboxStore;
 import pe.axiz.core.inbox.InboxStore;
-import pe.axiz.spring.inbox.AxizInboxProperties;
 import pe.axiz.spring.inbox.InboxPurger;
+import pe.axiz.spring.inbox.properties.AxizInboxProperties;
+import pe.axiz.spring.inbox.properties.AxizInboxStoreProperties;
 import pe.axiz.spring.jdbc.SchemaInitializer;
 import pe.axiz.spring.jdbc.SpringConnectionProvider;
 import pe.axiz.spring.messaging.InboxCompletion;
@@ -29,21 +30,26 @@ import pe.axiz.spring.messaging.InboxCompletion;
       "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration"
     })
 @ConditionalOnBooleanProperty(name = "axiz.inbox.enabled", matchIfMissing = true)
-@EnableConfigurationProperties({AxizInboxJdbcProperties.class, AxizInboxProperties.class})
+@EnableConfigurationProperties({
+  AxizInboxJdbcProperties.class,
+  AxizInboxProperties.class,
+  AxizInboxStoreProperties.class
+})
 @ConditionalOnBean(DataSource.class)
 @ConditionalOnProperty(name = "axiz.inbox.store", havingValue = "jdbc", matchIfMissing = true)
 public class AxizInboxJdbcAutoConfiguration {
 
   @Bean
-  SchemaInitializer axizInboxSchema(DataSource dataSource, AxizInboxJdbcProperties p) {
+  SchemaInitializer axizInboxSchema(
+      DataSource dataSource, AxizInboxJdbcProperties p, AxizInboxStoreProperties store) {
     return new SchemaInitializer(
-        dataSource, "inbox", p.initializeSchema(), Map.of("axiz_inbox", p.table()));
+        dataSource, "inbox", p.initializeSchema(), Map.of("axiz_inbox", store.table()));
   }
 
   @Bean
   @ConditionalOnMissingBean
   InboxStore axizInboxStore(
-      DataSource dataSource, AxizInboxJdbcProperties p, SchemaInitializer axizInboxSchema) {
+      DataSource dataSource, AxizInboxStoreProperties p, SchemaInitializer axizInboxSchema) {
     return new JdbcInboxStore(new SpringConnectionProvider(dataSource), p.table());
   }
 

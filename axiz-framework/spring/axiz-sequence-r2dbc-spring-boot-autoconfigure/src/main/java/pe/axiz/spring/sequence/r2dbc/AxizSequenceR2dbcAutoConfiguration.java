@@ -1,5 +1,6 @@
 package pe.axiz.spring.sequence.r2dbc;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.spi.ConnectionFactory;
 import java.time.Clock;
@@ -14,13 +15,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.sequence.r2dbc.R2dbcSequenceStore;
 import pe.axiz.adapter.sequence.r2dbc.ReactiveSequenceStore;
 import pe.axiz.core.concurrent.Stages;
 import pe.axiz.core.sequence.AsyncSequenceStore;
+import pe.axiz.spring.r2dbc.IndependentR2dbcConnections;
 import pe.axiz.spring.sequence.AxizSequenceAutoConfiguration;
 import pe.axiz.spring.sequence.AxizSequenceProperties;
+import pe.axiz.spring.sequence.AxizSequenceStoreProperties;
 import pe.axiz.spring.sequence.ReactiveSequences;
 
 /**
@@ -36,21 +38,25 @@ import pe.axiz.spring.sequence.ReactiveSequences;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
 @ConditionalOnProperty(name = "axiz.sequence.store", havingValue = "r2dbc")
 @ConditionalOnBooleanProperty(name = "axiz.sequence.enabled", matchIfMissing = true)
-@EnableConfigurationProperties({AxizSequenceR2dbcProperties.class, AxizSequenceProperties.class})
+@EnableConfigurationProperties({AxizSequenceStoreProperties.class, AxizSequenceProperties.class})
 public class AxizSequenceR2dbcAutoConfiguration {
   @Bean(destroyMethod = "close")
   @ConditionalOnMissingBean(ReactiveSequenceStore.class)
-  R2dbcSequenceConnections axizSequenceReactiveConnections(
+  IndependentR2dbcConnections axizSequenceR2dbcConnections(
       ConnectionFactory source,
       @Qualifier("axizSequenceConnectionFactory") ObjectProvider<ConnectionFactory> dedicated,
-      Environment environment) {
-    return R2dbcSequenceConnections.create(source, dedicated.getIfAvailable(), environment);
+      AxizSequenceProperties properties,
+      ObjectProvider<MeterRegistry> registries) {
+    return IndependentR2dbcConnections.create(
+            source, dedicated.getIfAvailable(), "sequence", properties.pool())
+        .observe(registries.getIfAvailable());
   }
 
   @Bean
   @ConditionalOnMissingBean
   ReactiveSequenceStore axizR2dbcSequenceStore(
-      R2dbcSequenceConnections resources, AxizSequenceR2dbcProperties properties) {
+      @Qualifier("axizSequenceR2dbcConnections") IndependentR2dbcConnections resources,
+      AxizSequenceStoreProperties properties) {
     return new R2dbcSequenceStore(resources.connections(), properties.table());
   }
 

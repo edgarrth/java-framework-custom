@@ -30,3 +30,12 @@ La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`)
 ## Pruebas
 
 Las pruebas unitarias están en `src/test/java` y documentan el comportamiento esperado; se ejecutan con `./mvnw -pl quality/axiz-archunit-rules verify`.
+
+## Mapas de datos de tarjeta
+
+En campos clasificados, tanto el valor como la clave deben tener una representación
+semántica admitida. Las claves enum pueden actuar como etiquetas cerradas. Se rechazan
+claves `String` o numéricas porque podrían contener PAN en claro: que el valor sea
+`Token` no protege la clave. Por ejemplo, `Map<CardSlot, Token>` con `CardSlot` enum
+es válido; `Map<String, Token>` y `Map<Token, String>` no lo son. Las reglas de
+persistencia y de datos de autenticación sensibles se aplican además de esta regla.

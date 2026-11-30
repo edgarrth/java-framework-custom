@@ -8,9 +8,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.env.Environment;
-import pe.axiz.core.commons.net.TransportSecurityPolicy;
 import pe.axiz.core.secrets.SecretResolver;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 
 /**
  * Clientes SOAP con parseo XML seguro, WS-Security, mapeo de faults, enmascaramiento y
@@ -21,7 +21,11 @@ import pe.axiz.core.secrets.SecretResolver;
       "pe.axiz.spring.secrets.AxizSecretsAutoConfiguration",
       "pe.axiz.spring.sensitive.AxizSensitiveAutoConfiguration"
     })
-@EnableConfigurationProperties(AxizSoapProperties.class)
+@EnableConfigurationProperties({
+  AxizSoapProperties.class,
+  AxizTransportProperties.class,
+  AxizConfigProperties.class
+})
 public class AxizSoapAutoConfiguration {
 
   @Bean
@@ -31,14 +35,15 @@ public class AxizSoapAutoConfiguration {
       ObjectProvider<SecretResolver> secrets,
       ObjectProvider<ObservationRegistry> observations,
       ObjectProvider<Clock> clock,
-      Environment env,
+      AxizTransportProperties transport,
+      AxizConfigProperties config,
       ObjectProvider<SslBundles> ssl) {
     return new SoapClients(
         p,
         secrets.getIfAvailable(),
         observations.getIfAvailable(() -> ObservationRegistry.NOOP),
         clock.getIfAvailable(Clock::systemUTC),
-        TransportSecurityPolicy.from(env::getProperty),
+        transport.http(config),
         ssl.getIfAvailable());
   }
 }

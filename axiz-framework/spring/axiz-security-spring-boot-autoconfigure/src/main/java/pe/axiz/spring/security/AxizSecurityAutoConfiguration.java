@@ -1,5 +1,6 @@
 package pe.axiz.spring.security;
 
+import io.micrometer.observation.ObservationRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Clock;
@@ -23,7 +24,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
 import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler;
@@ -60,6 +60,9 @@ import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.security.web.firewall.CompositeRequestRejectedHandler;
+import org.springframework.security.web.firewall.ObservationMarkingRequestRejectedHandler;
+import org.springframework.security.web.firewall.RequestRejectedHandler;
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
@@ -78,6 +81,7 @@ import pe.axiz.core.security.InMemoryRateLimiter;
 import pe.axiz.core.security.IssuerPolicy;
 import pe.axiz.core.security.RateLimiter;
 import pe.axiz.core.security.TrustedIssuer;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
@@ -106,7 +110,11 @@ import reactor.core.scheduler.Schedulers;
     })
 @ConditionalOnWebApplication
 @ConditionalOnBooleanProperty(name = "axiz.security.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizSecurityProperties.class)
+@EnableConfigurationProperties({
+  AxizSecurityProperties.class,
+  AxizConfigProperties.class,
+  ManagementWebProperties.class
+})
 @Import(AuthenticatedAccessConfiguration.class)
 public class AxizSecurityAutoConfiguration {
 
@@ -154,9 +162,8 @@ public class AxizSecurityAutoConfiguration {
   @Bean(initMethod = "warmUp", destroyMethod = "close")
   @ConditionalOnMissingBean
   TrustedIssuerDecoders axizTrustedIssuerDecoders(
-      IssuerPolicy policy, AxizSecurityProperties p, Environment environment) {
-    boolean local =
-        Environments.allowsInMemoryState(environment.getProperty("axiz.config.environment"));
+      IssuerPolicy policy, AxizSecurityProperties p, AxizConfigProperties environment) {
+    boolean local = Environments.allowsInMemoryState(environment.environment());
     return new TrustedIssuerDecoders(
         policy,
         p.algorithms(),
@@ -191,7 +198,7 @@ public class AxizSecurityAutoConfiguration {
   @ConditionalOnBooleanProperty(name = "axiz.security.rate-limit.enabled")
   @ConditionalOnImperativeApplication
   @ConditionalOnProperty(name = "axiz.security.rate-limit.store", havingValue = "memory")
-  RateLimiter axizRateLimiter(ObjectProvider<Clock> clock, Environment env) {
+  RateLimiter axizRateLimiter(ObjectProvider<Clock> clock, AxizConfigProperties env) {
     requireMemoryRateLimits(env);
     return new InMemoryRateLimiter(clock.getIfAvailable(Clock::systemUTC));
   }
@@ -201,14 +208,14 @@ public class AxizSecurityAutoConfiguration {
   @ConditionalOnBooleanProperty(name = "axiz.security.rate-limit.enabled")
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
   @ConditionalOnProperty(name = "axiz.security.rate-limit.store", havingValue = "memory")
-  AsyncRateLimiter axizAsyncRateLimiter(ObjectProvider<Clock> clock, Environment env) {
+  AsyncRateLimiter axizAsyncRateLimiter(ObjectProvider<Clock> clock, AxizConfigProperties env) {
     requireMemoryRateLimits(env);
     return new InMemoryAsyncRateLimiter(clock.getIfAvailable(Clock::systemUTC));
   }
 
-  private static void requireMemoryRateLimits(Environment env) {
+  private static void requireMemoryRateLimits(AxizConfigProperties env) {
     Environments.requireSingleProcess(
-        env.getProperty("axiz.config.environment"),
+        env.environment(),
         "axiz.security.rate-limit.store=memory",
         "redis",
         "limits would apply per replica and reset on every deploy");
@@ -238,8 +245,8 @@ public class AxizSecurityAutoConfiguration {
     };
   }
 
-  static String actuatorBase(Environment env) {
-    String base = env.getProperty("management.endpoints.web.base-path", "/actuator");
+  static String actuatorBase(ManagementWebProperties env) {
+    String base = env.basePath();
     return base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
   }
 
@@ -262,7 +269,9 @@ public class AxizSecurityAutoConfiguration {
 
     @Bean
     ApplicationListener<ApplicationReadyEvent> axizServletAuthorizationCoverage(
-        ApplicationContext context, AxizSecurityProperties properties, Environment environment) {
+        ApplicationContext context,
+        AxizSecurityProperties properties,
+        ManagementWebProperties environment) {
       return event -> {
         if (event.getApplicationContext() != context) return;
         var mappings =
@@ -332,10 +341,20 @@ public class AxizSecurityAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean(RequestRejectedHandler.class)
+    RequestRejectedHandler axizRequestRejectedHandler(
+        SecurityProblems problems, ObjectProvider<ObservationRegistry> observations) {
+      return new CompositeRequestRejectedHandler(
+          new ObservationMarkingRequestRejectedHandler(
+              observations.getIfAvailable(() -> ObservationRegistry.NOOP)),
+          new MalformedRequestHandler(problems));
+    }
+
+    @Bean
     @ConditionalOnMissingBean(SecurityFilterChain.class)
     SecurityFilterChain axizSecurityFilterChain(
         HttpSecurity http,
-        Environment env,
+        ManagementWebProperties env,
         AxizSecurityProperties p,
         AuthenticationManagerResolver<HttpServletRequest> resolver,
         SecurityProblems problems,
@@ -414,7 +433,9 @@ public class AxizSecurityAutoConfiguration {
 
     @Bean
     ApplicationListener<ApplicationReadyEvent> axizReactiveAuthorizationCoverage(
-        ApplicationContext context, AxizSecurityProperties properties, Environment environment) {
+        ApplicationContext context,
+        AxizSecurityProperties properties,
+        ManagementWebProperties environment) {
       return event -> {
         if (event.getApplicationContext() != context) return;
         var mappings =
@@ -486,7 +507,7 @@ public class AxizSecurityAutoConfiguration {
     @ConditionalOnMissingBean(SecurityWebFilterChain.class)
     SecurityWebFilterChain axizSecurityWebFilterChain(
         ServerHttpSecurity http,
-        Environment env,
+        ManagementWebProperties env,
         AxizSecurityProperties p,
         JwtIssuerReactiveAuthenticationManagerResolver resolver,
         SecurityProblems problems,

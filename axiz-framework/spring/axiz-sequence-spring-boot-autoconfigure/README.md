@@ -65,3 +65,5 @@ deben permitir las escrituras del contador.
 ## Pruebas
 
 Las pruebas unitarias están en `src/test/java` y documentan el comportamiento esperado; se ejecutan con `./mvnw -pl spring/axiz-sequence-spring-boot-autoconfigure verify`.
+
+`AxizSequenceStoreProperties` concentra `axiz.sequence.table` para JDBC, R2DBC y DynamoDB. Los proveedores registran este mismo contrato sin duplicar sus defaults ni su metadata.

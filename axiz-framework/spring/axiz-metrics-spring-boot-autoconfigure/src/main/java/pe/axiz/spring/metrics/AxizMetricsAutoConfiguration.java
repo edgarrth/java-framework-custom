@@ -28,7 +28,6 @@ import org.springframework.boot.micrometer.metrics.autoconfigure.MeterRegistryCu
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
-import org.springframework.core.env.Environment;
 import org.springframework.util.function.SingletonSupplier;
 import pe.axiz.core.metrics.EventDefinition;
 import pe.axiz.core.metrics.EventMetrics;
@@ -37,6 +36,8 @@ import pe.axiz.core.metrics.FailureClassifier;
 import pe.axiz.core.metrics.Metered;
 import pe.axiz.core.metrics.MetricsSettings;
 import pe.axiz.core.metrics.TagPolicy;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 
 /**
  * Métricas genéricas de eventos: la API {@link EventMetrics}, {@link Metered}, el filtro de
@@ -52,7 +53,11 @@ import pe.axiz.core.metrics.TagPolicy;
     })
 @ConditionalOnClass(MeterRegistry.class)
 @ConditionalOnBooleanProperty(name = "axiz.metrics.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizMetricsProperties.class)
+@EnableConfigurationProperties({
+  AxizMetricsProperties.class,
+  AxizConfigProperties.class,
+  ApplicationIdentityProperties.class
+})
 public class AxizMetricsAutoConfiguration {
 
   /** Claves de las etiquetas comunes añadidas a cada medidor. */
@@ -133,22 +138,29 @@ public class AxizMetricsAutoConfiguration {
 
     @Bean
     MeterRegistryCustomizer<MeterRegistry> axizCommonTags(
-        Environment env, AxizMetricsProperties p, ObjectProvider<BuildProperties> build) {
-      return registry -> registry.config().commonTags(commonTags(env, p, build.getIfAvailable()));
+        ApplicationIdentityProperties app,
+        AxizConfigProperties config,
+        AxizMetricsProperties p,
+        ObjectProvider<BuildProperties> build) {
+      return registry ->
+          registry.config().commonTags(commonTags(app, config, p, build.getIfAvailable()));
     }
   }
 
   static Tags commonTags(
-      Environment env, AxizMetricsProperties p, @Nullable BuildProperties build) {
+      ApplicationIdentityProperties app,
+      AxizConfigProperties config,
+      AxizMetricsProperties p,
+      @Nullable BuildProperties build) {
     String version =
         p.version() != null
             ? p.version()
             : build != null && build.getVersion() != null ? build.getVersion() : "unknown";
     return Tags.of(
         "service",
-        env.getProperty("spring.application.name", "application"),
+        app.nameOrApplication(),
         "env",
-        env.getProperty("axiz.config.environment", "default"),
+        config.environment() == null ? "default" : config.environment(),
         "version",
         version,
         "domain",

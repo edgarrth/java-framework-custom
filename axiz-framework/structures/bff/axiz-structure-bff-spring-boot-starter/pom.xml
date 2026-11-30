@@ -5,9 +5,9 @@
 
   <parent>
     <groupId>pe.axiz</groupId>
-    <artifactId>axiz-parent-spring</artifactId>
+    <artifactId>axiz-parent-starter</artifactId>
     <version>${revision}</version>
-    <relativePath>../../../platform/axiz-parent-spring/pom.xml</relativePath>
+    <relativePath>../../../platform/axiz-parent-starter/pom.xml</relativePath>
   </parent>
 
   <artifactId>axiz-structure-bff-spring-boot-starter</artifactId>
@@ -15,16 +15,11 @@
   <description>Backend for frontend: parallel composition, partial results, per-channel adaptation and read cache</description>
 
   <properties>
-    <axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity>
-
-    <axiz.module.name>pe.axiz.structure.bff.spring</axiz.module.name>
+    <axiz.module.name>pe.axiz.structure.bff.spring.starter</axiz.module.name>
   </properties>
 
   <dependencies>
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-errors</artifactId><version>${project.version}</version><scope>test</scope></dependency>
-
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-context</artifactId><version>${project.version}</version><scope>test</scope></dependency>
-
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-structure-bff-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
     <dependency>
       <groupId>pe.axiz</groupId>
       <artifactId>axiz-structure-bff-api</artifactId>
@@ -99,16 +94,7 @@
       <artifactId>axiz-resilience-spring-boot-starter</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <dependency>
-      <groupId>io.projectreactor</groupId>
-      <artifactId>reactor-core</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
+
     <dependency>
       <groupId>io.micrometer</groupId>
       <artifactId>context-propagation</artifactId>

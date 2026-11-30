@@ -91,3 +91,19 @@ axiz:
 Las métricas son operativas: las cifras contables salen del registro transaccional. Para totales
 mensuales Prometheus debe retener al menos 35 días. Dashboards en
 [Observabilidad](../operacion/observabilidad.md).
+
+
+## Reservas independientes de conexiones
+
+Las reservas de secuencias, sagas y auditoría tienen pools físicos separados. En JDBC se exportan
+las series nativas `hikaricp_connections_active` y `hikaricp_connections_max`; en R2DBC,
+`axiz_r2dbc_connections_active` y `axiz_r2dbc_connections_max`. La etiqueta `pool` termina en
+`-sequence`, `-saga` o `-audit`. El chart incluye alertas cuando el cociente activo/máximo alcanza
+0,9 durante cinco minutos. Activar `monitoring.prometheusRules.enabled` y mantener
+`monitoring.prometheusRules.independentPools=true`; configurar `metricSelector` según las
+etiquetas del target de scrape del clúster. No sumar pools de réplicas distintas antes de calcular
+su saturación. Los pools dedicados aportados por la aplicación conservan su instrumentación y su
+propio límite real; deben ofrecer series equivalentes o contar con una alerta específica.
+
+La capacidad total debe incluir el pool de negocio más cada reserva y multiplicarse por el máximo
+de réplicas, incluido el margen de despliegue. Véase [Persistencia](persistencia.md).

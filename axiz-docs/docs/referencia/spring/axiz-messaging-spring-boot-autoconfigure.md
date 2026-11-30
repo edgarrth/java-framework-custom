@@ -22,6 +22,8 @@ Publicadores y consumidores CloudEvents para MSK, SQS y SNS con reintentos, DLQ 
 
 La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`).
 
+El contrato `AxizMessagingProperties` pertenece a [`axiz-messaging-properties`](axiz-messaging-properties.md). Este módulo lo consume para configurar sus beans; el módulo de propiedades no activa capacidades.
+
 ## Tipos principales
 
 | Tipo | Propósito |
@@ -32,7 +34,6 @@ La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`)
 | `AxizNativeMessagingAutoConfiguration` | Cableado del publicador y la fachada reactivos y validación al arranque de los destinos configurados. |
 | `AxizEvents` | Punto de entrada para publicar: construye el sobre CloudEvents con el contexto de la petición actual y lo publica, confirmando la recepción del broker o fallando de forma visible. |
 | `AxizMessagingAutoConfiguration` | Mensajería CloudEvents: fábrica de sobres, codec JSON, publicador observado enrutado a los adaptadores de broker y el despachador sobre todos los beans `EventHandler` con reintentos, dead-lettering y deduplicación (starter de inbox). |
-| `AxizMessagingProperties` | Mensajería (`axiz.messaging.*`): sobres CloudEvents 1.0 sobre MSK, SQS y SNS. |
 | `EventPublisherAdapter` | Publicador de broker aportado por la autoconfiguración de un adaptador (MSK, SQS, SNS). |
 | `JacksonPayloadCodec` | Copia el mapper Jackson de la aplicación y sus módulos para los payloads de eventos. Acepta campos adicionales y conserva los decimales en mapas y listas anidados sin tipo como `BigDecimal`; el mapper HTTP mantiene su propia configuración. |
 | `ObservedDispatcher` | Ejecuta el despachador dentro de una observación CONSUMER que continúa la traza del productor, con el contexto de la petición (id de correlación, tenant, canal) restaurado desde el sobre. |

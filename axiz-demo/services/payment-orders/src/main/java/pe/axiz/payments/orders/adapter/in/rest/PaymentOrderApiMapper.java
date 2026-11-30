@@ -2,9 +2,9 @@ package pe.axiz.payments.orders.adapter.in.rest;
 
 import java.time.ZoneOffset;
 import pe.axiz.core.api.Page;
-import pe.axiz.payments.orders.adapter.in.rest.model.PaymentOrder;
-import pe.axiz.payments.orders.adapter.in.rest.model.PaymentOrderPage;
-import pe.axiz.payments.orders.adapter.in.rest.model.PaymentStatus;
+import pe.axiz.payments.orders.adapter.in.rest.generated.model.PaymentOrder;
+import pe.axiz.payments.orders.adapter.in.rest.generated.model.PaymentOrderPage;
+import pe.axiz.payments.orders.adapter.in.rest.generated.model.PaymentStatus;
 
 /**
  * Conversión del dominio a los modelos de la API. La cuenta del acreedor siempre sale enmascarada.

@@ -1,10 +1,14 @@
 package pe.axiz.spring.httpclient;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 import pe.axiz.core.carddata.Pan;
+import pe.axiz.spring.foundation.AxizJsonProperties;
+import pe.axiz.spring.foundation.StrictJson;
 import pe.axiz.spring.sensitive.CardDataJacksonModule;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 class CardDataClientMapperTest {
@@ -19,7 +23,32 @@ class CardDataClientMapperTest {
     assertEquals("\"411111******1111\"", base.writeValueAsString(pan));
   }
 
+  @Test
+  void duplicateKeyExceptionIsLocalToOneClientCopy() {
+    JsonMapper base = StrictJson.mapper(new AxizJsonProperties(100, 1048576, 64));
+    String ambiguous = "{\"id\":\"first\",\"id\":\"last\"}";
+    assertThrows(JacksonException.class, () -> base.readValue(ambiguous, Quote.class));
+    assertThrows(
+        JacksonException.class,
+        () -> CardDataClientMapper.forClient(base, false).readValue(ambiguous, Quote.class));
+    assertEquals(
+        "last",
+        CardDataClientMapper.forClient(base, false, true).readValue(ambiguous, Quote.class).id());
+    assertThrows(JacksonException.class, () -> base.readValue(ambiguous, Quote.class));
+  }
+
   record Quote(String id) {}
+
+  @Test
+  void tolerantDonationStillRequiresAnExplicitLocalException() {
+    JsonMapper donated = JsonMapper.builder().build();
+    String ambiguous = "{\"id\":\"first\",\"id\":\"last\"}";
+    JsonMapper selected = CardDataClientMapper.forClient(donated, false, true);
+    JsonMapper ordinary = CardDataClientMapper.forClient(donated, false, false);
+    assertEquals("last", selected.readValue(ambiguous, Quote.class).id());
+    assertThrows(JacksonException.class, () -> ordinary.readValue(ambiguous, Quote.class));
+    assertEquals("last", donated.readValue(ambiguous, Quote.class).id());
+  }
 
   @Test
   void clientsReadProviderResponsesTolerantlyEvenWhenTheServiceIsStrict() {

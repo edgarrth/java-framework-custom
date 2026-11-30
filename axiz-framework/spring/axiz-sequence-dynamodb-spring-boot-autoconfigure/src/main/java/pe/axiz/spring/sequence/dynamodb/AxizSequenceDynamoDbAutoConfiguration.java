@@ -13,7 +13,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.observability.aws.AwsObservability;
 import pe.axiz.adapter.sequence.dynamodb.DynamoDbAsyncSequenceStore;
@@ -22,12 +21,14 @@ import pe.axiz.core.sequence.AsyncSequenceStore;
 import pe.axiz.core.sequence.SequenceStore;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
 import pe.axiz.spring.aws.AxizAwsCompletionProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 import pe.axiz.spring.sequence.AxizSequenceProperties;
+import pe.axiz.spring.sequence.AxizSequenceStoreProperties;
 import software.amazon.awssdk.services.dynamodb.DynamoDbAsyncClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -37,7 +38,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 @ConditionalOnProperty(name = "axiz.sequence.store", havingValue = "dynamodb")
 @ConditionalOnBooleanProperty(name = "axiz.sequence.enabled", matchIfMissing = true)
 @EnableConfigurationProperties({
-  AxizSequenceDynamoDbProperties.class,
+  AxizSequenceStoreProperties.class,
   AxizSequenceProperties.class,
   AxizAwsCompletionProperties.class
 })
@@ -48,18 +49,20 @@ public class AxizSequenceDynamoDbAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnImperativeApplication
   DynamoDbClient axizDynamoDbClient(
-      Environment env, ObjectProvider<ObservationRegistry> registry, AwsIdentity identity) {
+      AwsClientConfiguration env,
+      ObjectProvider<ObservationRegistry> registry,
+      AwsIdentity identity) {
     return AwsObservability.configured(
         identity.configure(DynamoDbClient.builder(), AwsService.DYNAMODB, AwsCapability.SEQUENCE),
         registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-        env::getProperty,
+        env,
         "dynamodb");
   }
 
   @Bean
   @ConditionalOnMissingBean
   @ConditionalOnImperativeApplication
-  SequenceStore axizDynamoDbSequenceStore(DynamoDbClient dynamo, AxizSequenceDynamoDbProperties p) {
+  SequenceStore axizDynamoDbSequenceStore(DynamoDbClient dynamo, AxizSequenceStoreProperties p) {
     return new DynamoDbSequenceStore(dynamo, p.table());
   }
 
@@ -88,20 +91,20 @@ public class AxizSequenceDynamoDbAutoConfiguration {
     @ConditionalOnMissingBean
     DynamoDbAsyncClient axizSequenceDynamoDbAsyncClient(
         @Qualifier("axizSequenceAsyncAwsResources") AsyncAwsClients clients,
-        Environment env,
+        AwsClientConfiguration env,
         ObjectProvider<ObservationRegistry> observations) {
       return AwsObservability.configured(
           clients,
           DynamoDbAsyncClient.builder(),
           observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "dynamodb");
     }
 
     @Bean
     @ConditionalOnMissingBean
     AsyncSequenceStore axizDynamoDbAsyncSequenceStore(
-        DynamoDbAsyncClient client, AxizSequenceDynamoDbProperties p) {
+        DynamoDbAsyncClient client, AxizSequenceStoreProperties p) {
       return new DynamoDbAsyncSequenceStore(client, p.table());
     }
   }

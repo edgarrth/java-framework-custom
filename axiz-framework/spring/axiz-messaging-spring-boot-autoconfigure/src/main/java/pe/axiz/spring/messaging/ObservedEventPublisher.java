@@ -17,6 +17,7 @@ import pe.axiz.core.messaging.PublishBound;
 import pe.axiz.core.messaging.PublishResult;
 import pe.axiz.core.observability.AxizAttributes;
 import pe.axiz.core.observability.AxizObservations;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 /**
  * Publica dentro de una observación PRODUCER. El propagador del tracer escribe el contexto de traza

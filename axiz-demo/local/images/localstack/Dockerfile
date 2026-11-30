@@ -1,6 +1,8 @@
 FROM localstack/localstack@sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a AS distribution
 FROM cgr.dev/chainguard/wolfi-base@sha256:7135c6a5e9f29b2542aaefee63d474973312bfdea95555963aef0e648210e4d2
-RUN apk upgrade --no-cache && apk add --no-cache python-3.13 openjdk-25-jre bash curl libffi sqlite-libs libstdc++ tzdata iproute2 \
+# El archivo world fija glibc; upgrade por sí solo no reemplaza esa revisión vulnerable.
+RUN apk add --no-cache glibc-2.44=2.44-r30 glibc-2.44-locale-posix=2.44-r30 ld-linux-2.44=2.44-r30 libcrypt1-2.44=2.44-r30 \
+ && apk upgrade --no-cache && apk add --no-cache python-3.13 openjdk-25-jre bash curl libffi sqlite-libs libstdc++ tzdata iproute2 \
  && mkdir -p /usr/local/bin /usr/lib/localstack/java /var/lib/localstack /etc/localstack/init \
  && ln -s /usr/bin/python3.13 /usr/local/bin/python \
  && ln -s /usr/bin/python3.13 /usr/local/bin/python3
@@ -130,6 +132,11 @@ RUN set -eu; \
     printf '%s\n' 'ff0c2b8999b97c2d078f9685558c6d3ca2207df2e35d30551d29a659bce7d2c5  /usr/lib/localstack/dynamodb-local/2/DynamoDBLocal_lib/netty-transport-sctp-4.1.jar' | sha256sum -c -; \
     fetch /usr/lib/localstack/dynamodb-local/2/DynamoDBLocal_lib/netty-transport-udt-4.1.jar io/netty/netty-transport-udt/4.1.137.Final/netty-transport-udt-4.1.137.Final.jar; \
     printf '%s\n' '28a7fd7a93e51565008747e8929af9f1182f4494cbdd01fe54d5d79081f51b38  /usr/lib/localstack/dynamodb-local/2/DynamoDBLocal_lib/netty-transport-udt-4.1.jar' | sha256sum -c -;
+
+# Generar claves y certificados locales con la API vigente, incluso sin acceso a Internet.
+COPY patch-crypto.py /opt/axiz/patch-crypto.py
+RUN python /opt/axiz/patch-crypto.py
+ENV SKIP_SSL_CERT_DOWNLOAD=1
 
 # El código de la aplicación y los ejecutables incluidos permanecen inmutables para el usuario de ejecución.
 RUN addgroup -g 1000 localstack \

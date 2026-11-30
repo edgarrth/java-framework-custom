@@ -10,6 +10,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.util.StringUtils;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Valores por defecto de logging estructurado, aplicados antes de que arranque el sistema de
@@ -25,7 +26,11 @@ public class AxizLoggingEnvironmentPostProcessor implements EnvironmentPostProce
   public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication application) {
     Map<String, Object> d = new LinkedHashMap<>();
     if (application.getWebApplicationType() == WebApplicationType.REACTIVE
-        || "reactive".equalsIgnoreCase(env.getProperty("spring.main.web-application-type"))) {
+        || "reactive"
+            .equalsIgnoreCase(
+                ConfigurationBindingPrivacy.binder(env)
+                    .bind("spring.main.web-application-type", String.class)
+                    .orElse(null))) {
       d.put("logging.config", "classpath:pe/axiz/spring/logging/logback-reactive.xml");
     }
     if (json(env)) {
@@ -34,7 +39,9 @@ public class AxizLoggingEnvironmentPostProcessor implements EnvironmentPostProce
       d.put("logging.structured.json.rename.spanId", "span_id");
       d.put(
           "logging.structured.json.add.service",
-          env.getProperty("spring.application.name", "application"));
+          ConfigurationBindingPrivacy.binder(env)
+              .bind("spring.application.name", String.class)
+              .orElseGet(() -> "application"));
       d.put("logging.structured.json.stacktrace.max-length", "16384");
     }
     d.put("logging.level.axiz.http", "INFO");
@@ -43,14 +50,25 @@ public class AxizLoggingEnvironmentPostProcessor implements EnvironmentPostProce
   }
 
   static boolean json(ConfigurableEnvironment env) {
-    String explicit = env.getProperty("axiz.logging.json");
+    String explicit =
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("axiz.logging.json", String.class)
+            .orElse(null);
     if (explicit != null) {
       return Boolean.parseBoolean(explicit);
     }
     boolean local =
         Arrays.asList(env.getActiveProfiles()).contains("local")
-            || "local".equals(env.getProperty("spring.profiles.active"));
-    return !local && StringUtils.hasText(env.getProperty("KUBERNETES_SERVICE_HOST"));
+            || "local"
+                .equals(
+                    ConfigurationBindingPrivacy.binder(env)
+                        .bind("spring.profiles.active", String.class)
+                        .orElse(null));
+    return !local
+        && StringUtils.hasText(
+            ConfigurationBindingPrivacy.binder(env)
+                .bind("kubernetes-service-host", String.class)
+                .orElse(null));
   }
 
   @Override

@@ -14,13 +14,14 @@ ConfigMaps montados como archivos y convenciones de Parameter Store con validaci
 
 La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`).
 
+El contrato `AxizConfigProperties` pertenece a [`axiz-config-properties`](axiz-config-properties.md). Este módulo lo consume para configurar sus beans; el módulo de propiedades no activa capacidades.
+
 ## Tipos principales
 
 | Tipo | Propósito |
 |---|---|
 | `AxizConfigAutoConfiguration` | Validación al arranque de la configuración externalizada. |
 | `AxizConfigEnvironmentPostProcessor` | Aplica las convenciones de configuración antes de cargar los datos de configuración. |
-| `AxizConfigProperties` | Convenciones de configuración (`axiz.config.*`). |
 | `RequiredPropertiesVerifier` | Hace fallar el arranque cuando una propiedad declarada en `axiz.config.required` falta o está vacía. |
 
 ## Pruebas

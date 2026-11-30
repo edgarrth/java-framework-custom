@@ -10,12 +10,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.SpringBootCondition;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.micrometer.tracing.autoconfigure.TracingProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.core.type.AnnotatedTypeMetadata;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Los exemplars de OTLP nunca resuelven beans de Spring desde la E/S de clientes ni desde los
@@ -43,7 +43,7 @@ public class AxizOtlpExemplarsAutoConfiguration {
     public ConditionOutcome getMatchOutcome(
         ConditionContext context, AnnotatedTypeMetadata metadata) {
       var include =
-          Binder.get(context.getEnvironment())
+          ConfigurationBindingPrivacy.binder(context.getEnvironment())
               .bind(
                   "management.tracing.exemplars.include", TracingProperties.Exemplars.Include.class)
               .orElse(TracingProperties.Exemplars.Include.SAMPLED_TRACES);

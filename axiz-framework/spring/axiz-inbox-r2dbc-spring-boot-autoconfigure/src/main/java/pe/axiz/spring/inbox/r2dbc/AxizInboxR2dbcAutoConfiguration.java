@@ -16,9 +16,10 @@ import pe.axiz.adapter.inbox.r2dbc.R2dbcReactiveInboxStore;
 import pe.axiz.adapter.inbox.r2dbc.ReactiveInboxStore;
 import pe.axiz.core.inbox.InboxStore;
 import pe.axiz.kit.r2dbc.ReactiveSql;
-import pe.axiz.spring.inbox.AxizInboxProperties;
 import pe.axiz.spring.inbox.InboxPurger;
 import pe.axiz.spring.inbox.ReactiveInbox;
+import pe.axiz.spring.inbox.properties.AxizInboxProperties;
+import pe.axiz.spring.inbox.properties.AxizInboxStoreProperties;
 import pe.axiz.spring.messaging.ReactiveInboxCompletion;
 import reactor.core.publisher.Mono;
 
@@ -32,12 +33,16 @@ import reactor.core.publisher.Mono;
 @ConditionalOnProperty(name = "axiz.inbox.store", havingValue = "r2dbc")
 @ConditionalOnBooleanProperty(name = "axiz.inbox.enabled", matchIfMissing = true)
 @ConditionalOnBean(ReactiveSql.class)
-@EnableConfigurationProperties({AxizInboxR2dbcProperties.class, AxizInboxProperties.class})
+@EnableConfigurationProperties({
+  AxizInboxR2dbcProperties.class,
+  AxizInboxProperties.class,
+  AxizInboxStoreProperties.class
+})
 public class AxizInboxR2dbcAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  ReactiveInboxStore axizReactiveInboxStore(ReactiveSql sql, AxizInboxR2dbcProperties p) {
+  ReactiveInboxStore axizReactiveInboxStore(ReactiveSql sql, AxizInboxStoreProperties p) {
     return new R2dbcReactiveInboxStore(sql, p.table());
   }
 
@@ -68,8 +73,9 @@ public class AxizInboxR2dbcAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  InboxStore axizR2dbcInboxStore(ReactiveSql sql, AxizInboxR2dbcProperties p) {
-    return new R2dbcInboxStore(sql, p.table(), p.statementTimeout());
+  InboxStore axizR2dbcInboxStore(
+      ReactiveSql sql, AxizInboxR2dbcProperties p, AxizInboxStoreProperties store) {
+    return new R2dbcInboxStore(sql, store.table(), p.statementTimeout());
   }
 
   @Bean

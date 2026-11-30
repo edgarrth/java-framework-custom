@@ -7,6 +7,9 @@ import pe.axiz.core.crypto.PayloadProtectionMode;
 
 /**
  * Política de payload y presupuesto de descifrado reservado antes de cada publicación del relay.
+ *
+ * @param payloadProtection política de protección del payload persistido en el outbox
+ * @param payloadReadTimeout presupuesto para resolver la protección y leer el payload
  */
 @ConfigurationProperties("axiz.outbox")
 public record AxizOutboxProtectionProperties(

@@ -13,6 +13,7 @@ import pe.axiz.core.messaging.AsyncEventPublisher;
 import pe.axiz.core.messaging.EventFactory;
 import pe.axiz.core.messaging.RoutingAsyncEventPublisher;
 import pe.axiz.spring.foundation.ConfigurationErrors;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 /**
  * Mensajes salientes nativos para flujos reactivos; los workers de sondeo conservan el dispatcher

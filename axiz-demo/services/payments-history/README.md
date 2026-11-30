@@ -164,3 +164,9 @@ Variables opcionales del repositorio: `AXIZ_BASE_IMAGE` (imagen base fijada por 
 `GITOPS_APP_PRIVATE_KEY`, de una GitHub App que solo escribe en el repositorio GitOps.
 
 ## Decisiones
+
+La deduplicación de eventos usa el inbox R2DBC durable. La configuración declara
+`axiz.idempotency.enabled=false` porque este servicio no usa `@Idempotent` ni
+`IdempotentCommand`; evita el almacén HTTP/CQRS en memoria incorporado transitivamente.
+Las pruebas unitarias verifican la idempotencia de la proyección; la prueba de aplicación
+verifica el recorrido de eventos por Kafka, inbox R2DBC y PostgreSQL.

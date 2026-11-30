@@ -9,6 +9,8 @@
   <description>R2DBC sequence integration</description>
   <properties><axiz.module.name>pe.axiz.spring.sequence.r2dbc</axiz.module.name><axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity></properties>
   <dependencies>
+    <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-core</artifactId></dependency>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-r2dbc-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-concurrent</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-sequence</artifactId><version>${project.version}</version></dependency>
 

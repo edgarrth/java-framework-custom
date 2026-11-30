@@ -64,3 +64,25 @@ sus pruebas en la JVM y luego compila la imagen nativa con sus pruebas nativas.
 Las APIs y SPIs públicas siguen versionado semántico. japicmp compara cada módulo con la última
 versión publicada; ver la [política de API](../axiz-framework/docs/api/README.md). Los cambios se documentan en
 el README del módulo y se aporta una receta de OpenRewrite cuando la transformación puede automatizarse.
+
+
+## Configuración de capacidades
+
+Una clave usada al crear beans se declara una sola vez en el record `@ConfigurationProperties`
+de su dueño. Los consumidores inyectan ese contrato; para una capacidad opcional, usar un módulo
+de contratos sin autoactivación o aislar las referencias con `@ConditionalOnClass`. Un
+`ObjectProvider` resuelve ausencia de bean, no ausencia de clase. Las lecturas tempranas solo se
+permiten en la lista cerrada y justificada de `ConfigurationAccessTest`; los helpers reciben la
+selección ya resuelta. No agregar una interfaz `Condition` a un helper para eludir la regla.
+
+Documentar cada componente en español y conservar default, ausencia, vacío y conversión. Las
+pruebas deben comprobar binding, overrides parciales, valores inválidos, classpath sin proveedores
+opcionales y ausencia de valores sensibles en `toString`, excepciones e informes de arranque.
+La metadata manual solo corresponde a lecturas tempranas o hints; `ConfigurationMetadataTest`
+comprueba las descripciones y los defaults generados. Para la política externa de pools, tres
+módulos copian únicamente su fuente a `target/metadata-source`: Javac puede leer su Javadoc y
+`-implicit:none` impide emitir otra copia del tipo de foundation.
+
+Los servicios declaran paquete base y clase de arranque exacta y mantienen el umbral PIT mínimo de
+81. Reservar `generated` para fuentes producidas bajo `target/generated-sources`: nunca ubicar
+lógica manual allí ni excluir sus paquetes para elevar artificialmente la cobertura.

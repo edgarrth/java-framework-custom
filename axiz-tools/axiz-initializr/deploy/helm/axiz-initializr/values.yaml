@@ -20,6 +20,7 @@ serviceAccount:
 # configuración compartida del namespace (ConfigMap opcional, montado antes que el propio del servicio)
 sharedConfigMap: axiz-common
 
+# No usar _JAVA_OPTIONS; ver la guía operacion-segura-jvm.
 javaOpts: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 env: []
 
@@ -71,7 +72,11 @@ networkPolicy:
                           # ElastiCache, MSK, socios. Se completa por entorno (values-<env>.yaml)
 
 # ConfigMap axiz-initializr (application.yaml): valores del entorno, claves planas de Spring Boot
-config: {}
+config:
+  axiz.secrets.environment: "false"
+  axiz.audit.integrity.mode: HMAC
+  axiz.audit.integrity.hmac-secret: audit-hmac-v1
+  axiz.audit.integrity.hmac-key-id: v1
 
 # ConfigMap axiz-initializr-errors: catálogo de errores (código, categoría, título, claves de detalle...)
 errors: []
@@ -86,3 +91,14 @@ externalSecret:
     - spring.security.oauth2.client.registration.github.client-secret
     - axiz.initializr.publication-key
     - spring.data.redis.password
+    - audit-hmac-v1
+
+# Requiere Prometheus Operator y scrape del servicio.
+monitoring:
+  prometheusRules:
+    enabled: false
+    independentPools: true
+    labels: {}
+    metricSelector: ""
+    audit: true
+    outbox: false

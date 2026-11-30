@@ -1,2 +1,6 @@
 org.springframework.boot.EnvironmentPostProcessor=\
-pe.axiz.spring.observability.AxizObservabilityEnvironmentPostProcessor
+pe.axiz.spring.observability.AxizObservabilityEnvironmentPostProcessor,\
+pe.axiz.spring.observability.HeapDumpAccessVerifier
+
+org.springframework.context.ApplicationContextInitializer=\
+pe.axiz.spring.observability.HeapDumpGuardInitializer

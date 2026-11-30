@@ -16,6 +16,9 @@
   <description>Checkstyle, SpotBugs, Semgrep, Spectral and gitleaks configuration</description>
 
   <properties>
+    <!-- Solo reglas y configuración de herramientas, probadas por sus consumidores. -->
+    <axiz.tests.required>false</axiz.tests.required>
+
     <axiz.module.name>pe.axiz.quality.standards</axiz.module.name>
   </properties>
   <build>

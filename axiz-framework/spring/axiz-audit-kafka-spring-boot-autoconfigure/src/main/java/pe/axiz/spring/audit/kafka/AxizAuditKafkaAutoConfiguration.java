@@ -14,7 +14,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.env.Environment;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
@@ -25,6 +24,8 @@ import pe.axiz.spring.audit.AsyncAuditSink;
 import pe.axiz.spring.audit.AsyncStrictAuditSink;
 import pe.axiz.spring.audit.AuditSink;
 import pe.axiz.spring.audit.StrictAuditSink;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 import pe.axiz.spring.foundation.BoundedAsyncDispatcher;
 import pe.axiz.spring.foundation.ConditionalOnConfiguredProperty;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
@@ -48,7 +49,11 @@ import pe.axiz.spring.kafka.KafkaTransportSecurity;
     })
 @ConditionalOnConfiguredProperty("axiz.audit.kafka.topic")
 @ConditionalOnBooleanProperty(name = "axiz.audit.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizAuditKafkaProperties.class)
+@EnableConfigurationProperties({
+  AxizAuditKafkaProperties.class,
+  AxizTransportProperties.class,
+  AxizConfigProperties.class
+})
 public class AxizAuditKafkaAutoConfiguration {
   /** Enlaza y valida la configuración del destino antes de construir los recursos de transporte. */
   public AxizAuditKafkaAutoConfiguration(AxizAuditKafkaProperties properties) {
@@ -59,8 +64,12 @@ public class AxizAuditKafkaAutoConfiguration {
   @Bean(destroyMethod = "close")
   @ConditionalOnImperativeApplication
   ProducerResources axizAuditKafkaResources(
-      ProducerFactory<?, ?> producers, AxizAuditKafkaProperties properties, Environment env) {
-    return new ProducerResources(auditFactory(producers, properties, env, "imperative"));
+      ProducerFactory<?, ?> producers,
+      AxizAuditKafkaProperties properties,
+      AxizConfigProperties config,
+      AxizTransportProperties transport) {
+    return new ProducerResources(
+        auditFactory(producers, properties, transport.data(config), "imperative"));
   }
 
   @Bean
@@ -137,8 +146,11 @@ public class AxizAuditKafkaAutoConfiguration {
   @Bean(destroyMethod = "destroy")
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
   KafkaTemplate<String, String> axizAsyncAuditKafkaTemplate(
-      ProducerFactory<?, ?> producers, AxizAuditKafkaProperties p, Environment env) {
-    var factory = auditFactory(producers, p, env, "reactive");
+      ProducerFactory<?, ?> producers,
+      AxizAuditKafkaProperties p,
+      AxizConfigProperties config,
+      AxizTransportProperties transport) {
+    var factory = auditFactory(producers, p, transport.data(config), "reactive");
     return new KafkaTemplate<>(factory) {
       @Override
       public void destroy() {
@@ -152,7 +164,10 @@ public class AxizAuditKafkaAutoConfiguration {
   }
 
   static DefaultKafkaProducerFactory<String, String> auditFactory(
-      ProducerFactory<?, ?> producers, AxizAuditKafkaProperties p, Environment env, String lane) {
+      ProducerFactory<?, ?> producers,
+      AxizAuditKafkaProperties p,
+      DataTransportSecurityPolicy policy,
+      String lane) {
     var properties = new HashMap<String, Object>(producers.getConfigurationProperties());
     properties.put(
         ProducerConfig.CLIENT_ID_CONFIG,
@@ -166,7 +181,7 @@ public class AxizAuditKafkaAutoConfiguration {
     properties.put(
         ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, Math.toIntExact(p.timeout().toMillis()));
     properties.put(ProducerConfig.LINGER_MS_CONFIG, 0L);
-    KafkaTransportSecurity.validate(properties, DataTransportSecurityPolicy.from(env::getProperty));
+    KafkaTransportSecurity.validate(properties, policy);
     return new DefaultKafkaProducerFactory<>(
         properties, new StringSerializer(), new StringSerializer());
   }

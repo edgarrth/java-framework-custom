@@ -48,7 +48,7 @@ ficticios.
 
 | Proyecto | Contenido |
 |---|---|
-| [axiz-framework](axiz-framework/README.md) | Librerías del framework: 262 módulos Maven organizados en capas |
+| [axiz-framework](axiz-framework/README.md) | Librerías del framework: módulos con responsabilidades explícitas Maven organizados en capas |
 | [axiz-tools](axiz-tools/README.md) | CLI `axiz`, Initializr web y recetas OpenRewrite que mantienen los servicios alineados |
 | [axiz-demo](axiz-demo/README.md) | Nueve servicios de pagos, contratos, infraestructura local, scripts de prueba y despliegue |
 | [axiz-docs](axiz-docs/README.md) | Guías, catálogo de capacidades y referencia de módulos publicados con MkDocs |
@@ -83,17 +83,17 @@ flowchart TB
   platform -.gobierna.-> core
 ```
 
-| Capa | Módulos | Responsabilidad |
-|---|---|---|
-| [platform](axiz-framework/platform/README.md) | 10 | Parents Maven por tipo de módulo, BOM, versiones de dependencias y esquema SQL compartido |
-| [core](axiz-framework/core/README.md) | 41 | Dinero, identificadores, errores, seguridad, datos sensibles, tarjetas, criptografía, tokenización, mensajería, outbox, inbox, saga, idempotencia, locks, secuencias, auditoría, tiempo y observabilidad, sin frameworks pesados (solo SLF4J y Micrometer) |
-| [adapters](axiz-framework/adapters/README.md) | 32 | Implementaciones de los puertos de core sobre Kafka, MSK, SQS, SNS, Redis, DynamoDB, S3, KMS, Secrets Manager, JDBC y R2DBC |
-| [kits](axiz-framework/kits/README.md) | 7 | APIs de persistencia JDBC, JPA, R2DBC, SQL y DynamoDB con auditoría, cifrado de columnas y bloqueo optimista |
-| [spring](axiz-framework/spring/README.md) | 141 | Una autoconfiguración y un starter por capacidad, con propiedades tipadas e integración servlet y reactiva |
-| [structures](axiz-framework/structures/README.md) | 9 | APIs y starters de las estructuras layered, hexagonal, EDA, BFF y batch |
-| [extensions](axiz-framework/extensions/README.md) | 2 | Extensión CQRS con buses de comandos y consultas, bloqueantes y reactivos |
-| [codegen](axiz-framework/codegen/README.md) | 3 | Motor de generación, catálogo de arquetipos y capacidades, plantillas y linter de contratos |
-| [quality](axiz-framework/quality/README.md) | 8 | Reglas ArchUnit, pruebas de arquitectura del framework, estándares de código, contratos de stores, Testcontainers y reporte de cobertura |
+| Capa | Responsabilidad |
+|---|---|
+| [platform](axiz-framework/platform/README.md) | Parents Maven por tipo de módulo, BOM, versiones de dependencias y esquema SQL compartido |
+| [core](axiz-framework/core/README.md) | Dinero, identificadores, errores, seguridad, datos sensibles, tarjetas, criptografía, tokenización, mensajería, outbox, inbox, saga, idempotencia, locks, secuencias, auditoría, tiempo y observabilidad, sin frameworks pesados (solo SLF4J y Micrometer) |
+| [adapters](axiz-framework/adapters/README.md) | Implementaciones de los puertos de core sobre Kafka, MSK, SQS, SNS, Redis, DynamoDB, S3, KMS, Secrets Manager, JDBC y R2DBC |
+| [kits](axiz-framework/kits/README.md) | APIs de persistencia JDBC, JPA, R2DBC, SQL y DynamoDB con auditoría, cifrado de columnas y bloqueo optimista |
+| [spring](axiz-framework/spring/README.md) | Una autoconfiguración y un starter por capacidad, con propiedades tipadas e integración servlet y reactiva |
+| [structures](axiz-framework/structures/README.md) | APIs, autoconfiguraciones y starters de las estructuras layered, hexagonal, EDA, BFF y batch |
+| [extensions](axiz-framework/extensions/README.md) | Extensión CQRS con buses de comandos y consultas, bloqueantes y reactivos |
+| [codegen](axiz-framework/codegen/README.md) | Motor de generación, catálogo de arquetipos y capacidades, plantillas y linter de contratos |
+| [quality](axiz-framework/quality/README.md) | Reglas ArchUnit, pruebas de arquitectura del framework, estándares de código, contratos de stores, Testcontainers y reporte de cobertura |
 
 ## Capacidades
 
@@ -632,6 +632,10 @@ axiz-demo/scripts/test-all.sh           # endpoints, humo y escenarios
 axiz-demo/scripts/test-all.sh --dast    # además, escaneo OWASP ZAP autenticado de cada contrato
 axiz-demo/scripts/curl-tests.sh         # solo los endpoints, con cada petición y respuesta
 ```
+
+El escaneo `--dast` requiere arrancar los servicios locales con el perfil adicional `dast`.
+Sigue la [preparación de DAST](axiz-demo/dast/README.md), incluido el reinicio si estaban
+ejecutándose con otro perfil y la protección de los reportes nativos.
 
 Las pruebas automatizadas de las librerías y de la demo se ejecutan con
 `scripts/build.sh` (sin `--skip-tests`).

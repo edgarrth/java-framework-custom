@@ -8,7 +8,16 @@ import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** Colas de consumo SQS y política acotada de sondeo y visibilidad. */
+/**
+ * Colas de consumo SQS y política acotada de sondeo y visibilidad.
+ *
+ * @param batchSize máximo de mensajes o registros procesados por lote
+ * @param deadLetterQueues colas de mensajes fallidos por cola de origen
+ * @param queues colas que se consumirán mediante la integración SQS
+ * @param visibilityTimeout tiempo durante el cual SQS oculta un mensaje recibido a otros
+ *     consumidores
+ * @param waitTime espera del sondeo largo de SQS
+ */
 @ConfigurationProperties("axiz.messaging.sqs")
 public record AxizMessagingSqsProperties(
     @DefaultValue List<String> queues,

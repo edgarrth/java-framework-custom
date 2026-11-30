@@ -8,6 +8,7 @@ import org.springframework.transaction.reactive.GenericReactiveTransaction;
 import org.springframework.transaction.reactive.TransactionSynchronizationManager;
 import org.springframework.transaction.support.AbstractPlatformTransactionManager;
 import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.ResourceTransactionManager;
 import pe.axiz.core.audit.AuditChainState;
 import pe.axiz.core.audit.AuditIntegrity;
 import pe.axiz.core.audit.AuditSealer;
@@ -78,7 +79,13 @@ final class AuditTestTransactions {
     };
   }
 
-  static final class Jdbc extends AbstractPlatformTransactionManager {
+  static final class Jdbc extends AbstractPlatformTransactionManager
+      implements ResourceTransactionManager {
+    @Override
+    public Object getResourceFactory() {
+      return RESOURCE;
+    }
+
     @Override
     protected Object doGetTransaction() {
       return new Object();

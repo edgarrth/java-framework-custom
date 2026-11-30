@@ -8,6 +8,7 @@ import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import pe.axiz.core.messaging.Deduplicator;
 import pe.axiz.spring.inbox.AxizInboxAutoConfiguration;
 
@@ -22,6 +23,7 @@ class InboxTest {
             AutoConfigurations.of(
                 AxizInboxAutoConfiguration.class, AxizInboxJdbcAutoConfiguration.class))
         .withBean(DataSource.class, () -> h2)
+        .withPropertyValues("axiz.inbox.table=tenant_inbox")
         .run(
             ctx -> {
               Deduplicator d = ctx.getBean(Deduplicator.class);
@@ -34,6 +36,10 @@ class InboxTest {
               assertEquals(Deduplicator.Claim.Status.BUSY, d.claim("ledger", "e-1").status());
               assertTrue(d.failed("ledger", "e-1", ledger.token()));
               assertEquals(Deduplicator.Claim.Status.ACQUIRED, d.claim("ledger", "e-1").status());
+              assertEquals(
+                  2L,
+                  new JdbcTemplate(h2)
+                      .queryForObject("SELECT count(*) FROM tenant_inbox", Long.class));
             });
   }
 }

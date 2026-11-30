@@ -17,7 +17,8 @@
   <description>Owner of payment orders</description>
   <properties>
     <axiz.base-package>pe.axiz.payments.orders</axiz.base-package>
-    <axiz.openapi.model-package>${axiz.base-package}.adapter.in.rest.model</axiz.openapi.model-package>
+    <axiz.main-class>pe.axiz.payments.orders.PaymentOrdersApplication</axiz.main-class>
+    <axiz.openapi.model-package>${axiz.base-package}.adapter.in.rest.generated.model</axiz.openapi.model-package>
   </properties>
   <dependencies>
     <!-- Los eventos estándar de ejecución de JUnit conservan la evidencia de capacidades de TestReporter. -->

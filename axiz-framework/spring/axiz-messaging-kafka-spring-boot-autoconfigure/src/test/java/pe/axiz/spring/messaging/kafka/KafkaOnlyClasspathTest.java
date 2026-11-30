@@ -2,6 +2,7 @@ package pe.axiz.spring.messaging.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static pe.axiz.spring.messaging.kafka.KafkaSettingsFixture.settings;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -45,7 +46,7 @@ class KafkaOnlyClasspathTest {
         () ->
             AxizMessagingKafkaAutoConfiguration.common(
                 settings,
-                env,
+                settings(env),
                 beans.getBeanProvider(KafkaClientAuthentication.class),
                 null,
                 ClientKind.PRODUCER));

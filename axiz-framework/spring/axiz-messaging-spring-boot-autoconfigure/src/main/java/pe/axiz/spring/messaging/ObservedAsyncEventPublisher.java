@@ -20,6 +20,7 @@ import pe.axiz.core.messaging.EventEnvelope;
 import pe.axiz.core.messaging.PublishResult;
 import pe.axiz.core.observability.AxizAttributes;
 import pe.axiz.core.observability.AxizObservations;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 /**
  * Observaciones nativas del productor y destinos lógicos. Los ámbitos cubren solo el envío y el

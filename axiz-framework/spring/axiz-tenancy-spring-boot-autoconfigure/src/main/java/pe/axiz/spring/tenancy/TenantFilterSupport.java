@@ -9,6 +9,7 @@ import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 import pe.axiz.core.context.RequestMetadata;
 import pe.axiz.core.tenancy.TenantResolver;
+import pe.axiz.spring.tenancy.properties.AxizTenancyProperties;
 
 /** Lógica compartida por los filtros de tenant servlet y reactivo. */
 public final class TenantFilterSupport {

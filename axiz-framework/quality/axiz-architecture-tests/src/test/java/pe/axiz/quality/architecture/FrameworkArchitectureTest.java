@@ -551,7 +551,9 @@ class FrameworkArchitectureTest {
                 d -> {
                   String target = d.getTargetClass().getPackageName();
                   if (target.startsWith("pe.axiz.spring.")) {
-                    if (!FrameworkModules.allowedSpringDependency(item.getPackageName(), target)) {
+                    if (!FrameworkModules.allowedSpringDependency(item.getPackageName(), target)
+                        && !FrameworkModules.auditResourceBridge(
+                            item.getName(), d.getTargetClass().getName())) {
                       events.add(SimpleConditionEvent.violated(d, d.getDescription()));
                     }
                   }

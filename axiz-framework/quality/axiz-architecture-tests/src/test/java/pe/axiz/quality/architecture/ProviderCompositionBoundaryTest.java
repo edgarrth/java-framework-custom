@@ -7,6 +7,15 @@ import org.junit.jupiter.api.Test;
 
 class ProviderCompositionBoundaryTest {
   @Test
+  void configurationSupportCannotDependBackOnTheCapabilitiesThatUseIt() {
+    String support = "pe.axiz.spring.config.support";
+    assertTrue(FrameworkModules.allowedSpringDependency("pe.axiz.spring.logging", support));
+    assertFalse(FrameworkModules.allowedSpringDependency(support, "pe.axiz.spring.logging"));
+    assertFalse(FrameworkModules.allowedSpringDependency(support, "pe.axiz.spring.foundation"));
+    assertFalse(FrameworkModules.allowedSpringDependency(support, "pe.axiz.spring.config"));
+  }
+
+  @Test
   void vaultProvidersOnlyUseTheirOwnBaseAndApprovedTransportInfrastructure() {
     var base = "pe.axiz.spring.tokenization.vault";
     var dynamo = base + ".dynamodb";

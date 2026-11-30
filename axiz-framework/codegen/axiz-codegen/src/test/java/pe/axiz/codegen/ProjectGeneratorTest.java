@@ -271,7 +271,7 @@ class ProjectGeneratorTest {
         controller.contains("createOrderUseCase.execute(new CreateOrderUseCase.Input(")
             && controller.contains("mapper.convertValue(body,")
             && !p.text(base + "application/usecase/CreateOrderUseCase.java")
-                .contains(".adapter.in.rest.model"));
+                .contains(".adapter.in.rest.generated.model"));
     assertTrue(controller.contains("ResponseEntity.status(201)"));
     assertTrue(
         p.text(base + "application/usecase/ListOrdersUseCase.java")
@@ -358,7 +358,7 @@ class ProjectGeneratorTest {
         controller.contains("return commandBus.send(new CreateOrderCommand(")
             && controller.contains("mapper.convertValue(body,")
             && !p.text(base + "application/command/CreateOrderCommand.java")
-                .contains(".adapter.in.rest.model"));
+                .contains(".adapter.in.rest.generated.model"));
     assertFalse(controller.contains("Schedulers"), "no offloading: the pipeline is reactive");
     String handler = p.text(base + "application/command/CreateOrderHandler.java");
     assertTrue(handler.contains("implements ReactiveCommandHandler<CreateOrderCommand, Order>"));
@@ -392,19 +392,81 @@ class ProjectGeneratorTest {
 
   @Test
   void reactiveEventProcessorsHaveNonBlockingHandlers() {
-    GeneratedProject p =
+    for (Structure structure : List.of(Structure.EDA, Structure.HEXAGONAL)) {
+      GeneratedProject p =
+          generator.generate(
+              Fixtures.request(
+                  "event-processor", structure, Stack.REACTIVE, "aurora", List.of("inbox")));
+      String handler =
+          p.files().entrySet().stream()
+              .filter(e -> e.getKey().endsWith("/ExampleCreatedHandler.java"))
+              .map(e -> new String(e.getValue(), StandardCharsets.UTF_8))
+              .findFirst()
+              .orElseThrow();
+      assertTrue(handler.contains("extends ReactiveTypedEventHandler<ExampleCreated>"), handler);
+      assertTrue(handler.contains("protected Publisher<Void> on("));
+      assertTrue(p.text("pom.xml").contains("axiz-inbox-r2dbc-spring-boot-starter"));
+    }
+  }
+
+  @Test
+  void hexagonalBusinessServicesDoNotReceiveAnEventProcessorExample() {
+    var project =
         generator.generate(
             Fixtures.request(
-                "event-processor", Structure.EDA, Stack.REACTIVE, "aurora", List.of("inbox")));
-    String handler =
-        p.files().entrySet().stream()
-            .filter(e -> e.getKey().endsWith("handler/ExampleCreatedHandler.java"))
-            .map(e -> new String(e.getValue(), StandardCharsets.UTF_8))
-            .findFirst()
-            .orElseThrow();
-    assertTrue(handler.contains("extends ReactiveTypedEventHandler<ExampleCreated>"), handler);
-    assertTrue(handler.contains("protected Publisher<Void> on("));
-    assertTrue(p.text("pom.xml").contains("axiz-inbox-r2dbc-spring-boot-starter"));
+                "business",
+                Structure.HEXAGONAL,
+                Stack.REACTIVE,
+                "aurora",
+                List.of("messaging-kafka")));
+    assertFalse(
+        project.files().keySet().stream().anyMatch(path -> path.contains("ExampleCreated")));
+    assertFalse(project.text("src/main/resources/application.yaml").contains("example.created.v1"));
+  }
+
+  @Test
+  void hexagonalEventProcessorsIncludeAnExecutableExampleWithoutAContract() {
+    for (Stack stack : Stack.values()) {
+      for (boolean cqrs : List.of(false, true)) {
+        GeneratedProject project =
+            generator.generate(
+                Fixtures.request(
+                    "event-processor",
+                    Structure.HEXAGONAL,
+                    stack,
+                    "none",
+                    List.of(),
+                    cqrs ? new Extension[] {Extension.CQRS} : new Extension[0]));
+        String root = "pe/axiz/orders/ordersprocessor/";
+        String payload = project.text("src/main/java/" + root + "domain/event/ExampleCreated.java");
+        String handler =
+            project.text(
+                "src/main/java/" + root + "adapter/in/messaging/ExampleCreatedHandler.java");
+        String test =
+            project.text(
+                "src/test/java/" + root + "adapter/in/messaging/ExampleCreatedHandlerTest.java");
+        assertTrue(payload.contains("package pe.axiz.orders.ordersprocessor.domain.event;"));
+        assertFalse(payload.contains("import org.springframework"));
+        assertTrue(
+            handler.contains("package pe.axiz.orders.ordersprocessor.adapter.in.messaging;"));
+        assertTrue(
+            handler.contains("import pe.axiz.orders.ordersprocessor.domain.event.ExampleCreated;"));
+        assertTrue(
+            project
+                .text("src/main/resources/application.yaml")
+                .contains("pe.axiz.orders.example.created.v1"));
+        assertTrue(
+            test.contains("containsExactly(\"example created: exampleId=1 eventId=evt-1\")"));
+        if (stack == Stack.REACTIVE) {
+          assertTrue(handler.contains("extends ReactiveTypedEventHandler<ExampleCreated>"));
+          assertTrue(test.contains("assertThat(events.list).isEmpty()"));
+          assertTrue(test.contains("Mono.from(handling).block(Duration.ofSeconds(5))"));
+        } else {
+          assertTrue(handler.contains("extends TypedEventHandler<ExampleCreated>"));
+          assertFalse(test.contains("reactor.core.publisher.Mono"));
+        }
+      }
+    }
   }
 
   @Test
@@ -707,6 +769,10 @@ class ProjectGeneratorTest {
         project
             .text("axiz-geo-spring-boot-starter/pom.xml")
             .contains("<artifactId>axiz-geo-spring-boot-autoconfigure</artifactId>"));
+    assertTrue(
+        project
+            .text("axiz-geo-spring-boot-starter/pom.xml")
+            .contains("<artifactId>axiz-parent-starter</artifactId>"));
     assertFalse(
         project
             .text("axiz-core-geo/src/main/java/pe/axiz/core/geo/Geo.java")

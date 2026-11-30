@@ -110,7 +110,22 @@ class GovernanceRulesTest {
             .toString();
     assertTrue(report.contains("MessageDigest.getInstance"), report);
     assertTrue(report.contains("Cipher.getInstance"), report);
-    assertTrue(report.contains("Random.<init>"), report);
+    for (String call :
+        List.of(
+            "Random.<init>",
+            "SplittableRandom.<init>",
+            "ThreadLocalRandom.current",
+            "RandomGenerator.getDefault",
+            "RandomGenerator.of",
+            "RandomGeneratorFactory.getDefault",
+            "RandomGeneratorFactory.of")) assertTrue(report.contains(call), report);
+    String clocks =
+        GeneralRules.BUSINESS_USES_INJECTED_CLOCK
+            .evaluate(types(AmbientVariants.class))
+            .getFailureReport()
+            .toString();
+    for (String call : List.of("InstantSource.system", "Date.<init>", "Calendar.getInstance"))
+      assertTrue(clocks.contains(call), clocks);
     assertFalse(
         fails(GeneralRules.NO_RAW_CRYPTOGRAPHY_OR_PREDICTABLE_RANDOMNESS, InjectedTime.class));
   }

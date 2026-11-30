@@ -11,7 +11,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.observability.aws.AwsObservability;
 import pe.axiz.adapter.tokenization.dynamodb.DynamoDbAsyncTokenVault;
@@ -23,6 +22,7 @@ import pe.axiz.core.crypto.KeyringAsyncDataKeyProvider;
 import pe.axiz.core.crypto.KeyringDataKeyProvider;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
@@ -50,13 +50,13 @@ public class AxizTokenizationDynamoDbAutoConfiguration {
   @ConditionalOnMissingBean(name = "axizTokenVaultDynamoClient")
   DynamoDbClient axizTokenVaultDynamoClient(
       AwsIdentity identity,
-      Environment environment,
+      AwsClientConfiguration environment,
       ObjectProvider<ObservationRegistry> observations) {
     return AwsObservability.configured(
         identity.configure(
             DynamoDbClient.builder(), AwsService.DYNAMODB, AwsCapability.TOKENIZATION_VAULT),
         observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-        environment::getProperty,
+        environment,
         "dynamodb");
   }
 
@@ -127,13 +127,13 @@ public class AxizTokenizationDynamoDbAutoConfiguration {
     @ConditionalOnMissingBean(name = "axizTokenVaultDynamoAsyncClient")
     DynamoDbAsyncClient axizTokenVaultDynamoAsyncClient(
         @Qualifier("axizTokenVaultAwsResources") AsyncAwsClients resources,
-        Environment environment,
+        AwsClientConfiguration environment,
         ObjectProvider<ObservationRegistry> observations) {
       return AwsObservability.configured(
           resources,
           DynamoDbAsyncClient.builder(),
           observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-          environment::getProperty,
+          environment,
           "dynamodb");
     }
 

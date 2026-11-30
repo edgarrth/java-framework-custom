@@ -33,7 +33,8 @@ class InboxR2dbcTest {
             .onQuery(
                 "SELECT consumer, message_id, status, owner, lease_until, expires_at",
                 b -> List.of())
-            .onUpdate("INSERT INTO axiz_inbox", b -> rows.add(b.get(0) + "/" + b.get(1)) ? 1L : 0L)
+            .onUpdate(
+                "INSERT INTO tenant_inbox", b -> rows.add(b.get(0) + "/" + b.get(1)) ? 1L : 0L)
             .onUpdate("SET owner", b -> 0L)
             .onQuery(
                 "SELECT status, lease_until",
@@ -43,7 +44,7 @@ class InboxR2dbcTest {
         .withConfiguration(
             AutoConfigurations.of(
                 AxizInboxR2dbcAutoConfiguration.class, AxizInboxAutoConfiguration.class))
-        .withPropertyValues("axiz.inbox.store=r2dbc")
+        .withPropertyValues("axiz.inbox.store=r2dbc", "axiz.inbox.table=tenant_inbox")
         .withBean(ReactiveSql.class, () -> new R2dbcSql(db))
         .run(
             ctx -> {
@@ -56,6 +57,7 @@ class InboxR2dbcTest {
                   Deduplicator.Claim.Status.ALREADY_PROCESSED, d.claim("billing", "e-1").status());
               assertEquals(Deduplicator.Claim.Status.ACQUIRED, d.claim("ledger", "e-1").status());
               assertEquals(2, rows.size());
+              assertTrue(db.last("INSERT INTO tenant_inbox").sql().contains("tenant_inbox"));
             });
   }
 

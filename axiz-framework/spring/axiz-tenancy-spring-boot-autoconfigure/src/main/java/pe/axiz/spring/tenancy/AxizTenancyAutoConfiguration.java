@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import pe.axiz.spring.tenancy.properties.AxizTenancyProperties;
 
 /**
  * Multi-tenancy, solo cuando {@code axiz.tenancy.enabled=true}: tenant tomado del token o de una
