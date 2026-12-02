@@ -107,8 +107,8 @@ jobs:
           - {name: wiremock, recipe: wiremock, image: 'axiz-local/wiremock:3.13.2-r1'}
           - {name: otel-lgtm, recipe: otel-lgtm, image: 'axiz-local/otel-lgtm:2026.11-r1'}
           - {name: ryuk, recipe: ryuk, image: 'axiz-local/ryuk:0.14.0-r1'}
-          - {name: java-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25-jre@sha256:1ab53946e2808c9f4e9cafba116ee54e99f5032e7cf8897d17297b2ff43eed94'}
-          - {name: initializr-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25@sha256:6ded2ff3e20690b4f10196f1400bbd0e5e1b5847caf47759ecf6e2da5f91dca8'}
+          - {name: java-runtime, recipe: '', image: 'dhi.io/eclipse-temurin:25-alpine3.24@sha256:c7d9c7caa81a80a830898429dae15527e0df9c7e45ee24400e4ab46cad9b3dd5'}
+          - {name: initializr-runtime, recipe: '', image: 'dhi.io/eclipse-temurin:25-jdk-alpine3.24-dev@sha256:66b7b8c1360b38e6341cfe67ea7b290225dafc4dcba85e596547702193afe2a9'}
           - {name: native-runtime, recipe: '', image: 'cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709'}
     name: image (${{ matrix.name }})
     runs-on: ubuntu-24.04
