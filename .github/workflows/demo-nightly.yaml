@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '17 6 * * 1-5'
   workflow_dispatch:
+    inputs:
+      native-only:
+        description: Ejecutar la compilación y aceptación nativa del demo
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -19,6 +24,7 @@ env:
 
 jobs:
   e2e:
+    if: github.event_name != 'workflow_dispatch' || !inputs.native-only
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -131,7 +137,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [payments-ux, payment-orders, beneficiaries, banking-core, payment-process,
+        service: [payments-ux, payment-orders, beneficiaries, banking-core, payment-network-gateway, payment-process,
                   payments-history, notifications-processor, settlement-batch]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -191,8 +197,40 @@ jobs:
           path: ${{ runner.temp }}/maven-artifact
       - name: Framework copiado al repositorio Maven local
         run: mkdir -p ~/.m2/repository && cp -r "$RUNNER_TEMP/maven-artifact/." ~/.m2/repository/
-      - name: Imagen nativa y pruebas nativas
+      - name: Pruebas en la JVM y compilación del ejecutable nativo
         env:
           AXIZ_CONFIG_ENVIRONMENT: ci
         working-directory: axiz-demo/services/${{ matrix.service }}
-        run: ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile org.graalvm.buildtools:native-maven-plugin:test
+        run: ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile-no-fork
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.service }}
+          path: axiz-demo/services/${{ matrix.service }}/target/${{ matrix.service }}
+          if-no-files-found: error
+          retention-days: 1
+
+  native-acceptance:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          path: ${{ runner.temp }}/native-services
+          merge-multiple: true
+      - name: Flujo de pago y escenarios contra los ejecutables nativos
+        env:
+          AXIZ_NATIVE_DIR: ${{ runner.temp }}/native-services
+        working-directory: axiz-demo
+        run: |
+          chmod +x "$AXIZ_NATIVE_DIR"/*
+          trap 'scripts/demo.sh down' EXIT
+          scripts/demo.sh up
+          scripts/smoke.sh
+          scripts/scenarios.sh

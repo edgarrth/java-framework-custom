@@ -112,7 +112,8 @@ jobs:
           - {name: native-runtime, recipe: '', image: 'cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709'}
     name: image (${{ matrix.name }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # En frío se compilan Grafana, Loki, Tempo, Prometheus y el Collector desde sus fuentes.
+    timeout-minutes: ${{ matrix.name == 'otel-lgtm' && 100 || 45 }}
     permissions:
       contents: read
       security-events: write

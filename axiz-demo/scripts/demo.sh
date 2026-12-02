@@ -144,7 +144,9 @@ wait_up() {
 
 preflight() {
   local missing=0 tool v
-  for tool in docker java curl jq; do
+  local tools=(docker curl jq)
+  if [[ -z ${AXIZ_NATIVE_DIR:-} ]]; then tools+=(java); fi
+  for tool in "${tools[@]}"; do
     command -v "$tool" >/dev/null || { red "missing tool: $tool (see README, section 3)"; missing=1; }
   done
   [ "$missing" -eq 0 ] || exit 1
@@ -153,6 +155,10 @@ preflight() {
     echo "  Start Docker Desktop (Windows/macOS, with the WSL integration on) or the daemon on Linux:"
     echo "  sudo service docker start   (WSL without Docker Desktop)   |   sudo systemctl start docker"
     exit 1
+  fi
+  if [[ -n ${AXIZ_NATIVE_DIR:-} ]]; then
+    [[ $AXIZ_NATIVE_DIR == /* && -d $AXIZ_NATIVE_DIR ]] || { red "AXIZ_NATIVE_DIR requires an absolute executable directory"; return 1; }
+    return 0
   fi
   v=$(java -XshowSettings:properties -version 2>&1 | sed -n 's/.*java.specification.version = //p' | head -1)
   if [ "${v%%.*}" -lt 25 ] 2>/dev/null; then red "Java $v found; the demo needs JDK 25 (java -version)"; exit 1; fi
@@ -255,10 +261,18 @@ build() {
 }
 
 start() {
-  local s=$1 jar extra=()
+  local s=$1 jar extra=() command=()
   if alive "$s"; then echo "$s already running (pid $(pid_of "$s"))"; return; fi
-  jar=$(jar_of "$s")
-  [ -n "$jar" ] || { red "no jar in services/$s/target: scripts/demo.sh up --build compiles it"; exit 1; }
+  if [[ -n ${AXIZ_NATIVE_DIR:-} ]]; then
+    command=("$AXIZ_NATIVE_DIR/$s")
+    [[ -x ${command[0]} ]] || { red "missing native executable: ${command[0]}"; return 1; }
+  else
+    jar=$(jar_of "$s")
+    [ -n "$jar" ] || { red "no jar in services/$s/target: scripts/demo.sh up --build compiles it"; exit 1; }
+    # shellcheck disable=SC2206
+    command=(java -Djava.security.egd=file:/dev/./urandom --enable-native-access=ALL-UNNAMED
+      ${AXIZ_JAVA_OPTS:--XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=10} "${AXIZ_SAFE_JVM_FLAGS[@]}" -jar "$jar")
+  fi
   # axiz.errors registra en DEBUG el motivo de cada petición rechazada (4xx): visible en local
   extra+=(--logging.level.axiz.errors=DEBUG)
   if [ "${2:-}" = --debug ]; then
@@ -269,9 +283,7 @@ start() {
   (
     cd "$root/services/$s"
     export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1   # LocalStack acepta cualquier valor
-    # shellcheck disable=SC2086
-    nohup java -Djava.security.egd=file:/dev/./urandom --enable-native-access=ALL-UNNAMED ${AXIZ_JAVA_OPTS:--XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=10} \
-      "${AXIZ_SAFE_JVM_FLAGS[@]}" -jar "$jar" --spring.profiles.active=local,platform "${extra[@]}" > "$run/$s.log" 2>&1 &
+    nohup "${command[@]}" --spring.profiles.active=local,platform "${extra[@]}" > "$run/$s.log" 2>&1 &
     echo $! > "$run/$s.pid"
   )
   echo "started $s on ${ports[$s]} (log .run/$s.log)"
@@ -321,7 +333,7 @@ case "${1:-}" in
     preflight
     check_ports
     mkdir -p "$run"
-    build "$force"
+    if [[ -z ${AXIZ_NATIVE_DIR:-} ]]; then build "$force"; fi
     docker compose -f "$root/local/compose.yaml" up -d --wait
     check_infra
     bash "$root/scripts/dev-secrets.sh" || exit 1

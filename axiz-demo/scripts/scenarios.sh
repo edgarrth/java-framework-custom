@@ -747,13 +747,18 @@ $(grep -E 'axiz.http .*path=/v1/' "$root/.run/banking-core.log" | tail -1 | cut 
 }
 
 settle() {
-  local jar=$1 key=$2 log=$3
+  local jar=$1 key=$2 log=$3 command=()
   (
     cd "$root/services/settlement-batch" || exit 1
     export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1
-    # shellcheck disable=SC2086
-    timeout 300 java -Djava.security.egd=file:/dev/./urandom --enable-native-access=ALL-UNNAMED ${AXIZ_JAVA_OPTS:--XX:TieredStopAtLevel=1} "${AXIZ_SAFE_JVM_FLAGS[@]}" -jar "$jar" \
-      --spring.profiles.active=local,platform --settlement.input-key="$key" > "$log" 2>&1
+    if [[ -n ${AXIZ_NATIVE_DIR:-} ]]; then
+      command=("$AXIZ_NATIVE_DIR/settlement-batch")
+    else
+      # shellcheck disable=SC2206
+      command=(java -Djava.security.egd=file:/dev/./urandom --enable-native-access=ALL-UNNAMED
+        ${AXIZ_JAVA_OPTS:--XX:TieredStopAtLevel=1} "${AXIZ_SAFE_JVM_FLAGS[@]}" -jar "$jar")
+    fi
+    timeout 300 "${command[@]}" --spring.profiles.active=local,platform --settlement.input-key="$key" > "$log" 2>&1
   )
 }
 # un archivo de liquidación propio para esta ejecución: el de ejemplo con ids de extremo a extremo que nadie
@@ -768,11 +773,16 @@ settlement_file() {
 g_settlement() {
   involved=(settlement-batch)
   local jar log="$root/.run/settlement-batch.log" rc n run key name
-  jar=$(find "$root/services/settlement-batch/target" -maxdepth 1 -name 'settlement-batch-*.jar' \
-    ! -name '*-sources.jar' ! -name '*-plain.jar' 2>/dev/null | head -1)
-  if [ -z "$jar" ]; then
-    bad "settlement-batch jar" "missing: scripts/demo.sh up builds it (or ./mvnw clean package -DskipTests -pl services/settlement-batch -am)"
-    return
+  jar=''
+  if [[ -n ${AXIZ_NATIVE_DIR:-} ]]; then
+    [[ -x "$AXIZ_NATIVE_DIR/settlement-batch" ]] || { bad "settlement-batch executable" "missing in $AXIZ_NATIVE_DIR"; return 1; }
+  else
+    jar=$(find "$root/services/settlement-batch/target" -maxdepth 1 -name 'settlement-batch-*.jar' \
+      ! -name '*-sources.jar' ! -name '*-plain.jar' 2>/dev/null | head -1)
+    if [ -z "$jar" ]; then
+      bad "settlement-batch jar" "missing: scripts/demo.sh up builds it (or ./mvnw clean package -DskipTests -pl services/settlement-batch -am)"
+      return
+    fi
   fi
   # 8 dígitos reemplazan los 8 caracteres de "20261011" en el id de extremo a extremo
   run=$(date +%s | tail -c 9)
