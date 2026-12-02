@@ -235,3 +235,16 @@ jobs:
           scripts/demo.sh up
           scripts/smoke.sh
           scripts/scenarios.sh
+      - name: Causas de fallo en cada servicio nativo
+        if: failure()
+        working-directory: axiz-demo
+        run: |
+          for log in .run/*.log; do
+            test -f "$log" || continue
+            echo "::group::${log##*/}"
+            # Muestra las clases de excepción y sus primeros frames, sin mensajes ni datos de negocio.
+            awk '/^([[:space:]]*Caused by: )?[a-zA-Z][.a-zA-Z0-9_$]+(Exception|Error)(:|$)/ {
+              sub(/^.*Caused by: /,""); sub(/:.*/,""); print; frames=3; next
+            } frames && /^[[:space:]]+at / {print; frames--}' "$log" | tail -48
+            echo "::endgroup::"
+          done

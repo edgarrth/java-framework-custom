@@ -54,15 +54,20 @@ fi
 pid=$!
 if [[ "$sample" == sample-notifications-processor ]]; then
   kafka=( "${compose[@]}" exec -T kafka )
-  for _ in {1..90}; do
+  # El consumidor usa earliest. Publicar en el tópico de la prueba es válido incluso antes de la asignación.
+  topic_ready() {
+    "${kafka[@]}" /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 \
+      --create --if-not-exists --topic example-events --partitions 1 --replication-factor 1
+  }
+  for _ in {1..30}; do
     kill -0 "$pid"
-    if "${kafka[@]}" /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
-        --describe --group "$sample" --members 2>/dev/null | grep -q 'consumer-'; then break; fi
+    if topic_ready 2>/dev/null; then break; fi
     sleep 2
   done
+  topic_ready
   printf '%s\t%s\n' 'ce_specversion:1.0,ce_id:native-check,ce_source:urn:axiz:test,ce_type:pe.axiz.samples.example.created.v1,content-type:application/json' \
     '{"id":"native-1","description":"acceptance"}' | "${kafka[@]}" /opt/kafka/bin/kafka-console-producer.sh \
-    --bootstrap-server localhost:9092 --topic example-events --property parse.headers=true
+    --bootstrap-server localhost:9092 --topic example-events --reader-property parse.headers=true
   for _ in {1..60}; do
     kill -0 "$pid"
     if grep -Fq 'exampleId=native-1 eventId=native-check' "$log"; then exit 0; fi

@@ -1,6 +1,7 @@
 package pe.axiz.payments.orders.adapter.out.messaging;
 
 import java.math.BigDecimal;
+import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.stereotype.Component;
 import pe.axiz.core.sensitive.MaskType;
 import pe.axiz.core.sensitive.Sensitive;
@@ -16,6 +17,10 @@ import pe.axiz.spring.outbox.TransactionalEvents;
  * de cuenta.
  */
 @Component
+@RegisterReflectionForBinding({
+  PaymentEventsOutboxAdapter.PaymentOrderCreated.class,
+  PaymentEventsOutboxAdapter.PaymentOrderStatusChanged.class
+})
 public class PaymentEventsOutboxAdapter implements PaymentEvents {
 
   static final String DESTINATION = "payments";
