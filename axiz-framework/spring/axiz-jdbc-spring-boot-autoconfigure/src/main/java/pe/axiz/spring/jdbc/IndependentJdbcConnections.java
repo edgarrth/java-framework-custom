@@ -51,7 +51,7 @@ public final class IndependentJdbcConnections implements AutoCloseable {
     var seen = Collections.newSetFromMap(new IdentityHashMap<DataSource, Boolean>());
     while (true) {
       if (!seen.add(source)) throw new IllegalArgumentException("Cyclic independent JDBC source");
-      if (ClassUtils.isPresent("net.ttddyy.dsproxy.support.ProxyDataSource", getLoader())
+      if (ClassUtils.isPresent("net.ttddyy.dsproxy.proxy.ProxyJdbcObject", getLoader())
           && ObservedJdbcSource.supports(source)) {
         source = ObservedJdbcSource.target(source);
       } else if (ClassUtils.isPresent("com.zaxxer.hikari.HikariDataSource", getLoader())
@@ -78,7 +78,8 @@ public final class IndependentJdbcConnections implements AutoCloseable {
             "org.springframework.jdbc.datasource.SimpleDriverDataSource")
         .contains(source.getClass().getName()))
       throw new IllegalArgumentException(
-          "Custom pooled DataSource requires explicitly dedicated independent connections");
+          "Custom pooled DataSource requires explicitly dedicated independent connections: "
+              + source.getClass().getName());
   }
 
   @Override
@@ -104,7 +105,7 @@ public final class IndependentJdbcConnections implements AutoCloseable {
 
     private static DataSource unwrapObserved(DataSource source) {
       var seen = Collections.newSetFromMap(new IdentityHashMap<DataSource, Boolean>());
-      while (ClassUtils.isPresent("net.ttddyy.dsproxy.support.ProxyDataSource", getLoader())
+      while (ClassUtils.isPresent("net.ttddyy.dsproxy.proxy.ProxyJdbcObject", getLoader())
           && ObservedJdbcSource.supports(source)) {
         if (!seen.add(source)) throw new IllegalArgumentException("Cyclic independent JDBC source");
         source = ObservedJdbcSource.target(source);

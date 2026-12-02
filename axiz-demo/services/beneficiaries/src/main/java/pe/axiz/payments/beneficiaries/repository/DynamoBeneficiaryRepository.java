@@ -58,8 +58,8 @@ class DynamoBeneficiaryRepository implements BeneficiaryRepository {
   private final String table;
 
   DynamoBeneficiaryRepository(DynamoRepositories repositories, FieldEncryptor encryptor) {
-    this.items = repositories.create(TABLE, BeneficiaryItem.class);
-    this.directories = repositories.create(TABLE, DirectoryVersion.class);
+    this.items = repositories.create(TABLE, BeneficiaryItem.SCHEMA);
+    this.directories = repositories.create(TABLE, DirectoryVersion.SCHEMA);
     this.encryptor = encryptor;
     this.cursors = repositories.cursors();
     this.table = repositories.tableName(TABLE);

@@ -197,11 +197,20 @@ jobs:
           path: ${{ runner.temp }}/maven-artifact
       - name: Framework copiado al repositorio Maven local
         run: mkdir -p ~/.m2/repository && cp -r "$RUNNER_TEMP/maven-artifact/." ~/.m2/repository/
-      - name: Pruebas en la JVM y compilación del ejecutable nativo
+      - name: Pruebas en la JVM y compilación nativa con la configuración de despliegue
         env:
           AXIZ_CONFIG_ENVIRONMENT: ci
         working-directory: axiz-demo/services/${{ matrix.service }}
         run: ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile-no-fork
+      - name: Compilar el ejecutable de aceptación con los perfiles del Compose de la demo
+        env:
+          AXIZ_CONFIG_ENVIRONMENT: ci
+        working-directory: axiz-demo/services/${{ matrix.service }}
+        # Spring fija los beans condicionales y @Profile durante AOT. La demo local usa Kafka y LocalStack.
+        # La ejecución anterior ya ha probado el servicio y compilado el binario de despliegue.
+        run: |
+          SPRING_PROFILES_ACTIVE=local,platform ./mvnw -B -ntp -Pnative -DskipTests clean package \
+            org.graalvm.buildtools:native-maven-plugin:compile-no-fork
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-${{ matrix.service }}

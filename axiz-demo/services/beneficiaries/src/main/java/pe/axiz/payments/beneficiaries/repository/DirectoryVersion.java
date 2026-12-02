@@ -1,5 +1,7 @@
 package pe.axiz.payments.beneficiaries.repository;
 
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.StaticAttributeTags;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
@@ -10,6 +12,32 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
  */
 @DynamoDbBean
 public class DirectoryVersion {
+  /** Mapeo del cliente mejorado compartido por la JVM y el ejecutable nativo. */
+  static final TableSchema<DirectoryVersion> SCHEMA =
+      TableSchema.builder(DirectoryVersion.class)
+          .newItemSupplier(DirectoryVersion::new)
+          .addAttribute(
+              String.class,
+              a ->
+                  a.name("customerId")
+                      .getter(DirectoryVersion::getCustomerId)
+                      .setter(DirectoryVersion::setCustomerId)
+                      .tags(StaticAttributeTags.primaryPartitionKey()))
+          .addAttribute(
+              String.class,
+              a ->
+                  a.name("beneficiaryId")
+                      .getter(DirectoryVersion::getBeneficiaryId)
+                      .setter(DirectoryVersion::setBeneficiaryId)
+                      .tags(StaticAttributeTags.primarySortKey()))
+          .addAttribute(
+              Long.class,
+              a ->
+                  a.name("revision")
+                      .getter(DirectoryVersion::getRevision)
+                      .setter(DirectoryVersion::setRevision))
+          .build();
+
   static final String KEY = "!directory";
   private String customerId = "";
   private String beneficiaryId = KEY;

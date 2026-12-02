@@ -16,7 +16,7 @@ class DynamoContactDirectory implements ContactDirectory {
   private final FieldEncryptor encryptor;
 
   DynamoContactDirectory(DynamoRepositories repositories, FieldEncryptor encryptor) {
-    this.contacts = repositories.create(TABLE, ContactItem.class);
+    this.contacts = repositories.create(TABLE, ContactItem.SCHEMA);
     this.encryptor = encryptor;
   }
 

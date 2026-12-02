@@ -39,7 +39,7 @@ class LocalContactSeed {
           "Demo contact seed requires the local LocalStack and local tables");
     }
     return args -> {
-      var table = repositories.create("notification-contacts", ContactItem.class);
+      var table = repositories.create("notification-contacts", ContactItem.SCHEMA);
       for (var contact :
           List.of(
               new CustomerContact("C-1001", "EMAIL", "ana.demo@example.com", "es-PE", true),
