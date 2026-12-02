@@ -95,6 +95,21 @@ class JpaSupportTest {
   }
 
   @Test
+  void metadataOnlyConverterRejectsReadsAndWrites() {
+    var converter =
+        new EncryptedConverter() {
+          @Override
+          protected String context() {
+            return "account.number";
+          }
+        };
+    assertEquals("account.number", converter.encryptionContext());
+    assertThrows(IllegalStateException.class, () -> converter.convertToDatabaseColumn("sensitive"));
+    assertThrows(
+        IllegalStateException.class, () -> converter.convertToEntityAttribute("ciphertext"));
+  }
+
+  @Test
   void encryptedConverterRoundTripsWithContext() {
     FieldEncryptor encryptor =
         new FieldEncryptor(new StaticKeyProvider("k1", Map.of("k1", AesGcm.newKey())));

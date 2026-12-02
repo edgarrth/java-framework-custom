@@ -11,10 +11,24 @@ on:
   schedule:
     - cron: '23 6 * * 1'
   workflow_dispatch:
+    inputs:
+      publish-java-bases:
+        description: Construir, verificar y publicar nuevas bases Java para Jib
+        type: boolean
+        default: false
 
 permissions: {}
 
 jobs:
+  publish-java-bases:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish-java-bases
+    uses: ./.github/workflows/java-bases.yaml
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
   codeql:
     strategy:
       fail-fast: false
