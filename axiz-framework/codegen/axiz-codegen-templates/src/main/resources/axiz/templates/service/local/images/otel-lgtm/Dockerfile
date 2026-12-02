@@ -66,7 +66,7 @@ COPY collector-LICENSE /licenses/collector-LICENSE
 COPY start.sh /otel-lgtm/start.sh
 COPY grafana.ini loki.yaml tempo.yaml prometheus.yaml collector.yaml /otel-lgtm/
 COPY datasources.yaml /otel-lgtm/grafana/conf/provisioning/datasources/axiz.yaml
-LABEL pe.axiz.go-sources-sha256="bfcdbdbef926580b633d0ef6383be3e59e125d646b33672c892dcf101c2b2244"
+LABEL pe.axiz.go-sources-sha256="f891410c92d488ffc4c0fd9b6e4d94ed4d491fd2ed00d15dea26c1495a87d716"
 USER 10001:10001
 WORKDIR /otel-lgtm
 EXPOSE 3000 4317 4318

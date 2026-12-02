@@ -20,8 +20,8 @@
   <description>Generates axiz services from an OpenAPI contract: web UI and REST API with corporate SSO</description>
 
   <properties>
-    <!-- renovate: datasource=docker depName=dhi.io/eclipse-temurin -->
-    <axiz.initializr.base-image>dhi.io/eclipse-temurin:25-jdk-alpine3.24-dev@sha256:66b7b8c1360b38e6341cfe67ea7b290225dafc4dcba85e596547702193afe2a9</axiz.initializr.base-image>
+    <!-- renovate: datasource=docker depName=ghcr.io/edgarrth/java-framework-custom/java-jdk -->
+    <axiz.initializr.base-image>ghcr.io/edgarrth/java-framework-custom/java-jdk:25@sha256:30a32b9ed0a5437be12ea1651068f38e2f9bb8b36619712559de78bf8b66a1b2</axiz.initializr.base-image>
     <axiz.base-package>pe.axiz.initializr</axiz.base-package>
     <axiz.main-class>pe.axiz.initializr.InitializrApplication</axiz.main-class>
   </properties>

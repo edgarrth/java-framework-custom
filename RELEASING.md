@@ -63,3 +63,12 @@ Renovate mantiene las dependencias con `renovate.json`: agrupa plugins y librer�
 fija las acciones por SHA con el comentario de su versión y las imágenes por digest. Los
 servicios generados usan el preset `.github/renovate/service.json`, que solo actualiza el parent
 de Axiz. Las referencias del monorepo a sí mismo las mueve release-please, no Renovate.
+
+## Bases Java para Jib
+
+Para actualizar los parches de Alpine o las bases de Azul, ejecuta el workflow
+`java-bases` en `main`. Construye el JRE de los servicios y el JDK que usa el
+Initializr, verifica Java 25 y escanea cada imagen en AMD64 y ARM64. Tras publicar
+los índices con su atestación, usa los digests del resumen del workflow para actualizar
+el POM de `axiz-parent-service`, el de `axiz-initializr` y la matriz de `security.yaml`
+en la misma PR.
