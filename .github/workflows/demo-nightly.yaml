@@ -227,6 +227,7 @@ jobs:
       - name: Flujo de pago y escenarios contra los ejecutables nativos
         env:
           AXIZ_NATIVE_DIR: ${{ runner.temp }}/native-services
+          AXIZ_CONFIG_ENVIRONMENT: local
         working-directory: axiz-demo
         run: |
           chmod +x "$AXIZ_NATIVE_DIR"/*

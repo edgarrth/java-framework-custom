@@ -5,7 +5,7 @@ sample=${PWD##*/}
 binary="$PWD/target/$sample"
 log="$PWD/target/native-acceptance.log"
 [[ -x "$binary" ]]
-export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1
+export AXIZ_CONFIG_ENVIRONMENT=local AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1
 compose=(docker compose -f compose.yaml)
 pid=''
 cleanup() {
