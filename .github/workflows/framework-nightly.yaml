@@ -94,6 +94,11 @@ jobs:
           fi
 
   native-samples:
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [sample-orders, sample-core, sample-gateway, sample-ux, sample-support,
+                 sample-notifications-processor, sample-settlement-batch]
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     permissions:
@@ -148,17 +153,11 @@ jobs:
       - name: Ejemplos por defecto generados
         working-directory: axiz-framework
         run: .github/scripts/samples.sh
-      - name: Imagen nativa y pruebas nativas de cada ejemplo de servicio
-        env:
-          AXIZ_CONFIG_ENVIRONMENT: ci
-        working-directory: axiz-framework/target/samples
+      - name: Compilar y probar el ejecutable con las dependencias del proyecto generado
+        working-directory: axiz-framework/target/samples/${{ matrix.sample }}
         run: |
-          for sample in sample-orders sample-core sample-gateway sample-ux sample-support \
-                        sample-notifications-processor sample-settlement-batch; do
-            echo "::group::$sample"
-            (cd "$sample" && ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile org.graalvm.buildtools:native-maven-plugin:test)
-            echo "::endgroup::"
-          done
+          AXIZ_CONFIG_ENVIRONMENT=ci ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile-no-fork
+          "$GITHUB_WORKSPACE/axiz-framework/.github/scripts/check-native-sample.sh"
 
   native-reactive:
     runs-on: ubuntu-24.04

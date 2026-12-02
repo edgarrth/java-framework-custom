@@ -8,22 +8,22 @@ RUN curl -fLsS --retry 6 --retry-delay 30 https://codeload.github.com/grafana/gr
  && tar -xzf /tmp/source.tar.gz --strip-components=1 -C /src
 COPY grafana-dependencies.patch /tmp/dependencies.patch
 RUN patch -p1 < /tmp/dependencies.patch
-RUN go build -trimpath -buildvcs=false -tags oss -ldflags "-X main.version=12.4.15" -o /out/grafana ./pkg/cmd/grafana
-RUN go mod verify
+RUN go build -trimpath -buildvcs=false -tags oss -ldflags "-X main.version=12.4.15" -o /out/grafana ./pkg/cmd/grafana \
+ && go mod verify && go clean -cache -modcache
 FROM builder AS loki
 RUN curl -fLsS --retry 6 --retry-delay 30 https://codeload.github.com/grafana/loki/tar.gz/refs/tags/v3.7.10 -o /tmp/source.tar.gz \
  && echo '52e1a821de73d634a152e6737f7a4629dae830240015a2d6f244ccaaf3b13357  /tmp/source.tar.gz' | sha256sum -c - \
  && tar -xzf /tmp/source.tar.gz --strip-components=1 -C /src
-RUN go build -mod=readonly -trimpath -buildvcs=false -tags netgo -ldflags "-X github.com/grafana/loki/v3/pkg/util/build.Version=3.7.10" -o /out/loki ./cmd/loki
-RUN go mod verify
+RUN go build -mod=readonly -trimpath -buildvcs=false -tags netgo -ldflags "-X github.com/grafana/loki/v3/pkg/util/build.Version=3.7.10" -o /out/loki ./cmd/loki \
+ && go mod verify && go clean -cache -modcache
 FROM builder AS tempo
 RUN curl -fLsS --retry 6 --retry-delay 30 https://codeload.github.com/grafana/tempo/tar.gz/refs/tags/v2.10.10 -o /tmp/source.tar.gz \
  && echo '9a4ecf9f2d9c245704965b2844a35d6769e0ed97fdfc3d44663f90d307c5d466  /tmp/source.tar.gz' | sha256sum -c - \
  && tar -xzf /tmp/source.tar.gz --strip-components=1 -C /src
 COPY tempo-dependencies.patch /tmp/dependencies.patch
 RUN patch -p1 < /tmp/dependencies.patch
-RUN go build -mod=readonly -trimpath -buildvcs=false -tags netgo -ldflags "-X main.Version=2.10.10" -o /out/tempo ./cmd/tempo
-RUN go mod verify
+RUN go build -mod=readonly -trimpath -buildvcs=false -tags netgo -ldflags "-X main.Version=2.10.10" -o /out/tempo ./cmd/tempo \
+ && go mod verify && go clean -cache -modcache
 FROM builder AS prometheus
 RUN curl -fLsS --retry 6 --retry-delay 30 https://codeload.github.com/prometheus/prometheus/tar.gz/refs/tags/v3.16.0 -o /tmp/source.tar.gz \
  && echo '2709a3bd43f9d15e0cecfc33ab473d011e2a69ab29265b91398cc1b8561403c0  /tmp/source.tar.gz' | sha256sum -c - \
@@ -34,8 +34,8 @@ RUN curl -fLsS --retry 6 --retry-delay 30 https://github.com/prometheus/promethe
  && echo '000a45231f6dd22a5703218aad3ee11da125c8a44d1824a27670416c07531001  /tmp/assets.tar.gz' | sha256sum -c - \
  && tar -xzf /tmp/assets.tar.gz -C web/ui \
  && bash scripts/compress_assets.sh
-RUN go build -mod=readonly -trimpath -buildvcs=false -tags netgo,builtinassets -ldflags "-X github.com/prometheus/common/version.Version=3.16.0" -o /out/prometheus ./cmd/prometheus
-RUN go mod verify
+RUN go build -mod=readonly -trimpath -buildvcs=false -tags netgo,builtinassets -ldflags "-X github.com/prometheus/common/version.Version=3.16.0" -o /out/prometheus ./cmd/prometheus \
+ && go mod verify && go clean -cache -modcache
 FROM builder AS collector
 COPY collector-main.go /src/main.go
 COPY collector-main_others.go /src/main_others.go
@@ -43,7 +43,8 @@ COPY collector-main_windows.go /src/main_windows.go
 COPY collector-components.go /src/components.go
 COPY collector-go.mod /src/go.mod
 COPY collector-go.sum /src/go.sum
-RUN go build -mod=readonly -trimpath -buildvcs=false -o /out/otelcol . && go mod verify
+RUN go build -mod=readonly -trimpath -buildvcs=false -o /out/otelcol . \
+ && go mod verify && go clean -cache -modcache
 FROM grafana/grafana@sha256:2894082f6cf7081aefdc1389265c04000812309208c190d75e8c65f7a30e4b7e AS frontend
 FROM cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709
 # El archivo world fija glibc; upgrade por sí solo no reemplaza esa revisión vulnerable.
