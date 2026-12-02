@@ -31,6 +31,14 @@ YAML
 fi
 mapfile -t dependencies < <("${compose[@]}" config --services | grep -vx otel-lgtm)
 "${compose[@]}" up -d --build --wait "${dependencies[@]}"
+if [[ -f local/keycloak/axiz-realm.json ]]; then
+  realm=http://localhost:8180/realms/axiz
+  # El servicio precarga las claves al arrancar. Compose considera iniciado Keycloak antes de importar el realm.
+  ready_keys() { curl -fsS --max-time 3 "$realm/protocol/openid-connect/certs" 2>/dev/null | jq -e '.keys | length > 0' >/dev/null; }
+  for _ in {1..90}; do if ready_keys; then break; fi; sleep 2; done
+  ready_keys
+  token_url="$realm/protocol/openid-connect/token"
+fi
 if [[ "$sample" == sample-settlement-batch ]]; then
   # La finalización del init de LocalStack puede ser posterior al healthcheck del proceso.
   wait_bucket() { "${compose[@]}" exec -T localstack awslocal s3api head-bucket --bucket local-bucket >/dev/null 2>&1; }
@@ -72,17 +80,27 @@ for health in liveness readiness; do
   curl -fsS "$base/actuator/health/$health" | jq -e '.status=="UP"'
 done
 route="$base/v1/orders?status=OPEN"
-[[ $(curl -sS -o /dev/null -w '%{http_code}' "$route") == 401 ]]
-token_url=http://localhost:8180/realms/axiz/protocol/openid-connect/token
-for _ in {1..90}; do
-  if curl -fsS http://localhost:8180/realms/axiz/.well-known/openid-configuration >/dev/null 2>&1; then break; fi
-  sleep 2
-done
+expect_status() {
+  local expected=$1 actual
+  shift
+  # El descubrimiento del emisor comparte una petición en curso y responde 503 con Retry-After.
+  local deadline=$((SECONDS + 45))
+  while :; do
+    actual=$(curl -sS --max-time 15 -o target/native-problem.json -w '%{http_code}' "$@" "$route")
+    if [[ $actual != 503 ]] || (( SECONDS >= deadline )); then break; fi
+    sleep 2
+  done
+  if [[ $actual != "$expected" ]]; then
+    echo "GET $route expected HTTP $expected and received $actual" >&2
+    jq -c '{status,title,type}' target/native-problem.json >&2
+    return 1
+  fi
+}
+expect_status 401
 token() { curl -fsS -u local-client:local-only -d grant_type=client_credentials "$@" "$token_url" | jq -er '.access_token'; }
 limited=$(token)
-[[ $(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $limited" "$route") == 403 ]]
+expect_status 403 -H "Authorization: Bearer $limited"
 reader=$(token -d scope=orders:read)
 # El caso de uso de ejemplo declara explícitamente NOT_IMPLEMENTED hasta que el consumidor lo implemente.
-status=$(curl -sS -o target/native-problem.json -w '%{http_code}' -H "Authorization: Bearer $reader" "$route")
-[[ "$status" == 501 ]]
+expect_status 501 -H "Authorization: Bearer $reader"
 jq -e '.status==501' target/native-problem.json

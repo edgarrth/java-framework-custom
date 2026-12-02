@@ -1,0 +1,12 @@
+{
+  "reflection": [
+    {
+      "type": "com.github.benmanes.caffeine.cache.SSMSA",
+      "fields": [{"name": "FACTORY"}]
+    },
+    {
+      "type": "com.github.benmanes.caffeine.cache.PSWMS",
+      "methods": [{"name": "<init>", "parameterTypes": []}]
+    }
+  ]
+}
