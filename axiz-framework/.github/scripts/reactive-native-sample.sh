@@ -17,4 +17,4 @@ fixture="$acceptance_root/sample-native-orders"
 # (native-maven-plugin), sin escaneos de anotaciones en runtime.
 cd "$fixture"
 ./mvnw -B -ntp spotless:check verify -Daxiz.it.requireDocker=true
-./mvnw -B -ntp -Pnative package native:compile native:test
+AXIZ_CONFIG_ENVIRONMENT=ci ./mvnw -B -ntp -Pnative package native:compile native:test

@@ -149,6 +149,8 @@ jobs:
         working-directory: axiz-framework
         run: .github/scripts/samples.sh
       - name: Imagen nativa y pruebas nativas de cada ejemplo de servicio
+        env:
+          AXIZ_CONFIG_ENVIRONMENT: ci
         working-directory: axiz-framework/target/samples
         run: |
           for sample in sample-orders sample-core sample-gateway sample-ux sample-support \

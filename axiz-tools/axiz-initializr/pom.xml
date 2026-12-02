@@ -21,7 +21,7 @@
 
   <properties>
     <!-- renovate: datasource=docker depName=azul/zulu-openjdk-alpine -->
-    <axiz.initializr.base-image>azul/zulu-openjdk-alpine:25@sha256:fe4cdf0a179283ac4b6a6c262cce2282e39208c3cf869cb2f627288bac4127e0</axiz.initializr.base-image>
+    <axiz.initializr.base-image>azul/zulu-openjdk-alpine:25@sha256:6ded2ff3e20690b4f10196f1400bbd0e5e1b5847caf47759ecf6e2da5f91dca8</axiz.initializr.base-image>
     <axiz.base-package>pe.axiz.initializr</axiz.base-package>
     <axiz.main-class>pe.axiz.initializr.InitializrApplication</axiz.main-class>
   </properties>

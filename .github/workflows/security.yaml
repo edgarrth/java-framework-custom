@@ -107,9 +107,9 @@ jobs:
           - {name: wiremock, recipe: wiremock, image: 'axiz-local/wiremock:3.13.2-r1'}
           - {name: otel-lgtm, recipe: otel-lgtm, image: 'axiz-local/otel-lgtm:2026.11-r1'}
           - {name: ryuk, recipe: ryuk, image: 'axiz-local/ryuk:0.14.0-r1'}
-          - {name: java-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25-jre@sha256:8eaca94dd76729a65ce7d693d8aa84c12f9ae656624ae3b118d6a8d411764cd8'}
-          - {name: initializr-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25@sha256:fe4cdf0a179283ac4b6a6c262cce2282e39208c3cf869cb2f627288bac4127e0'}
-          - {name: native-runtime, recipe: '', image: 'cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7'}
+          - {name: java-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25-jre@sha256:1ab53946e2808c9f4e9cafba116ee54e99f5032e7cf8897d17297b2ff43eed94'}
+          - {name: initializr-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25@sha256:6ded2ff3e20690b4f10196f1400bbd0e5e1b5847caf47759ecf6e2da5f91dca8'}
+          - {name: native-runtime, recipe: '', image: 'cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709'}
     name: image (${{ matrix.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45

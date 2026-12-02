@@ -3,7 +3,7 @@ FROM eclipse-temurin:25-jre-alpine@sha256:e1898fd6a11fc965a994d8ace186fd3585aeb6
 ENV KC_RUN_IN_CONTAINER=true
 # El heap local de pruebas y demo se acota con independencia de la RAM disponible en el host de Docker.
 ENV JAVA_OPTS_KC_HEAP="-Xms64m -Xmx512m"
-RUN apk upgrade --no-cache && apk add --no-cache zlib libcrypto3 libssl3 openssl && addgroup -g 1000 keycloak && adduser -D -u 1000 -G keycloak keycloak
+RUN apk add --no-cache 'libcrypto3>=3.5.10-r0' && apk upgrade --no-cache && apk add --no-cache zlib libcrypto3 libssl3 openssl && addgroup -g 1000 keycloak && adduser -D -u 1000 -G keycloak keycloak
 COPY --from=distribution --chown=1000:1000 /opt/keycloak /opt/keycloak
 # Las descargas fijadas por checksum se intentan en Maven Central y en su espejo oficial de Google
 # (Central limita por IP con 429); el checksum se verifica igual sea cual sea el origen.

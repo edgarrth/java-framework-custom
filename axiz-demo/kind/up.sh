@@ -16,7 +16,7 @@ kind get clusters | grep -qx axiz-demo || kind create cluster --config "$here/cl
 
 # imágenes: Jib al daemon local de Docker y luego al nodo de kind
 for s in "${services[@]}"; do
-  (cd "$root/services/$s" && ./mvnw -q -DskipTests -Daxiz.image.repository="axiz/$s" -Daxiz.image.tag=local jib:dockerBuild)
+  (cd "$root/services/$s" && ./mvnw -q -DskipTests -Daxiz.image.repository="axiz/$s" -Daxiz.image.tag=local compile com.google.cloud.tools:jib-maven-plugin:dockerBuild)
   kind load docker-image "axiz/$s:local" --name axiz-demo
 done
 

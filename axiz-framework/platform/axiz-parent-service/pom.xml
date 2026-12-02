@@ -28,13 +28,13 @@
     <!-- Imágenes base por tag y digest: Renovate fija y actualiza el digest (customManagers del
          preset de axiz); una imagen de release solo se construye desde una base fijada (service-ci) -->
     <!-- renovate: datasource=docker depName=azul/zulu-openjdk-alpine -->
-    <axiz.image.base>azul/zulu-openjdk-alpine:25-jre@sha256:8eaca94dd76729a65ce7d693d8aa84c12f9ae656624ae3b118d6a8d411764cd8</axiz.image.base>
+    <axiz.image.base>azul/zulu-openjdk-alpine:25-jre@sha256:1ab53946e2808c9f4e9cafba116ee54e99f5032e7cf8897d17297b2ff43eed94</axiz.image.base>
     <!-- BlockHound (servicios reactivos) redefine clases del JDK; se ignora donde la JVM no tiene el flag -->
     <!-- acceso nativo: ver Enable-Native-Access más abajo; las pruebas arrancan los mismos servidores Netty -->
     <axiz.test.argLine>-XX:+IgnoreUnrecognizedVMOptions -XX:+AllowRedefinitionToAddDeleteMethods --enable-native-access=ALL-UNNAMED -Djava.security.egd=file:/dev/./urandom</axiz.test.argLine>
     <!-- imágenes nativas: base glibc sin JVM, sin root -->
     <!-- renovate: datasource=docker depName=cgr.dev/chainguard/wolfi-base -->
-    <axiz.image.native-base>cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7</axiz.image.native-base>
+    <axiz.image.native-base>cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709</axiz.image.native-base>
     <jib-native-image-extension.version>0.1.0</jib-native-image-extension.version>
     <axiz.image.tag>${project.version}</axiz.image.tag>
     <!-- Contract-first: ubicación del contrato OpenAPI y paquetes generados -->
