@@ -4,12 +4,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
 import org.springframework.beans.factory.BeanFactory;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import pe.axiz.core.audit.AuditChainState;
 import pe.axiz.core.audit.AuditEvent;
-import pe.axiz.core.outbox.OutboxWriter;
 
 /**
  * Los destinos bloqueantes los invoca exclusivamente el worker acotado de confirmación estricta.
@@ -19,14 +16,11 @@ final class StrictAuditTargets {
 
   static Function<AuditEvent, CompletionStage<Void>> durable(
       BeanFactory beans, AxizAuditProperties properties, AuditIntegritySupport integrity) {
-    var writer = beans.getBean(OutboxWriter.class);
-    var state = beans.getBean(AuditChainState.class);
-    if (state.transactionResource() == null
-        || state.transactionResource() != writer.transactionResource())
-      throw new IllegalArgumentException(
-          "Strict audit head and outbox must share the transaction resource");
+    var independent = beans.getBean(IndependentAuditResources.class);
+    var writer = independent.writer();
+    var state = independent.state();
     var sealer = integrity.sealer("strict-durable", state);
-    var transaction = new TransactionTemplate(beans.getBean(PlatformTransactionManager.class));
+    var transaction = new TransactionTemplate(independent.transactions());
     transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     transaction.setTimeout(
         (int) ((properties.strict().timeout().toNanos() + 999_999_999L) / 1_000_000_000L));

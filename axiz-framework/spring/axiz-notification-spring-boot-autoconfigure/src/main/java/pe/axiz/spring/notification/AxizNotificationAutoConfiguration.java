@@ -6,9 +6,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.messaging.AsyncEventPublisher;
 import pe.axiz.core.messaging.EventFactory;
 import pe.axiz.core.messaging.EventPublisher;
@@ -30,6 +30,7 @@ import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
     })
 @ConditionalOnBooleanProperty(name = "axiz.notification.enabled", matchIfMissing = true)
 @ConditionalOnBean(EventFactory.class)
+@EnableConfigurationProperties(AxizNotificationProperties.class)
 public class AxizNotificationAutoConfiguration {
 
   @Bean
@@ -37,9 +38,8 @@ public class AxizNotificationAutoConfiguration {
   @ConditionalOnImperativeApplication
   @ConditionalOnBean(EventPublisher.class)
   NotificationSender axizNotificationSender(
-      EventFactory events, EventPublisher publisher, Environment env) {
-    return new EventNotificationSender(
-        events, publisher, env.getProperty("axiz.notification.destination", "notifications"));
+      EventFactory events, EventPublisher publisher, AxizNotificationProperties properties) {
+    return new EventNotificationSender(events, publisher, properties.destination());
   }
 
   @Configuration(proxyBeanMethods = false)
@@ -49,9 +49,8 @@ public class AxizNotificationAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     AsyncNotificationSender axizAsyncNotificationSender(
-        EventFactory events, AsyncEventPublisher publisher, Environment env) {
-      return new AsyncEventNotificationSender(
-          events, publisher, env.getProperty("axiz.notification.destination", "notifications"));
+        EventFactory events, AsyncEventPublisher publisher, AxizNotificationProperties properties) {
+      return new AsyncEventNotificationSender(events, publisher, properties.destination());
     }
 
     @Bean

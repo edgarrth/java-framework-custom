@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -21,15 +22,32 @@ import pe.axiz.core.resilience.TimeoutSettings;
  * de servicios HTTP de las interfaces {@code @HttpExchange} y etiqueta métricas, trazas, logs y
  * errores.
  *
+ * @param json excepciones de claves duplicadas por cliente nombrado
  * @param clients clientes por nombre
  * @param tokenRenewBefore los tokens de client-credentials se renuevan cuando les queda menos que
  *     esto
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.http-client")
 public record AxizHttpClientProperties(
-    @DefaultValue Map<String, Client> clients, @DefaultValue("60s") Duration tokenRenewBefore) {
+    @DefaultValue Json json,
+    @DefaultValue("true") Boolean enabled,
+    @DefaultValue Map<String, Client> clients,
+    @DefaultValue("60s") Duration tokenRenewBefore) {
   public AxizHttpClientProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     clients = Collections.unmodifiableMap(new LinkedHashMap<>(clients));
+  }
+
+  /**
+   * Excepciones explícitas de clientes HTTP salientes.
+   *
+   * @param duplicateKeyExceptions nombres de clientes autorizados a aceptar claves JSON duplicadas
+   */
+  public record Json(@DefaultValue Set<String> duplicateKeyExceptions) {
+    public Json {
+      duplicateKeyExceptions = Set.copyOf(duplicateKeyExceptions);
+    }
   }
 
   /**
@@ -64,6 +82,11 @@ public record AxizHttpClientProperties(
       @DefaultValue("50") int maxConnections,
       @Nullable String sslBundle,
       @DefaultValue("false") boolean revealCardData) {
+    @Override
+    public String toString() {
+      return "Client[redactado]";
+    }
+
     public Client {
       propagateHeaders = List.copyOf(propagateHeaders);
     }
@@ -216,6 +239,11 @@ public record AxizHttpClientProperties(
       @Nullable String audience,
       @Nullable String apiKeyHeader,
       @Nullable String apiKeyRef) {
+    @Override
+    public String toString() {
+      return "Auth[redactado]";
+    }
+
     public Auth {
       scopes = List.copyOf(scopes);
     }

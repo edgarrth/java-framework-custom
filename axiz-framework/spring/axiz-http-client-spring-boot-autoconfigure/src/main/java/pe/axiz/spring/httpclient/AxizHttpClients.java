@@ -53,7 +53,10 @@ public final class AxizHttpClients implements AutoCloseable {
   public synchronized void configure(ClientSettings s, RestClient.Builder builder) {
     if (closed) throw new IllegalStateException("HTTP client factory is closed");
     JsonMapper mapper =
-        CardDataClientMapper.forClient(mappers.get(), registry.revealCardData(s.name()));
+        CardDataClientMapper.forClient(
+            mappers.get(),
+            registry.revealCardData(s.name()),
+            registry.allowDuplicateKeys(s.name()));
     builder.configureMessageConverters(
         converters ->
             converters

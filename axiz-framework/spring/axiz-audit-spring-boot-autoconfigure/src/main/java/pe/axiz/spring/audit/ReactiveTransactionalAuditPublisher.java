@@ -37,6 +37,9 @@ import reactor.core.publisher.Mono;
 public final class ReactiveTransactionalAuditPublisher
     implements ReactiveAuditPublisher, AuditIntegrityMetrics {
   private final Function<AuditEvent, Mono<Void>> append;
+  private final Function<AuditEvent, Mono<Void>> failureAppend;
+  private final Function<AuditEvent, Mono<AuditEvent>> failureSeal;
+  private final AtomicLong failureSequence = new AtomicLong();
   private final ReactiveAuditPublisher fallback;
   private final AuditOutsideTransaction outside;
   private final TransactionalOperator failures;
@@ -70,7 +73,12 @@ public final class ReactiveTransactionalAuditPublisher
     var definition =
         new DefaultTransactionDefinition(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     definition.setTimeout((int) ((failureTimeout.toNanos() + 999_999_999L) / 1_000_000_000L));
-    this.failures = TransactionalOperator.create(Objects.requireNonNull(transactions), definition);
+    this.failures =
+        TransactionalOperator.create(
+            builder.failureResources == null
+                ? transactions
+                : builder.failureResources.transactions(),
+            definition);
 
     if (state.transactionResource() == null
         || state.transactionResource() != outbox.transactionResource())
@@ -91,6 +99,24 @@ public final class ReactiveTransactionalAuditPublisher
     this.append =
         event -> outbox.write(destination, TransactionalAuditPublisher.envelope(event), "audit");
 
+    var independent = builder.failureResources;
+    var failureState = independent == null ? state : independent.state();
+    var failureWriter = independent == null ? outbox : independent.writer();
+    var failureChain = independent == null ? chain : Objects.requireNonNull(builder.failureChain);
+    this.failureSeal =
+        event ->
+            calculator.enabled()
+                ? failureState
+                    .advance(failureChain, head -> calculator.next(event, head, null))
+                    .map(
+                        position -> {
+                          failureSequence.accumulateAndGet(position.sequence(), Math::max);
+                          return event.withIntegrity(position);
+                        })
+                : Mono.just(event);
+    this.failureAppend =
+        event ->
+            failureWriter.write(destination, TransactionalAuditPublisher.envelope(event), "audit");
     this.fallback = fallback;
     this.outside = outside;
   }
@@ -175,7 +201,13 @@ public final class ReactiveTransactionalAuditPublisher
 
   @Override
   public Map<String, Long> chainSequences() {
-    return Map.of("durable", sequence.get(), "degradation", degradation.sequence());
+    return Map.of(
+        "durable",
+        sequence.get(),
+        "durable-failure",
+        failureSequence.get(),
+        "degradation",
+        degradation.sequence());
   }
 
   public long notConfirmedCount() {
@@ -225,12 +257,13 @@ public final class ReactiveTransactionalAuditPublisher
                                     });
                                 registered.set(true);
                                 attempt.requireRunning();
-                                return seal.apply(event)
+                                return failureSeal
+                                    .apply(event)
                                     .map(attempt::remember)
                                     .flatMap(
                                         signed -> {
                                           attempt.requireRunning();
-                                          return append
+                                          return failureAppend
                                               .apply(signed)
                                               .then(Mono.fromRunnable(attempt::requireRunning));
                                         });
@@ -274,6 +307,8 @@ public final class ReactiveTransactionalAuditPublisher
    * Estado mutable de construcción; se usa un builder por operación, nunca como estado compartido.
    */
   public static final class Builder {
+    private @Nullable ReactiveIndependentAuditResources failureResources = null;
+    private @Nullable String failureChain = null;
     private @Nullable ReactiveOutboxWriter outbox = null;
     private @Nullable String destination = null;
     private @Nullable ReactiveAuditPublisher fallback = null;
@@ -293,6 +328,12 @@ public final class ReactiveTransactionalAuditPublisher
         justification = "Borrowed outbox port must share the transaction resource and lifecycle.")
     public Builder outbox(ReactiveOutboxWriter value) {
       this.outbox = value;
+      return this;
+    }
+
+    public Builder failures(ReactiveIndependentAuditResources resources, String chain) {
+      this.failureResources = Objects.requireNonNull(resources);
+      this.failureChain = Objects.requireNonNull(chain);
       return this;
     }
 

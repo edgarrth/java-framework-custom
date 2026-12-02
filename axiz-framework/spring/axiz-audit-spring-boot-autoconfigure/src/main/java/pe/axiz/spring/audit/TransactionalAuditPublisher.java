@@ -55,6 +55,8 @@ public final class TransactionalAuditPublisher
   private final String destination;
   private final AuditPublisher fallback;
   private final AuditOutsideTransaction outside;
+  private final OutboxWriter failureOutbox;
+  private final AuditSealer failureSealer;
   private final TransactionTemplate failures;
   private final AuditSealer durable;
   private final AuditSealer degradation;
@@ -80,7 +82,14 @@ public final class TransactionalAuditPublisher
       throw new IllegalArgumentException("Invalid audit failure timeout or concurrency");
     this.failureSlots = new Semaphore(concurrency);
     this.failureTimeout = timeout;
-    this.failures = new TransactionTemplate(Objects.requireNonNull(transactions));
+    this.failureOutbox = builder.failureOutbox == null ? outbox : builder.failureOutbox;
+    this.failureSealer = builder.failureSealer == null ? durable : builder.failureSealer;
+    if (failureSealer.transactionResource() == null
+        || failureSealer.transactionResource() != failureOutbox.transactionResource())
+      throw new IllegalArgumentException("Failure audit head and outbox must share their resource");
+    this.failures =
+        new TransactionTemplate(
+            builder.failureTransactions == null ? transactions : builder.failureTransactions);
     this.failures.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     this.failures.setTimeout((int) ((timeout.toNanos() + 999_999_999L) / 1_000_000_000L));
     this.outbox = outbox;
@@ -148,7 +157,13 @@ public final class TransactionalAuditPublisher
 
   @Override
   public Map<String, Long> chainSequences() {
-    return Map.of("durable", durable.sequence(), "degradation", degradation.sequence());
+    return Map.of(
+        "durable",
+        durable.sequence(),
+        "durable-failure",
+        failureSealer.sequence(),
+        "degradation",
+        degradation.sequence());
   }
 
   public long notConfirmedCount() {
@@ -185,9 +200,9 @@ public final class TransactionalAuditPublisher
                           }
                         });
                     attempt.requireRunning();
-                    AuditEvent signed = attempt.remember(durable.seal(event));
+                    AuditEvent signed = attempt.remember(failureSealer.seal(event));
                     attempt.requireRunning();
-                    outbox.write(destination, envelope(signed), "audit");
+                    failureOutbox.write(destination, envelope(signed), "audit");
                     attempt.requireRunning();
                   });
               return null;
@@ -310,6 +325,20 @@ public final class TransactionalAuditPublisher
     private int concurrency = 0;
     private @Nullable AuditSealer durable = null;
     private @Nullable AuditSealer degradation = null;
+
+    private @Nullable OutboxWriter failureOutbox;
+    private @Nullable AuditSealer failureSealer;
+    private @Nullable PlatformTransactionManager failureTransactions;
+
+    /**
+     * Recursos independientes solo para fallos; el éxito permanece en la transacción de negocio.
+     */
+    public Builder failures(IndependentAuditResources resources, AuditSealer sealer) {
+      this.failureOutbox = resources.writer();
+      this.failureTransactions = resources.transactions();
+      this.failureSealer = Objects.requireNonNull(sealer);
+      return this;
+    }
 
     private Builder() {}
 

@@ -3,9 +3,9 @@ package pe.axiz.payments.history.adapter.in.rest;
 import java.time.ZoneOffset;
 import pe.axiz.core.api.Page;
 import pe.axiz.core.money.Money;
-import pe.axiz.payments.history.adapter.in.rest.model.PaymentHistoryItem;
-import pe.axiz.payments.history.adapter.in.rest.model.PaymentHistoryPage;
-import pe.axiz.payments.history.adapter.in.rest.model.PaymentStatus;
+import pe.axiz.payments.history.adapter.in.rest.generated.model.PaymentHistoryItem;
+import pe.axiz.payments.history.adapter.in.rest.generated.model.PaymentHistoryPage;
+import pe.axiz.payments.history.adapter.in.rest.generated.model.PaymentStatus;
 import pe.axiz.payments.history.domain.PaymentHistory;
 
 /**

@@ -1,0 +1,21 @@
+{
+  "properties": [
+    {
+      "name": "axiz.config.parameter-store.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Activa la importación de Parameter Store antes de Config Data.",
+      "defaultValue": false
+    },
+    {
+      "name": "axiz.config.parameter-store.application",
+      "type": "java.lang.String",
+      "description": "Nombre de la aplicación en Parameter Store; obligatorio al activar la importación."
+    },
+    {
+      "name": "axiz.config.parameter-store.prefix",
+      "type": "java.lang.String",
+      "description": "Prefijo de las rutas de Parameter Store.",
+      "defaultValue": "/axiz"
+    }
+  ]
+}

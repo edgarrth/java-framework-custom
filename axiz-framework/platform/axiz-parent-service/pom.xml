@@ -34,14 +34,13 @@
     <axiz.test.argLine>-XX:+IgnoreUnrecognizedVMOptions -XX:+AllowRedefinitionToAddDeleteMethods --enable-native-access=ALL-UNNAMED -Djava.security.egd=file:/dev/./urandom</axiz.test.argLine>
     <!-- imágenes nativas: base glibc sin JVM, sin root -->
     <!-- renovate: datasource=docker depName=cgr.dev/chainguard/wolfi-base -->
-    <axiz.image.native-base>cgr.dev/chainguard/wolfi-base@sha256:7135c6a5e9f29b2542aaefee63d474973312bfdea95555963aef0e648210e4d2</axiz.image.native-base>
+    <axiz.image.native-base>cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7</axiz.image.native-base>
     <jib-native-image-extension.version>0.1.0</jib-native-image-extension.version>
     <axiz.image.tag>${project.version}</axiz.image.tag>
     <!-- Contract-first: ubicación del contrato OpenAPI y paquetes generados -->
     <axiz.openapi.contract>${project.basedir}/src/main/openapi/openapi.yaml</axiz.openapi.contract>
-    <axiz.openapi.api-package>${axiz.base-package}.api</axiz.openapi.api-package>
-    <axiz.openapi.model-package>${axiz.base-package}.api.model</axiz.openapi.model-package>
-    <axiz.base-package>pe.axiz.service</axiz.base-package>
+    <axiz.openapi.api-package>${axiz.base-package}.generated.api</axiz.openapi.api-package>
+    <axiz.openapi.model-package>${axiz.base-package}.generated.api.model</axiz.openapi.model-package>
     <openapi-generator.version>7.25.0</openapi-generator.version>
   </properties>
 
@@ -122,7 +121,8 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <configuration>
-          <jvmArguments>-Djava.security.egd=file:/dev/./urandom</jvmArguments>
+          <mainClass>${axiz.main-class}</mainClass>
+          <jvmArguments>-Djava.security.egd=file:/dev/./urandom -XX:+DisableAttachMechanism -XX:-HeapDumpOnOutOfMemoryError -XX:-CreateCoredumpOnCrash -XX:-HeapDumpBeforeFullGC -XX:-HeapDumpAfterFullGC -XX:-ManagementServer</jvmArguments>
         </configuration>
         <executions>
           <execution>
@@ -199,6 +199,12 @@
           <container>
             <user>65532:65532</user>
             <jvmFlags>
+              <jvmFlag>-XX:+DisableAttachMechanism</jvmFlag>
+              <jvmFlag>-XX:-HeapDumpOnOutOfMemoryError</jvmFlag>
+              <jvmFlag>-XX:-CreateCoredumpOnCrash</jvmFlag>
+              <jvmFlag>-XX:-HeapDumpBeforeFullGC</jvmFlag>
+              <jvmFlag>-XX:-HeapDumpAfterFullGC</jvmFlag>
+              <jvmFlag>-XX:-ManagementServer</jvmFlag>
               <jvmFlag>-XX:MaxRAMPercentage=75</jvmFlag>
               <jvmFlag>-XX:+ExitOnOutOfMemoryError</jvmFlag>
               <jvmFlag>-Djava.security.egd=file:/dev/./urandom</jvmFlag>
@@ -219,6 +225,81 @@
   </build>
 
   <profiles>
+    <profile>
+      <id>service-contract</id>
+      <activation><property><name>packaging</name><value>jar</value></property></activation>
+      <build><plugins><plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>validate-axiz.base-package</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireProperty>
+                  <property>axiz.base-package</property>
+                  <regex>(?!.*(?:^|\.)(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|null|_)(?:\.|$))[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}]*(?:\.[\p{javaJavaIdentifierStart}][\p{javaJavaIdentifierPart}]*)*</regex>
+                  <regexMessage>axiz.base-package debe respetar el contrato de paquetes, clase de arranque y umbral de mutación del servicio.</regexMessage>
+                </requireProperty>
+              </rules>
+            </configuration>
+          </execution>
+          <execution>
+            <id>validate-axiz.main-class</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireProperty>
+                  <property>axiz.main-class</property>
+                  <regex>(?!.*(?:^|\.)(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|null|_)(?:\.|$))\Q${axiz.base-package}\E\.[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*</regex>
+                  <regexMessage>axiz.main-class debe respetar el contrato de paquetes, clase de arranque y umbral de mutación del servicio.</regexMessage>
+                </requireProperty>
+              </rules>
+            </configuration>
+          </execution>
+          <execution>
+            <id>validate-axiz.openapi.api-package</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireProperty>
+                  <property>axiz.openapi.api-package</property>
+                  <regex>(?!.*(?:^|\.)(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|null|_)(?:\.|$))\Q${axiz.base-package}\E\.(?:[A-Za-z_$][A-Za-z0-9_$]*\.)*generated(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*</regex>
+                  <regexMessage>axiz.openapi.api-package debe respetar el contrato de paquetes, clase de arranque y umbral de mutación del servicio.</regexMessage>
+                </requireProperty>
+              </rules>
+            </configuration>
+          </execution>
+          <execution>
+            <id>validate-axiz.openapi.model-package</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireProperty>
+                  <property>axiz.openapi.model-package</property>
+                  <regex>(?!.*(?:^|\.)(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|null|_)(?:\.|$))\Q${axiz.base-package}\E\.(?:[A-Za-z_$][A-Za-z0-9_$]*\.)*generated(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*</regex>
+                  <regexMessage>axiz.openapi.model-package debe respetar el contrato de paquetes, clase de arranque y umbral de mutación del servicio.</regexMessage>
+                </requireProperty>
+              </rules>
+            </configuration>
+          </execution>
+          <execution>
+            <id>validate-axiz.mutation.threshold</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireProperty>
+                  <property>axiz.mutation.threshold</property>
+                  <regex>(?:8[1-9]|9[0-9]|100)</regex>
+                  <regexMessage>axiz.mutation.threshold debe respetar el contrato de paquetes, clase de arranque y umbral de mutación del servicio.</regexMessage>
+                </requireProperty>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin></plugins></build>
+    </profile>
     <!-- Contract-first: genera las interfaces de la API y los modelos a partir de src/main/openapi/openapi.yaml -->
     <profile>
       <id>openapi</id>
@@ -308,11 +389,18 @@
     <!-- Imagen nativa de GraalVM: ./mvnw -Pnative native:compile (o spring-boot:build-image) -->
     <profile>
       <id>native</id>
+      <dependencies>
+        <dependency><groupId>pe.axiz</groupId><artifactId>axiz-foundation-native</artifactId></dependency>
+      </dependencies>
       <build>
         <plugins>
           <plugin>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-maven-plugin</artifactId>
+            <!-- También se aplica a la invocación directa spring-boot:process-aot (default-cli). -->
+            <configuration>
+              <jvmArguments>-Djava.security.egd=file:/dev/./urandom -XX:+DisableAttachMechanism -XX:-HeapDumpOnOutOfMemoryError -XX:-CreateCoredumpOnCrash -XX:-HeapDumpBeforeFullGC -XX:-HeapDumpAfterFullGC -XX:-ManagementServer</jvmArguments>
+            </configuration>
             <executions>
               <execution>
                 <id>process-aot</id>
@@ -388,6 +476,27 @@
       <id>quality</id>
       <build>
         <plugins>
+          <plugin>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-maven</artifactId>
+            <configuration>
+              <targetClasses><param>${axiz.base-package}.*</param></targetClasses>
+              <excludedClasses>
+                <param>${axiz.base-package}.generated.*</param>
+                <param>${axiz.base-package}.*.generated.*</param>
+                <param>${axiz.main-class}</param>
+              </excludedClasses>
+              <exportLineCoverage>true</exportLineCoverage>
+              <failWhenNoMutations>true</failWhenNoMutations>
+            </configuration>
+            <executions>
+              <execution>
+                <id>service-mutation-coverage</id>
+                <phase>verify</phase>
+                <goals><goal>mutationCoverage</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-checkstyle-plugin</artifactId>

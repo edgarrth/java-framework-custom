@@ -26,6 +26,7 @@ import pe.axiz.spring.jdbc.SpringConnectionProvider;
 import pe.axiz.spring.jdbc.SpringTransactionRunner;
 import pe.axiz.spring.jdbc.SqlDialects;
 import pe.axiz.spring.outbox.OutboxRelayTransactions;
+import pe.axiz.spring.outbox.properties.AxizOutboxStoreProperties;
 
 /**
  * Solo persistencia JDBC; la planificación y los presupuestos del relay pertenecen a la base
@@ -43,15 +44,16 @@ import pe.axiz.spring.outbox.OutboxRelayTransactions;
     })
 @ConditionalOnBooleanProperty(name = "axiz.outbox.enabled", matchIfMissing = true)
 @ConditionalOnProperty(name = "axiz.outbox.store", havingValue = "jdbc", matchIfMissing = true)
-@EnableConfigurationProperties(AxizOutboxJdbcProperties.class)
+@EnableConfigurationProperties({AxizOutboxJdbcProperties.class, AxizOutboxStoreProperties.class})
 public class AxizOutboxJdbcAutoConfiguration {
   @Bean
-  SchemaInitializer axizOutboxSchema(DataSource dataSource, AxizOutboxJdbcProperties p) {
+  SchemaInitializer axizOutboxSchema(
+      DataSource dataSource, AxizOutboxJdbcProperties p, AxizOutboxStoreProperties store) {
     return new SchemaInitializer(
         dataSource,
         "outbox",
         p.initializeSchema(),
-        Map.of("axiz_outbox", p.table(), "axiz_audit_chain", p.auditChainTable()));
+        Map.of("axiz_outbox", store.table(), "axiz_audit_chain", store.auditChainTable()));
   }
 
   @Bean
@@ -59,7 +61,7 @@ public class AxizOutboxJdbcAutoConfiguration {
   OutboxStore axizOutboxStore(
       DataSource dataSource,
       PlatformTransactionManager tx,
-      AxizOutboxJdbcProperties p,
+      AxizOutboxStoreProperties p,
       SchemaInitializer axizOutboxSchema) {
     Dialect dialect = SqlDialects.isH2(dataSource) ? Dialect.H2 : Dialect.POSTGRESQL;
     OutboxStore store =
@@ -75,7 +77,7 @@ public class AxizOutboxJdbcAutoConfiguration {
   @ConditionalOnMissingBean(AuditChainState.class)
   AuditChainState axizJdbcAuditChainState(
       DataSource dataSource,
-      AxizOutboxJdbcProperties p,
+      AxizOutboxStoreProperties p,
       ObjectProvider<Clock> clocks,
       SchemaInitializer axizOutboxSchema) {
     return new JdbcAuditChainState(

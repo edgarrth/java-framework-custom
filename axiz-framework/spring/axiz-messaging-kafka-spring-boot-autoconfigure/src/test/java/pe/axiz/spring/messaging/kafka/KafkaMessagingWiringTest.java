@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static pe.axiz.spring.messaging.kafka.KafkaSettingsFixture.settings;
 
 import io.micrometer.observation.ObservationRegistry;
 import java.nio.ByteBuffer;
@@ -30,15 +31,16 @@ import pe.axiz.core.messaging.DeliveryDecision;
 import pe.axiz.core.messaging.EventDispatcher;
 import pe.axiz.core.messaging.EventEnvelope;
 import pe.axiz.spring.messaging.AxizMessagingAutoConfiguration;
-import pe.axiz.spring.messaging.AxizMessagingProperties;
 import pe.axiz.spring.messaging.EventPublisherAdapter;
 import pe.axiz.spring.messaging.ObservedDispatcher;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 class KafkaMessagingWiringTest {
   // --- Kafka ---------------------------------------------------------------------------------
 
   private static AxizMessagingProperties properties(Duration deferInterval) {
     return new AxizMessagingProperties(
+        true,
         null,
         "",
         Map.of(),
@@ -71,7 +73,9 @@ class KafkaMessagingWiringTest {
         null,
         2,
         ".dlq",
-        Duration.ofSeconds(1));
+        Duration.ofSeconds(1),
+        2,
+        256);
   }
 
   @Test
@@ -83,7 +87,7 @@ class KafkaMessagingWiringTest {
     Map<String, Object> iam =
         AxizMessagingKafkaAutoConfiguration.common(
             kafka(null, true),
-            env,
+            settings(env),
             authentication(),
             null,
             pe.axiz.spring.kafka.KafkaConnectionProperties.ClientKind.PRODUCER);
@@ -94,7 +98,7 @@ class KafkaMessagingWiringTest {
     Map<String, Object> plain =
         AxizMessagingKafkaAutoConfiguration.common(
             kafka("local:9092", false),
-            env,
+            settings(env),
             authentication(),
             null,
             pe.axiz.spring.kafka.KafkaConnectionProperties.ClientKind.PRODUCER);
@@ -107,9 +111,10 @@ class KafkaMessagingWiringTest {
     AxizMessagingKafkaProperties p = kafka("localhost:9092", false);
     AxizMessagingKafkaAutoConfiguration config = new AxizMessagingKafkaAutoConfiguration();
     Map<String, Object> producerProperties =
-        config.axizKafkaProducerProperties(p, new MockEnvironment(), authentication(), null);
+        config.axizKafkaProducerProperties(
+            p, settings(new MockEnvironment()), authentication(), null);
     KafkaProducer<String, byte[]> producer =
-        config.axizKafkaProducer(producerProperties, localEnvironment());
+        config.axizKafkaProducer(producerProperties, settings(localEnvironment()));
     try {
       EventPublisherAdapter adapter =
           config.axizKafkaPublisherAdapter(producer, p, producerProperties);
@@ -128,7 +133,7 @@ class KafkaMessagingWiringTest {
             .axizKafkaConsumers(
                 p,
                 properties(Duration.ofSeconds(10)),
-                localEnvironment().withProperty("spring.application.name", "payments"),
+                settings(localEnvironment().withProperty("spring.application.name", "payments")),
                 dispatcherAnswering(DeliveryDecision.ACK, new AtomicInteger()),
                 authentication(),
                 null);

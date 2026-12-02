@@ -105,6 +105,8 @@ class ConfigurationSnapshotsTest {
 
   private static Object validArgument(Class<?> owner, RecordComponent component) {
     String name = component.getName();
+    if (owner.getName().equals("pe.axiz.spring.messaging.kafka.AxizMessagingKafkaProperties")
+        && name.equals("sendWorkers")) return 2;
     if (owner == TypePolicy.class) {
       return switch (name) {
         case "profile" -> "dni.pe";

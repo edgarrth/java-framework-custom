@@ -8,17 +8,26 @@ import java.util.Set;
 public final class ServiceRoles {
   private ServiceRoles() {}
 
+  public static final String EVENT_PROCESSOR = "event-processor";
+
   public static final Set<String> ROLES =
-      Set.of("business", "core", "gateway", "ux", "support", "event-processor", "batch");
+      Set.of("business", "core", "gateway", "ux", "support", EVENT_PROCESSOR, "batch");
   private static final Map<String, Set<String>> CALLS =
       Map.of(
-          "business", Set.of("business", "core", "gateway", "support"),
-          "core", Set.of("internal-system"),
-          "gateway", Set.of("external-system"),
-          "ux", Set.of("business", "support"),
-          "support", Set.of("commodity-provider"),
-          "event-processor", Set.of("business", "core", "gateway", "support"),
-          "batch", Set.of("business", "core", "gateway", "support"));
+          "business",
+          Set.of("business", "core", "gateway", "support"),
+          "core",
+          Set.of("internal-system"),
+          "gateway",
+          Set.of("external-system"),
+          "ux",
+          Set.of("business", "support"),
+          "support",
+          Set.of("commodity-provider"),
+          EVENT_PROCESSOR,
+          Set.of("business", "core", "gateway", "support"),
+          "batch",
+          Set.of("business", "core", "gateway", "support"));
 
   public static void requireCall(String from, String to) {
     if (!CALLS.getOrDefault(from, Set.of()).contains(to))
@@ -35,7 +44,7 @@ public final class ServiceRoles {
     String suffix =
         switch (role) {
           case "core", "gateway", "ux", "support", "batch" -> "-" + role;
-          case "event-processor" -> "-processor";
+          case EVENT_PROCESSOR -> "-processor";
           case "business" -> "";
           default -> null;
         };

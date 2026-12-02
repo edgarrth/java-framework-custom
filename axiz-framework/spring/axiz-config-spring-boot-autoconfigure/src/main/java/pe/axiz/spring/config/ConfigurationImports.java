@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.util.StringUtils;
@@ -15,10 +16,13 @@ import org.springframework.util.StringUtils;
 public final class ConfigurationImports {
   private ConfigurationImports() {}
 
-  public static void append(ConfigurableEnvironment env, String sourceName, List<String> imports) {
+  public static void append(
+      ConfigurableEnvironment env,
+      String sourceName,
+      List<String> imports,
+      @Nullable String existing) {
     if (imports.isEmpty()) return;
     List<String> merged = new ArrayList<>();
-    String existing = env.getProperty("spring.config.import");
     if (StringUtils.hasText(existing))
       merged.addAll(
           Arrays.stream(existing.split(",", -1))

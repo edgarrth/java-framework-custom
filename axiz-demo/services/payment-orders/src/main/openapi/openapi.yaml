@@ -5,11 +5,10 @@ info:
   description: Owner of payment orders (fictitious payment processor of the axiz demo).
 tags:
   - name: payment-orders
-# Invocadores con payments:channel, payments:read o payments:process; el servicio verifica cuál.
-security: [{oauth2: []}]
 paths:
   /v1/payment-orders:
     post:
+      security: [{oauth2: ["payments:channel"]}]
       operationId: createPaymentOrder
       tags: [payment-orders]
       summary: Registers a payment order
@@ -34,6 +33,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
     get:
+      security: [{oauth2: ["payments:channel"]}, {oauth2: ["payments:read"]}, {oauth2: ["payments:process"]}]
       operationId: listPaymentOrders
       tags: [payment-orders]
       summary: Payment orders of a customer
@@ -55,8 +55,9 @@ paths:
               schema: {$ref: '#/components/schemas/Problem'}
   /v1/payment-orders/{orderId}:
     parameters:
-      - {name: orderId, in: path, required: true, schema: {type: string}}
+      - {name: orderId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$'}}
     get:
+      security: [{oauth2: ["payments:channel"]}, {oauth2: ["payments:read"]}, {oauth2: ["payments:process"]}]
       operationId: getPaymentOrder
       tags: [payment-orders]
       summary: Gets a payment order
@@ -74,13 +75,13 @@ paths:
               schema: {$ref: '#/components/schemas/Problem'}
   /v1/payment-orders/{orderId}/status:
     parameters:
-      - {name: orderId, in: path, required: true, schema: {type: string}}
+      - {name: orderId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$'}}
     post:
+      security: [{oauth2: ["payments:process"]}]
       operationId: changePaymentOrderStatus
       tags: [payment-orders]
       summary: Moves the order to its next status (used by the payment process)
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
+      description: Repeating the current status returns the order without publishing another event. No idempotency key is consumed.
       requestBody:
         required: true
         content:
@@ -121,7 +122,7 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      schema: {type: string, maxLength: 64}
+      schema: {type: string, minLength: 1, maxLength: 64, pattern: '^.*\S.*$'}
   schemas:
     PaymentStatus:
       type: string

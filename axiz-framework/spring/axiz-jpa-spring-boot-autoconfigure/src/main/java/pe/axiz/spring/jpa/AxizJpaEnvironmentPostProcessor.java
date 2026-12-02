@@ -6,10 +6,12 @@ import java.util.Locale;
 import java.util.Map;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import pe.axiz.core.commons.Environments;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Valores por defecto de JPA y del pool; los cambios de esquema en producción requieren migraciones
@@ -47,10 +49,16 @@ public class AxizJpaEnvironmentPostProcessor implements EnvironmentPostProcessor
     d.put("spring.jpa.properties.hibernate.query.in_clause_parameter_padding", "true");
     d.put("spring.flyway.locations", "classpath:db/migration");
     d.put("spring.datasource.hikari.maximum-pool-size", "20");
-    String jdbcUrl = env.getProperty("spring.datasource.url", "");
+    String jdbcUrl =
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("spring.datasource.url", String.class)
+            .orElseGet(() -> "");
     if (jdbcUrl.startsWith("jdbc:postgresql:"))
       d.put("spring.datasource.hikari.data-source-properties.sslmode", "verify-full");
-    String flywayUrl = env.getProperty("spring.flyway.url", jdbcUrl);
+    String flywayUrl =
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("spring.flyway.url", String.class)
+            .orElseGet(() -> jdbcUrl);
     if (flywayUrl.startsWith("jdbc:postgresql:"))
       d.put("spring.flyway.jdbc-properties.sslmode", "verify-full");
     env.getPropertySources().addLast(new MapPropertySource(SOURCE, d));
@@ -59,13 +67,24 @@ public class AxizJpaEnvironmentPostProcessor implements EnvironmentPostProcessor
   }
 
   private static void verifyLogging(ConfigurableEnvironment env) {
-    if (Environments.allowsInMemoryState(env.getProperty("axiz.config.environment"))) return;
-    if (env.getProperty("spring.jpa.show-sql", Boolean.class, false)
-        || env.getProperty("spring.jpa.properties.hibernate.show_sql", Boolean.class, false)) {
+    if (Environments.allowsInMemoryState(
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("axiz.config.environment", String.class)
+            .orElse(null))) return;
+    if (ConfigurationBindingPrivacy.binder(env)
+            .bind("spring.jpa.show-sql", Boolean.class)
+            .orElseGet(() -> false)
+        || ConfigurationBindingPrivacy.binder(env)
+            .bind("spring.jpa.properties.hibernate.show-sql", Boolean.class)
+            .orElseGet(() -> false)) {
       throw new IllegalStateException("Hibernate SQL output is forbidden in deployed environments");
     }
+    var levels =
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("logging.level", Bindable.mapOf(String.class, String.class))
+            .orElseGet(Map::of);
     for (String logger : SENSITIVE_LOGGERS) {
-      if (!"OFF".equalsIgnoreCase(env.getProperty("logging.level." + logger, "OFF"))) {
+      if (!"OFF".equalsIgnoreCase(levels.getOrDefault(logger, "OFF"))) {
         throw new IllegalStateException(
             "logging.level."
                 + logger
@@ -76,8 +95,15 @@ public class AxizJpaEnvironmentPostProcessor implements EnvironmentPostProcessor
 
   static void verifyDdl(ConfigurableEnvironment env) {
     String ddl =
-        env.getProperty("spring.jpa.hibernate.ddl-auto", "validate").toLowerCase(Locale.ROOT);
-    boolean local = Environments.allowsInMemoryState(env.getProperty("axiz.config.environment"));
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("spring.jpa.hibernate.ddl-auto", String.class)
+            .orElseGet(() -> "validate")
+            .toLowerCase(Locale.ROOT);
+    boolean local =
+        Environments.allowsInMemoryState(
+            ConfigurationBindingPrivacy.binder(env)
+                .bind("axiz.config.environment", String.class)
+                .orElse(null));
     if (!local && FORBIDDEN_DDL.contains(ddl)) {
       throw new IllegalStateException(
           "spring.jpa.hibernate.ddl-auto="

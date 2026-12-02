@@ -31,6 +31,7 @@ import pe.axiz.core.sequence.ResetPolicy;
 import pe.axiz.kit.r2dbc.ReactiveSql;
 import pe.axiz.kit.r2dbc.SqlParams;
 import pe.axiz.quality.containers.TestContainerImages;
+import pe.axiz.spring.foundation.IndependentPoolPolicy;
 import pe.axiz.spring.foundation.ReactiveInfrastructureBootstrap;
 import pe.axiz.spring.r2dbc.DatabaseClientReactiveSql;
 import pe.axiz.spring.sequence.AxizSequenceAutoConfiguration;
@@ -90,6 +91,8 @@ class PostgresSequenceIT {
   private static ReactiveSequences sequences(String name, int blockSize) {
     var properties =
         new AxizSequenceProperties(
+            true,
+            new IndependentPoolPolicy(2, Duration.ofSeconds(5)),
             "r2dbc",
             Map.of(
                 name,

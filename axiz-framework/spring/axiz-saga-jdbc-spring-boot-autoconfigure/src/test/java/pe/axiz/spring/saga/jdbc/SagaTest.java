@@ -1,5 +1,6 @@
 package pe.axiz.spring.saga.jdbc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,6 +33,49 @@ import pe.axiz.core.saga.SagaStepRejectedException;
 import pe.axiz.spring.saga.AxizSagaAutoConfiguration;
 
 class SagaTest {
+
+  @Test
+  void rejectsUnboundedStatementBudgetsAndAcceptsTheUpperBoundary() {
+    for (String value : List.of("0s", "-1s", "60001ms")) {
+      runner("invalid-budget")
+          .withPropertyValues("axiz.saga.statement-timeout=" + value)
+          .run(
+              ctx ->
+                  assertThat(ctx)
+                      .hasFailed()
+                      .getFailure()
+                      .hasStackTraceContaining("axiz.saga.statement-timeout"));
+    }
+    runner("maximum-budget")
+        .withPropertyValues("axiz.saga.statement-timeout=1m")
+        .run(
+            ctx ->
+                assertThat(ctx.getBean(AxizSagaJdbcProperties.class).statementTimeout())
+                    .isEqualTo(Duration.ofMinutes(1)));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new AxizSagaJdbcProperties(
+                "axiz_saga",
+                pe.axiz.spring.jdbc.SchemaInitializer.Mode.EMBEDDED,
+                new pe.axiz.spring.foundation.IndependentPoolPolicy(2, Duration.ofSeconds(5)),
+                null));
+  }
+
+  @Test
+  void withoutHikariAnImplicitUnboundedReserveFailsAtStartup() {
+    var source = new JdbcDataSource();
+    source.setURL("jdbc:h2:mem:implicit-unbounded");
+    new ApplicationContextRunner()
+        .withConfiguration(AutoConfigurations.of(AxizSagaJdbcAutoConfiguration.class))
+        .withBean(DataSource.class, () -> source)
+        .run(
+            context ->
+                assertThat(context)
+                    .hasFailed()
+                    .getFailure()
+                    .hasStackTraceContaining("explicitly dedicated DataSource"));
+  }
 
   @Test
   void persistedContextIsEncryptedAndCannotBeReadAfterProtectionIsDisabled() {
@@ -121,7 +165,7 @@ class SagaTest {
         .withConfiguration(
             AutoConfigurations.of(
                 AxizSagaAutoConfiguration.class, AxizSagaJdbcAutoConfiguration.class))
-        .withBean(DataSource.class, () -> h2)
+        .withBean("axizSagaDataSource", DataSource.class, () -> h2)
         .withBean(MeterRegistry.class, SimpleMeterRegistry::new);
   }
 

@@ -9,6 +9,7 @@
   <description>DYNAMODB inbox integration</description>
   <properties><axiz.module.name>pe.axiz.spring.inbox.dynamodb</axiz.module.name><axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity></properties>
   <dependencies>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-inbox-properties</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-inbox</artifactId><version>${project.version}</version></dependency>
 
 <dependency><groupId>io.projectreactor</groupId><artifactId>reactor-test</artifactId><scope>test</scope></dependency>

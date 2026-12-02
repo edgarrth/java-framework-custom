@@ -4,9 +4,16 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.Random;
+import java.util.SplittableRandom;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
+import java.util.random.RandomGeneratorFactory;
 import javax.crypto.Cipher;
 import javax.crypto.NoSuchPaddingException;
 
@@ -15,6 +22,20 @@ import javax.crypto.NoSuchPaddingException;
  * rechazar.
  */
 public class AmbientVariants {
+
+  public Object[] ambientFactories() {
+    return new Object[] {
+      InstantSource.system(),
+      new Date(),
+      Calendar.getInstance(),
+      new SplittableRandom(),
+      ThreadLocalRandom.current(),
+      RandomGenerator.getDefault(),
+      RandomGenerator.of("L64X128MixRandom"),
+      RandomGeneratorFactory.getDefault(),
+      RandomGeneratorFactory.of("L64X128MixRandom")
+    };
+  }
 
   public LocalDate today() {
     return LocalDate.now(ZoneId.of("America/Lima"));

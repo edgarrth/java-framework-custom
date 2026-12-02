@@ -1,7 +1,10 @@
 package pe.axiz.spring.saga.jdbc;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Map;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -11,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import pe.axiz.adapter.saga.jdbc.JdbcSagaStateStore;
 import pe.axiz.core.saga.SagaStateStore;
 import pe.axiz.kit.jdbc.AutoCommitConnectionProvider;
+import pe.axiz.spring.jdbc.IndependentJdbcConnections;
 import pe.axiz.spring.jdbc.SchemaInitializer;
 
 /**
@@ -25,17 +29,36 @@ import pe.axiz.spring.jdbc.SchemaInitializer;
 @ConditionalOnBooleanProperty(name = "axiz.saga.enabled", matchIfMissing = true)
 @ConditionalOnProperty(name = "axiz.saga.store", havingValue = "jdbc", matchIfMissing = true)
 @EnableConfigurationProperties(AxizSagaJdbcProperties.class)
+@ConditionalOnMissingBean(SagaStateStore.class)
 public class AxizSagaJdbcAutoConfiguration {
+  @Bean(destroyMethod = "close")
+  IndependentJdbcConnections axizSagaConnections(
+      DataSource source,
+      @Qualifier("axizSagaDataSource") ObjectProvider<DataSource> dedicated,
+      ObjectProvider<MeterRegistry> registries,
+      AxizSagaJdbcProperties properties) {
+    return IndependentJdbcConnections.create(
+            source, dedicated.getIfAvailable(), "saga", properties.pool())
+        .observe(registries.getIfAvailable());
+  }
+
   @Bean
-  SchemaInitializer axizSagaSchema(DataSource dataSource, AxizSagaJdbcProperties p) {
+  SchemaInitializer axizSagaSchema(
+      @Qualifier("axizSagaConnections") IndependentJdbcConnections connections,
+      AxizSagaJdbcProperties p) {
     return new SchemaInitializer(
-        dataSource, "saga", p.initializeSchema(), Map.of("axiz_saga", p.table()));
+        connections.connections(), "saga", p.initializeSchema(), Map.of("axiz_saga", p.table()));
   }
 
   @Bean
   @ConditionalOnMissingBean
   SagaStateStore axizSagaStateStore(
-      DataSource dataSource, AxizSagaJdbcProperties p, SchemaInitializer axizSagaSchema) {
-    return new JdbcSagaStateStore(new AutoCommitConnectionProvider(dataSource), p.table());
+      @Qualifier("axizSagaConnections") IndependentJdbcConnections connections,
+      AxizSagaJdbcProperties p,
+      SchemaInitializer axizSagaSchema) {
+    return new JdbcSagaStateStore(
+        new AutoCommitConnectionProvider(connections.connections()),
+        p.table(),
+        p.statementTimeout());
   }
 }

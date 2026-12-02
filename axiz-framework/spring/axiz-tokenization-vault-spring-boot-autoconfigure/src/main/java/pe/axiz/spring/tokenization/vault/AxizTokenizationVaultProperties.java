@@ -12,6 +12,8 @@ import pe.axiz.core.tokenization.vault.TokenTypePolicy.PanHeuristicExemption;
 /**
  * Referencias de políticas propiedad del servidor. Sin claves, valores de origen ni algoritmos
  * controlados por la solicitud.
+ *
+ * @param types tipos de token autorizados y sus políticas de protección
  */
 @ConfigurationProperties("axiz.tokenization.vault")
 public record AxizTokenizationVaultProperties(Auth auth, Map<String, TypePolicy> types) {
@@ -26,6 +28,12 @@ public record AxizTokenizationVaultProperties(Auth auth, Map<String, TypePolicy>
   /**
    * El tenant proviene de exactamente un claim validado o de un despliegue explícito de un solo
    * tenant.
+   *
+   * @param authorityPrefix prefijo de autoridades que identifica permisos de la bóveda
+   * @param clientClaim claim autenticado que identifica al cliente solicitante
+   * @param domainsClaim claim autenticado que enumera los dominios permitidos
+   * @param fixedTenant tenant fijo explícito cuando el despliegue usa un único tenant
+   * @param tenantClaim claim autenticado del que se obtiene el tenant
    */
   public record Auth(
       @Nullable String tenantClaim,
@@ -54,6 +62,11 @@ public record AxizTokenizationVaultProperties(Auth auth, Map<String, TypePolicy>
       Duration retention,
       Set<String> metadataKeys,
       @Nullable PanHeuristicExemption panException) {
+    @Override
+    public String toString() {
+      return "TypePolicy[redactado]";
+    }
+
     public TypePolicy {
       identifier(profile, 64);
       identifier(keyset, 64);

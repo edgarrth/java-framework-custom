@@ -23,7 +23,6 @@ import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
-import org.springframework.mock.env.MockEnvironment;
 import pe.axiz.core.audit.AsyncStrictAuditPublisher;
 import pe.axiz.core.audit.AuditChainVerifier;
 import pe.axiz.core.audit.AuditEvent;
@@ -41,7 +40,8 @@ class AuditMemoryCheckpointsTest {
   private AuditIntegritySupport integrity() {
     return new AuditIntegritySupport(
         new AxizAuditProperties.Integrity(AuditSealer.Mode.HASH, null, null),
-        new MockEnvironment().withProperty("axiz.config.environment", "test"),
+        "test",
+        "application",
         new DefaultListableBeanFactory(),
         Clock.systemUTC());
   }

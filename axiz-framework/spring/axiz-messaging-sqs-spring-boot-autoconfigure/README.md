@@ -24,12 +24,13 @@ aplicación ni modelos de dominio.
 Tipos públicos que declara este módulo:
 
 - `AxizMessagingSqsAutoConfiguration`
-- `AxizMessagingSqsClientProperties`
 - `AxizMessagingSqsProperties`
 - `AxizNativeMessagingSqsAutoConfiguration`
 - `SqsEventConsumer`
 
 ## Configuración
+
+El presupuesto `axiz.messaging.aws.api-call-timeout` se enlaza mediante `AxizMessagingAwsClientProperties`, compartido con el otro proveedor AWS y declarado en `axiz-messaging-properties`.
 
 Prefijos de propiedades propios: `axiz.messaging.aws.*`, `axiz.messaging.sqs.*`.
 

@@ -12,7 +12,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.commons.Environments;
 import pe.axiz.core.lock.AsyncDistributedLock;
 import pe.axiz.core.lock.DistributedLock;
@@ -20,19 +19,20 @@ import pe.axiz.core.lock.InMemoryAsyncDistributedLock;
 import pe.axiz.core.lock.InMemoryDistributedLock;
 import pe.axiz.core.lock.LockObserver;
 import pe.axiz.core.lock.LockTemplate;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 
 /** Locks con lease y renovación ({@link LockTemplate}) sobre Redis o DynamoDB. */
 @AutoConfiguration
 @ConditionalOnBooleanProperty(name = "axiz.lock.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizLockProperties.class)
+@EnableConfigurationProperties({AxizLockProperties.class, AxizConfigProperties.class})
 public class AxizLockAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
   @ConditionalOnImperativeApplication
   DistributedLock axizInMemoryLock(
-      AxizLockProperties p, ObjectProvider<Clock> clock, Environment env) {
+      AxizLockProperties p, ObjectProvider<Clock> clock, AxizConfigProperties env) {
     if (!"memory".equals(p.store())) {
       throw new IllegalStateException(
           "axiz.lock.store="
@@ -40,7 +40,7 @@ public class AxizLockAutoConfiguration {
               + " is not available: add its client and connection settings");
     }
     Environments.requireSingleProcess(
-        env.getProperty("axiz.config.environment"),
+        env.environment(),
         "axiz.lock.store=memory",
         "redis or dynamodb",
         "a lock held in one replica does not exclude the others");
@@ -72,11 +72,11 @@ public class AxizLockAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     AsyncDistributedLock axizInMemoryAsyncLock(
-        AxizLockProperties p, ObjectProvider<Clock> clock, Environment env) {
+        AxizLockProperties p, ObjectProvider<Clock> clock, AxizConfigProperties env) {
       if (!"memory".equals(p.store()))
         throw new IllegalStateException("Async lock store unavailable: " + p.store());
       Environments.requireSingleProcess(
-          env.getProperty("axiz.config.environment"),
+          env.environment(),
           "axiz.lock.store=memory",
           "redis or dynamodb",
           "replicas require a shared lock store");

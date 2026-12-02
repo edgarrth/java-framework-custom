@@ -8,6 +8,9 @@ import pe.axiz.adapter.aws.transport.AsyncAwsTransportSettings;
 /**
  * Configuración del transporte HTTP nativo, independiente de la configuración del ejecutor de
  * callbacks.
+ *
+ * @param connectionTtl vida máxima de una conexión del pool AWS
+ * @param maxIdleTime tiempo máximo de inactividad de una conexión
  */
 @ConfigurationProperties("axiz.aws.async")
 public record AxizAwsAsyncTransportProperties(

@@ -62,7 +62,8 @@ class ResilienceTest {
             new AxizResilienceProperties.Bulkhead(false, 1, Duration.ZERO));
     var policies =
         new ResiliencePolicies(
-            new AxizResilienceProperties(policy, Map.of()),
+            new AxizResilienceProperties(
+                new AxizResilienceProperties.Methods(true), true, policy, Map.of()),
             CircuitBreakerRegistry.ofDefaults(),
             BulkheadRegistry.ofDefaults());
     var actual = policies.circuitBreaker("bank").orElseThrow();

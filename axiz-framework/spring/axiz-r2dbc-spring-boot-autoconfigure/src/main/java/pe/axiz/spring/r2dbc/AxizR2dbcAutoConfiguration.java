@@ -2,7 +2,6 @@ package pe.axiz.spring.r2dbc;
 
 import io.r2dbc.spi.ConnectionFactory;
 import java.time.Clock;
-import java.util.Map;
 import java.util.Objects;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -10,20 +9,19 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnSingleCandidate;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.r2dbc.ConnectionFactoryDecorator;
+import org.springframework.boot.r2dbc.autoconfigure.R2dbcProperties;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.data.r2dbc.convert.R2dbcCustomConversions;
 import org.springframework.data.r2dbc.dialect.DialectResolver;
 import org.springframework.r2dbc.core.DatabaseClient;
-import pe.axiz.core.commons.net.DataTransportSecurityPolicy;
 import pe.axiz.core.crypto.FieldEncryptor;
 import pe.axiz.kit.r2dbc.ReactiveSql;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 import pe.axiz.spring.foundation.ConditionalOnConfiguredProperty;
 
 /**
@@ -40,7 +38,12 @@ import pe.axiz.spring.foundation.ConditionalOnConfiguredProperty;
     },
     beforeName = "org.springframework.boot.data.r2dbc.autoconfigure.DataR2dbcAutoConfiguration")
 @ConditionalOnClass({ConnectionFactory.class, DatabaseClient.class})
-@EnableConfigurationProperties(AxizR2dbcProperties.class)
+@EnableConfigurationProperties({
+  AxizR2dbcProperties.class,
+  R2dbcProperties.class,
+  AxizConfigProperties.class,
+  AxizTransportProperties.class
+})
 public class AxizR2dbcAutoConfiguration {
 
   @Bean
@@ -54,13 +57,15 @@ public class AxizR2dbcAutoConfiguration {
   @ConditionalOnConfiguredProperty("axiz.r2dbc.reader.url")
   ReaderDatabase axizReaderDatabase(
       AxizR2dbcProperties p,
-      Environment env,
+      R2dbcProperties connection,
+      AxizConfigProperties config,
+      AxizTransportProperties transport,
       ObjectProvider<ConnectionFactoryDecorator> decorators,
       ObjectProvider<Clock> clock,
       ResourceLoader resources,
       ObjectProvider<DatabasePasswordProviderFactory> passwordFactories) {
-    String url = env.getRequiredProperty("axiz.r2dbc.reader.url");
-    String username = env.getProperty("spring.r2dbc.username");
+    String url = Objects.requireNonNull(p.reader().url(), "axiz.r2dbc.reader.url es obligatoria");
+    String username = connection.getUsername();
     var factory = passwordFactories.getIfAvailable();
     var passwords =
         factory == null
@@ -75,13 +80,11 @@ public class AxizR2dbcAutoConfiguration {
               url,
               p.reader().maxSize(),
               username,
-              env.getProperty("spring.r2dbc.password"),
+              connection.getPassword(),
               passwords,
-              Binder.get(env)
-                  .bind("spring.r2dbc.properties", Bindable.mapOf(String.class, String.class))
-                  .orElseGet(Map::of),
+              connection.getProperties(),
               decorators.orderedStream().toList(),
-              DataTransportSecurityPolicy.from(env::getProperty)),
+              transport.data(config)),
           passwords instanceof AutoCloseable closeable ? closeable : null);
     } catch (RuntimeException | Error failure) {
       if (passwords instanceof AutoCloseable closeable) {

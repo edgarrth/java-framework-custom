@@ -24,6 +24,16 @@ class EventPayloadCompatibilityTest {
   record StructuredPayload(Map<String, Object> details, List<Object> entries) {}
 
   @Test
+  void duplicateMembersArePermanentPayloadFailuresEvenWithAPermissiveSuppliedMapper() {
+    var codec = new JacksonPayloadCodec(JsonMapper.builder().build());
+    for (String json :
+        new String[] {"{\"id\":\"one\",\"id\":\"two\"}", "{\"nested\":{\"id\":1,\"id\":2}}"})
+      assertThrows(
+          PayloadException.class,
+          () -> codec.decode(json.getBytes(StandardCharsets.UTF_8), Object.class));
+  }
+
+  @Test
   void untypedNestedEventNumbersPreserveDecimalPrecisionWithoutChangingTheHttpMapper() {
     JsonMapper http = JsonMapper.builder().build();
     var codec = new JacksonPayloadCodec(http);

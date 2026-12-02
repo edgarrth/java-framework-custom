@@ -1,9 +1,11 @@
-<!-- generated -->
 # axiz-structure-bff-spring-boot-starter
 
-Backend for frontend: composición en paralelo, resultados parciales, adaptación por canal y caché de lectura.
+Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias
+para este estilo. No contiene clases, recursos de autoconfiguración ni pruebas propias.
 
-## Dependencia
+La implementación, el registro de Spring, las propiedades y sus pruebas están en
+[`axiz-structure-bff-spring-boot-autoconfigure`](../axiz-structure-bff-spring-boot-autoconfigure/README.md). Sus paquetes Java se conservan;
+el nombre JPMS del starter termina en `.starter` para evitar colisiones.
 
 ```xml
 <dependency>
@@ -12,16 +14,5 @@ Backend for frontend: composición en paralelo, resultados parciales, adaptació
 </dependency>
 ```
 
-La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`).
-
-## Tipos principales
-
-| Tipo | Propósito |
-|---|---|
-| `AxizBffAutoConfiguration` | Estilo BFF: composición en paralelo que conserva el contexto. |
-| `Compositions` | Crea instancias de `Composer` cuyas tareas en paralelo llevan el contexto del llamador (metadatos de la petición, tenant, MDC, traza) mediante context-propagation de Micrometer. |
-| `ReactiveComposer` | Composición reactiva para BFF con WebFlux: las partes se suscriben en paralelo, las partes opcionales usan su alternativa ante error o timeout y nada bloquea. |
-
-## Pruebas
-
-Las pruebas unitarias están en `src/test/java` y documentan el comportamiento esperado; se ejecutan con `./mvnw -pl structures/bff/axiz-structure-bff-spring-boot-starter verify`.
+La versión la gestiona `axiz-bom`. Ejecuta las pruebas desde el framework con
+`./mvnw -pl structures/bff/axiz-structure-bff-spring-boot-autoconfigure -am verify`.

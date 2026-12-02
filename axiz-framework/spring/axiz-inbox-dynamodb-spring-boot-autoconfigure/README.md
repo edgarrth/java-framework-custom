@@ -24,11 +24,12 @@ aplicación ni modelos de dominio.
 Tipos públicos que declara este módulo:
 
 - `AxizInboxDynamoDbAutoConfiguration`
-- `AxizInboxDynamoDbProperties`
 
 ## Configuración
 
-Prefijos de propiedades propios: `axiz.inbox.*`.
+El nombre de la tabla se enlaza mediante `AxizInboxStoreProperties`, cuyo propietario es `axiz-inbox-properties`.
+
+Prefijos de propiedades consumidos: `axiz.inbox.*`.
 
 ## Operación
 

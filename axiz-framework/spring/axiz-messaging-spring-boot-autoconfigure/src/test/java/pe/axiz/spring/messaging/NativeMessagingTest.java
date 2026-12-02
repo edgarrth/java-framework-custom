@@ -49,6 +49,7 @@ import pe.axiz.core.messaging.PublishResult;
 import pe.axiz.core.messaging.RoutingAsyncEventPublisher;
 import pe.axiz.core.observability.AxizObservations;
 import pe.axiz.spring.foundation.ReactiveInfrastructureBootstrap;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 import pe.axiz.spring.test.BlockHoundExtension;
 import reactor.core.scheduler.Schedulers;
 import reactor.test.StepVerifier;

@@ -105,6 +105,7 @@ nav:
       - Clasificación de claves sensibles: referencia/clasificacion-sensible.md
       - Datos de tarjeta: guias/datos-de-tarjeta.md
       - Tokenización: guias/tokenizacion.md
+      - Operación segura JVM: guias/operacion-segura-jvm.md
       - Protección de campos: guias/proteccion-de-campos.md
       - Protección de almacenes técnicos: guias/proteccion-de-almacenes-tecnicos.md
       - Integridad de auditoría: guias/integridad-de-auditoria.md

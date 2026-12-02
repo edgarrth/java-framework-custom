@@ -98,7 +98,10 @@ class ConfigAwsBootstrapValidationTest {
               .withProperty("axiz.config.parameter-store.enabled", "true")
               .withProperty("axiz.config.parameter-store.application", "service")
               .withProperty("axiz.config.parameter-store.prefix", prefix);
-      assertThatThrownBy(() -> new ParameterStoreBootstrapSelection(env))
+      assertThatThrownBy(
+              () ->
+                  new ParameterStoreBootstrapSelection(
+                      AxizConfigAwsEnvironmentPostProcessor.select(env)))
           .isInstanceOf(IllegalStateException.class);
     }
     var env =
@@ -107,7 +110,8 @@ class ConfigAwsBootstrapValidationTest {
             .withProperty("axiz.config.parameter-store.enabled", "true")
             .withProperty("axiz.config.parameter-store.application", "service")
             .withProperty("axiz.config.parameter-store.prefix", "/A_z-9/second");
-    var selection = new ParameterStoreBootstrapSelection(env);
+    var selection =
+        new ParameterStoreBootstrapSelection(AxizConfigAwsEnvironmentPostProcessor.select(env));
     assertThat(selection.getSource().prefix()).isEqualTo("/A_z-9/second");
     assertThat(selection.getProperty("internal")).isNull();
   }

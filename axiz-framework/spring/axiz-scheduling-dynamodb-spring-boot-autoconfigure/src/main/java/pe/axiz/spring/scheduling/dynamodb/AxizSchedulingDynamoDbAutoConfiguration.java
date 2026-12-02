@@ -12,12 +12,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.observability.aws.AwsObservability;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.scheduling.AxizSchedulingProperties;
+import pe.axiz.spring.scheduling.AxizSchedulingStoreProperties;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 /**
@@ -30,7 +31,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 @ConditionalOnProperty(name = "axiz.scheduling.store", havingValue = "dynamodb")
 @ConditionalOnBooleanProperty(name = "axiz.scheduling.enabled", matchIfMissing = true)
 @EnableConfigurationProperties({
-  AxizSchedulingDynamoDbProperties.class,
+  AxizSchedulingStoreProperties.class,
   AxizSchedulingProperties.class
 })
 public class AxizSchedulingDynamoDbAutoConfiguration {
@@ -42,18 +43,20 @@ public class AxizSchedulingDynamoDbAutoConfiguration {
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
     DynamoDbClient axizDynamoDbClient(
-        Environment env, ObjectProvider<ObservationRegistry> registry, AwsIdentity identity) {
+        AwsClientConfiguration env,
+        ObjectProvider<ObservationRegistry> registry,
+        AwsIdentity identity) {
       return AwsObservability.configured(
           identity.configure(
               DynamoDbClient.builder(), AwsService.DYNAMODB, AwsCapability.SCHEDULING),
           registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "dynamodb");
     }
   }
 
   @Bean
-  LockProvider axizDynamoDbLockProvider(DynamoDbClient dynamo, AxizSchedulingDynamoDbProperties p) {
+  LockProvider axizDynamoDbLockProvider(DynamoDbClient dynamo, AxizSchedulingStoreProperties p) {
     return new DynamoDBLockProvider(dynamo, p.table());
   }
 }

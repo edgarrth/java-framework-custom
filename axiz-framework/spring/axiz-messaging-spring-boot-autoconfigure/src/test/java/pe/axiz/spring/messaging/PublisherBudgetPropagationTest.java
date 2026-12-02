@@ -13,6 +13,7 @@ import pe.axiz.core.messaging.BoundedPublisher;
 import pe.axiz.core.messaging.EventPublisher;
 import pe.axiz.core.messaging.PublishBound;
 import pe.axiz.core.messaging.RoutingEventPublisher;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 class PublisherBudgetPropagationTest {
   @Test

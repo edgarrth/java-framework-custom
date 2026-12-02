@@ -283,6 +283,7 @@ class AuditBehaviourTest {
             "axiz.audit.durable.outside-transaction=fail")
         .withBean(OutboxWriter.class, () -> new OutboxWriter(outbox(), Clock.systemUTC()))
         .withBean(AuditChainState.class, AuditTestTransactions::state)
+        .withBean(IndependentAuditResources.class, AuditDestinationValidationTest::independent)
         .withBean(
             PlatformTransactionManager.class, () -> Mockito.mock(PlatformTransactionManager.class))
         .run(

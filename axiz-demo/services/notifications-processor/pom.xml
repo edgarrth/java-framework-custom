@@ -22,7 +22,8 @@
 
   <properties>
     <axiz.base-package>pe.axiz.payments.notifications</axiz.base-package>
-    <axiz.openapi.model-package>${axiz.base-package}.event.model</axiz.openapi.model-package>
+    <axiz.main-class>pe.axiz.payments.notifications.NotificationsProcessorApplication</axiz.main-class>
+    <axiz.openapi.model-package>${axiz.base-package}.event.generated.model</axiz.openapi.model-package>
   </properties>
 
   <dependencies>

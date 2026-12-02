@@ -123,6 +123,10 @@ final class StoredDataPolicy extends ArchCondition<JavaClass> {
     boolean propertyAccess = PersistenceProtection.propertyAccess(current, inheritedAccess);
     for (JavaField field : current.getAllFields()) {
       if (field.getModifiers().contains(JavaModifier.STATIC)) continue;
+      if (KEYS.cardData(field.getName()).authenticationData())
+        events.add(
+            SimpleConditionEvent.violated(
+                field, field.getFullName() + " cannot retain authentication data, even encrypted"));
       var involved = field.getType().getAllInvolvedRawTypes();
       for (JavaClass raw : involved) {
         JavaClass type = raw.getBaseComponentType();
@@ -159,6 +163,11 @@ final class StoredDataPolicy extends ArchCondition<JavaClass> {
         String attribute = Character.toLowerCase(name.charAt(prefix)) + name.substring(prefix + 1);
         if (current.getAllFields().stream().anyMatch(field -> field.getName().equals(attribute)))
           continue;
+        if (KEYS.cardData(attribute).authenticationData())
+          events.add(
+              SimpleConditionEvent.violated(
+                  getter,
+                  getter.getFullName() + " cannot retain authentication data, even encrypted"));
         boolean named =
             KEYS.find(attribute)
                 .map(

@@ -11,15 +11,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.jackson.autoconfigure.JsonFactoryBuilderCustomizer;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.api.HeaderCatalog;
 import pe.axiz.core.api.HeaderDefinition;
 import pe.axiz.core.errors.ProblemFactory;
-import tools.jackson.core.StreamReadConstraints;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 import tools.jackson.databind.DeserializationFeature;
 
 /**
@@ -35,7 +33,7 @@ import tools.jackson.databind.DeserializationFeature;
     })
 @ConditionalOnWebApplication
 @ConditionalOnBooleanProperty(name = "axiz.web.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizWebProperties.class)
+@EnableConfigurationProperties({AxizWebProperties.class, AxizConfigProperties.class})
 public class AxizWebAutoConfiguration {
 
   @Bean
@@ -76,18 +74,6 @@ public class AxizWebAutoConfiguration {
   static class JacksonConfiguration {
 
     @Bean
-    JsonFactoryBuilderCustomizer axizJsonReadConstraints(AxizWebProperties properties) {
-      AxizWebProperties.Json json = properties.json();
-      return builder ->
-          builder.streamReadConstraints(
-              StreamReadConstraints.builder()
-                  .maxNumberLength(json.maxNumberLength())
-                  .maxStringLength(json.maxStringLength())
-                  .maxNestingDepth(json.maxNestingDepth())
-                  .build());
-    }
-
-    @Bean
     JsonMapperBuilderCustomizer axizJsonCustomizer(AxizWebProperties properties) {
       return builder -> {
         if (!properties.json().includeNulls()) {
@@ -120,8 +106,8 @@ public class AxizWebAutoConfiguration {
 
     @Bean
     AxizWebMvcConfigurer axizWebMvcConfigurer(
-        AxizWebProperties properties, PageRequestParser parser, Environment environment) {
-      CorsPolicy.validate(properties.cors(), environment.getProperty("axiz.config.environment"));
+        AxizWebProperties properties, PageRequestParser parser, AxizConfigProperties environment) {
+      CorsPolicy.validate(properties.cors(), environment.environment());
       return new AxizWebMvcConfigurer(properties, parser);
     }
   }
@@ -145,8 +131,8 @@ public class AxizWebAutoConfiguration {
 
     @Bean
     AxizWebFluxConfigurer axizWebFluxConfigurer(
-        AxizWebProperties properties, PageRequestParser parser, Environment environment) {
-      CorsPolicy.validate(properties.cors(), environment.getProperty("axiz.config.environment"));
+        AxizWebProperties properties, PageRequestParser parser, AxizConfigProperties environment) {
+      CorsPolicy.validate(properties.cors(), environment.environment());
       return new AxizWebFluxConfigurer(properties, parser);
     }
   }

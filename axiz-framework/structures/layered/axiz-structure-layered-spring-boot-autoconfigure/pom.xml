@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>pe.axiz</groupId>
+    <artifactId>axiz-parent-spring</artifactId>
+    <version>${revision}</version>
+    <relativePath>../../../platform/axiz-parent-spring/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>axiz-structure-layered-spring-boot-autoconfigure</artifactId>
+  <name>axiz :: structure :: layered :: autoconfigure</name>
+  <description>Layered style for simple CRUD services: controller, service and repository</description>
+
+  <properties>
+    <axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity>
+
+    <axiz.module.name>pe.axiz.structure.layered.spring</axiz.module.name>
+  </properties>
+
+  <dependencies>
+<dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-errors</artifactId><version>${project.version}</version></dependency>
+<dependency><groupId>pe.axiz</groupId><artifactId>axiz-test-support</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+<dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><scope>test</scope></dependency>
+<dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-api</artifactId><version>${project.version}</version></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-structure-layered-api</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+<dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-autoconfigure</artifactId>
+    </dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-foundation-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-errors-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-i18n-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-config-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-logging-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-observability-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-metrics-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-sensitive-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-security-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-web-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>pe.axiz</groupId>
+      <artifactId>axiz-jpa-spring-boot-starter</artifactId>
+      <version>${project.version}</version>
+      <optional>true</optional>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    <scope>test</scope></dependency>
+<dependency>
+      <groupId>org.springframework.data</groupId>
+      <artifactId>spring-data-commons</artifactId>
+      <optional>true</optional>
+    </dependency>
+<dependency>
+      <groupId>org.springframework.data</groupId>
+      <artifactId>spring-data-jpa</artifactId>
+      <optional>true</optional>
+    </dependency>
+<dependency>
+      <groupId>jakarta.persistence</groupId>
+      <artifactId>jakarta.persistence-api</artifactId>
+      <optional>true</optional>
+    </dependency>
+<dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+<dependency><groupId>org.springframework</groupId><artifactId>spring-context</artifactId></dependency>
+<dependency><groupId>org.springframework</groupId><artifactId>spring-webmvc</artifactId></dependency>
+<dependency><groupId>jakarta.validation</groupId><artifactId>jakarta.validation-api</artifactId></dependency>
+</dependencies>
+</project>

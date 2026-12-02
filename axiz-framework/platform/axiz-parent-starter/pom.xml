@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>pe.axiz</groupId>
+    <artifactId>axiz-parent-spring</artifactId>
+    <version>${revision}</version>
+    <relativePath>../axiz-parent-spring/pom.xml</relativePath>
+  </parent>
+  <artifactId>axiz-parent-starter</artifactId>
+  <packaging>pom</packaging>
+  <name>axiz :: parent :: starter</name>
+  <description>Dependency-only Spring starters; executable code belongs in autoconfigure modules</description>
+  <properties>
+    <!-- Solo composición de dependencias; la guardia impide introducir código sin pruebas. -->
+    <axiz.tests.required>false</axiz.tests.required>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>axiz-starter-without-code</id>
+            <phase>validate</phase>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireFilesDontExist>
+                  <message>Dependency-only starters cannot contain sources; move executable code to an autoconfigure module with its own tests.</message>
+                  <files>
+                    <file>${project.basedir}/src/main/java</file>
+                    <file>${project.build.sourceDirectory}</file>
+                    <file>${project.basedir}/src/main/kotlin</file>
+                    <file>${project.basedir}/src/main/groovy</file>
+                  </files>
+                </requireFilesDontExist>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

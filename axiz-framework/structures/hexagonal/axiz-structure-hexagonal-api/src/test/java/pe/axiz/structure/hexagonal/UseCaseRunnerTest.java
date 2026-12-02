@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import pe.axiz.core.commons.tx.CommittedTransactionOutcome;
@@ -42,6 +43,31 @@ class UseCaseRunnerTest {
       log.add("commit");
       return r;
     }
+  }
+
+  @Test
+  void childTasksReturnEventsToOwnerAndCannotPublishIntoItsTransaction() {
+    var published = new ArrayList<DomainEvent>();
+    var runner = new UseCaseRunner(UseCaseTransaction.none(), published::addAll);
+    var event = new PaymentCreated("child", Instant.EPOCH, "p-child");
+    runner.run(
+        false,
+        () -> {
+          var returned =
+              CompletableFuture.supplyAsync(
+                      () -> {
+                        assertThrows(
+                            IllegalStateException.class, () -> DomainEvents.raise(List.of(event)));
+                        assertTrue(DomainEvents.drain().isEmpty());
+                        return List.of(event);
+                      })
+                  .join();
+          assertTrue(DomainEvents.drain().isEmpty());
+          DomainEvents.raise(returned);
+          return "done";
+        });
+    assertEquals(List.of(event), published);
+    assertThrows(IllegalStateException.class, () -> DomainEvents.raise(List.of(event)));
   }
 
   @Test

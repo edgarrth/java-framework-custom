@@ -97,3 +97,37 @@ servicios fuera del clúster o que administra otro equipo; sus `SecureString` no
 Secrets Manager para credenciales.
 
 En local, `local/dev-secrets.sh` crea los mismos nombres con valores aleatorios en `local/secrets`.
+
+
+## Contratos tipados y fases de lectura
+
+Las autoconfiguraciones consumen records `@ConfigurationProperties` del dueño de cada clave.
+No consultan `Environment` ni vuelven a enlazar con `Binder` al crear un bean. Los contratos
+transversales están en cinco artefactos sin autoactivación: `axiz-config-properties`,
+`axiz-tenancy-properties`, `axiz-inbox-properties`, `axiz-messaging-properties` y
+`axiz-outbox-properties`. Añadir uno no instala el proveedor ni activa su capacidad. El paquete
+Java de cada contrato termina en `.properties`; registrar el mismo record con
+`@EnableConfigurationProperties` conserva un único bean por tipo y prefijo.
+
+`ApplicationIdentityProperties` representa `spring.application.name` sin default global:
+`requiredName()` exige presencia y `nameOrApplication()` conserva el default histórico de los
+consumidores que lo admiten. Una cadena vacía explícita no se convierte en ausencia. Las políticas
+de transporte conservan sus conversiones estrictas de `true`/`false`: HTTP mantiene la precedencia
+del contexto sobre los parámetros del proceso; TLS de almacenes procede del contexto.
+
+Config Data, Parameter Store y las condiciones de registro necesitan lecturas anteriores a los
+beans. Solo los lectores enumerados con justificación en `ConfigurationAccessTest` pueden usar
+`Binder` en esa fase; pasan valores resueltos a sus helpers. `RequiredPropertiesVerifier` es una
+excepción explícita para nombres arbitrarios declarados por el consumidor. La regla inspecciona
+invocaciones y referencias de método sobre cualquier clave, no reflexión ni código de terceros.
+
+Los defaults y restricciones se declaran en el record; cada componente tiene Javadoc en español.
+La metadata manual se reserva para lecturas tempranas y hints. Los records que contienen secretos,
+referencias o endpoints ocultan esos valores en `toString()`. Foundation protege los errores de
+conversión y los informes de binding: indican la propiedad sin publicar el valor rechazado ni su
+origen. Los mensajes de validación de los constructores también deben evitar valores sensibles.
+
+La configuración tipada es una instantánea de arranque. Cambiar un `Environment` después de crear
+los contratos no modifica sus decisiones de seguridad. Los BeanPostProcessors resuelven los
+contratos mediante proveedores diferidos cuando interceptan el recurso pertinente, evitando
+instanciar propiedades o clientes durante el registro de infraestructura.

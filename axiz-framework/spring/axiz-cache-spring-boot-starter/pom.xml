@@ -5,9 +5,9 @@
 
   <parent>
     <groupId>pe.axiz</groupId>
-    <artifactId>axiz-parent-spring</artifactId>
+    <artifactId>axiz-parent-starter</artifactId>
     <version>${revision}</version>
-    <relativePath>../../platform/axiz-parent-spring/pom.xml</relativePath>
+    <relativePath>../../platform/axiz-parent-starter/pom.xml</relativePath>
   </parent>
 
   <artifactId>axiz-cache-spring-boot-starter</artifactId>

@@ -4,12 +4,14 @@ import io.awspring.cloud.autoconfigure.AwsSyncClientCustomizer;
 import io.awspring.cloud.autoconfigure.config.parameterstore.ParameterStoreConfigDataLocationResolver;
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.boot.bootstrap.BootstrapContext;
 import org.springframework.boot.context.config.ConfigDataLocation;
 import org.springframework.boot.context.config.ConfigDataLocationResolver;
 import org.springframework.boot.context.config.ConfigDataLocationResolverContext;
 import org.springframework.boot.context.config.Profiles;
+import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.logging.DeferredLogFactory;
 import org.springframework.core.Ordered;
 import org.springframework.util.ClassUtils;
@@ -68,7 +70,10 @@ public final class AxizParameterStoreResolver
         ConfigDataLocation location,
         Profiles profiles) {
       var binder = context.getBinder();
-      AwsCredentialConfiguration.validate(binder);
+      AwsCredentialConfiguration.validate(
+          binder
+              .bind("spring.cloud.aws.credentials", Bindable.mapOf(String.class, Object.class))
+              .orElseGet(Map::of));
       var policy = TransportSecurityPolicy.from(key -> binder.bind(key, String.class).orElse(null));
       URI endpoint =
           binder

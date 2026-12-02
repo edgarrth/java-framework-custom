@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -18,19 +19,27 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param l1 nivel local
  * @param l2 política del nivel de caché compartido
  * @param caches TTL por nombre de caché
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.cache")
 public record AxizCacheProperties(
+    @DefaultValue("true") Boolean enabled,
     @Nullable String prefix,
     @DefaultValue("10m") Duration defaultTtl,
     @DefaultValue L1 l1,
     @DefaultValue L2 l2,
     @DefaultValue Map<String, CacheSpec> caches) {
   public AxizCacheProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     caches = Collections.unmodifiableMap(new LinkedHashMap<>(caches));
   }
 
-  /** Política de caché compartida; cualquier integración puede aportar el puerto L2. */
+  /**
+   * Política de caché compartida; cualquier integración puede aportar el puerto L2.
+   *
+   * @param enabled activa explícitamente esta función con la condición declarada por su
+   *     autoconfiguración
+   */
   public record L2(@DefaultValue("true") boolean enabled) {}
 
   /**

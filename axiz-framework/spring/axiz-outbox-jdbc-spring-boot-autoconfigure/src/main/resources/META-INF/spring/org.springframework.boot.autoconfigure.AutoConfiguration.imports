@@ -1,1 +1,2 @@
 pe.axiz.spring.outbox.jdbc.AxizOutboxJdbcAutoConfiguration
+pe.axiz.spring.outbox.jdbc.AxizOutboxJdbcAuditConfiguration

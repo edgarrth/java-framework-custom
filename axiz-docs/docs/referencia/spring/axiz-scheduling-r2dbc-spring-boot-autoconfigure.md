@@ -25,11 +25,12 @@ aplicación ni modelos de dominio.
 Tipos públicos que declara este módulo:
 
 - `AxizSchedulingR2dbcAutoConfiguration`
-- `AxizSchedulingR2dbcProperties`
 
 ## Configuración
 
-Prefijos de propiedades propios: `axiz.scheduling.*`.
+El nombre de la tabla se enlaza mediante `AxizSchedulingStoreProperties`, cuyo propietario es `axiz-scheduling-spring-boot-autoconfigure`.
+
+Prefijos de propiedades consumidos: `axiz.scheduling.*`.
 
 ## Operación
 

@@ -15,6 +15,9 @@
   <description>Archetype definitions: role, default framework, stack, starters, persistence and deployment of each service type</description>
 
   <properties>
+    <!-- Solo definiciones de arquetipos; axiz-codegen valida sus composiciones. -->
+    <axiz.tests.required>false</axiz.tests.required>
+
     <axiz.module.name>pe.axiz.codegen.archetypes</axiz.module.name>
   </properties>
 </project>

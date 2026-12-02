@@ -176,6 +176,10 @@ class DynamoBeneficiaryRepositoryTest {
     dynamo.item = row("C-1", "B-1", false);
     Beneficiary found = repository.findActive("C-1", "B-1").orElseThrow();
     assertThat(found.getAlias()).isEqualTo("Landlord");
+    assertThat(found.getHolderName()).isEqualTo("Ana Torres");
+    assertThat(found.getCurrency()).isEqualTo("PEN");
+    assertThat(found.getUpdatedAt()).isEqualTo(NOW);
+    assertThat(found.getDeletedAt()).isNull();
     assertThat(found.getCreatedAt()).isEqualTo(NOW);
     assertThat(found.getVersion()).isEqualTo(1L);
 
@@ -288,6 +292,12 @@ class DynamoBeneficiaryRepositoryTest {
     assertThat(put.tableName()).isEqualTo("local-beneficiaries");
     assertThat(put.conditionExpression()).contains("attribute_not_exists(#pk)");
     assertThat(put.expressionAttributeNames()).containsEntry("#pk", "customerId");
+    assertThat(put.item())
+        .containsEntry("alias", AttributeValue.fromS("Landlord"))
+        .containsEntry("holderName", AttributeValue.fromS("Ana Torres"))
+        .containsEntry("currency", AttributeValue.fromS("PEN"))
+        .containsEntry("createdAt", AttributeValue.fromS(NOW.toString()))
+        .containsEntry("updatedAt", AttributeValue.fromS(NOW.toString()));
     String stored = put.item().get("cci").s();
     assertThat(stored).startsWith("axz1:").doesNotContain("00219100123456789053");
     assertThat(
@@ -306,6 +316,8 @@ class DynamoBeneficiaryRepositoryTest {
     assertThat(update.item()).containsAllEntriesOf(key("C-1", "B-1"));
     assertThat(update.conditionExpression()).isNotBlank();
     assertThat(saved.getBeneficiaryId()).isEqualTo("B-1");
+    assertThat(saved.getVersion()).isEqualTo(2L);
+    assertThat(repository.findActive("C-1", "B-1").orElseThrow().getAlias()).isEqualTo("Rent");
   }
 
   @Test

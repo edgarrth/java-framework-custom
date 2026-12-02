@@ -10,15 +10,33 @@ import java.util.Map;
 import org.apache.kafka.common.config.SslConfigs;
 import org.apache.kafka.common.security.ssl.DefaultSslEngineFactory;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.boot.ssl.SslBundle;
+import org.springframework.core.env.Environment;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.mock.env.MockEnvironment;
 import pe.axiz.core.commons.net.DataTransportSecurityPolicy;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 
 class KafkaTransportSecurityTest {
+  private static BeanPostProcessor guard(Environment env) {
+    var beans = new DefaultListableBeanFactory();
+    beans.registerSingleton(
+        "config", Binder.get(env).bindOrCreate("axiz.config", AxizConfigProperties.class));
+    beans.registerSingleton(
+        "transport", Binder.get(env).bindOrCreate("axiz.transport", AxizTransportProperties.class));
+    return AxizKafkaTransportAutoConfiguration.axizKafkaTransportGuard(
+        beans.getBeanProvider(AxizTransportProperties.class),
+        beans.getBeanProvider(AxizConfigProperties.class));
+  }
+
   private final DataTransportSecurityPolicy production =
       new DataTransportSecurityPolicy("prod", true);
 
@@ -84,7 +102,9 @@ class KafkaTransportSecurityTest {
                 "spring.kafka.consumer.properties.ssl.endpoint.identification.algorithm", "");
     var consumer =
         KafkaConnectionProperties.properties(
-            env, null, KafkaConnectionProperties.ClientKind.CONSUMER);
+            Binder.get(env).bindOrCreate("spring.kafka", KafkaProperties.class),
+            null,
+            KafkaConnectionProperties.ClientKind.CONSUMER);
     assertThat(consumer).containsEntry("security.protocol", "SASL_SSL");
     assertThatThrownBy(() -> KafkaTransportSecurity.validate(consumer, production))
         .isInstanceOf(IllegalStateException.class);
@@ -108,7 +128,9 @@ class KafkaTransportSecurityTest {
         };
     var actual =
         KafkaConnectionProperties.properties(
-            env, details, KafkaConnectionProperties.ClientKind.PRODUCER);
+            Binder.get(env).bindOrCreate("spring.kafka", KafkaProperties.class),
+            details,
+            KafkaConnectionProperties.ClientKind.PRODUCER);
     assertThat(actual)
         .containsEntry("bootstrap.servers", List.of("details-broker:9093"))
         .containsEntry(SslBundle.class.getName(), bundle)
@@ -134,12 +156,16 @@ class KafkaTransportSecurityTest {
           }
         };
     for (var kind : KafkaConnectionProperties.ClientKind.values()) {
-      var defaults = KafkaConnectionProperties.properties(env, null, kind);
+      var defaults =
+          KafkaConnectionProperties.properties(
+              Binder.get(env).bindOrCreate("spring.kafka", KafkaProperties.class), null, kind);
       assertThat(defaults)
           .containsEntry("client.id", kind.name().toLowerCase(Locale.ROOT) + "-proof");
       assertThatCode(() -> KafkaTransportSecurity.validate(defaults, production))
           .doesNotThrowAnyException();
-      var actual = KafkaConnectionProperties.properties(env, supplied, kind);
+      var actual =
+          KafkaConnectionProperties.properties(
+              Binder.get(env).bindOrCreate("spring.kafka", KafkaProperties.class), supplied, kind);
       assertThat(actual)
           .containsEntry("bootstrap.servers", List.of("details.test:9093"))
           .containsEntry("security.protocol", "SSL")
@@ -150,7 +176,7 @@ class KafkaTransportSecurityTest {
   @Test
   void everyManagedClientValidatesItsFinalSettingsBeforeInitializingNativeClients() {
     var env = new MockEnvironment().withProperty("axiz.config.environment", "prod");
-    var guard = AxizKafkaTransportAutoConfiguration.axizKafkaTransportGuard(env);
+    var guard = guard(env);
     var consumer =
         new DefaultKafkaConsumerFactory<>(Map.<String, Object>of("security.protocol", "SSL"));
     var admin = new KafkaAdmin(Map.of("security.protocol", "SASL_SSL"));
@@ -185,10 +211,7 @@ class KafkaTransportSecurityTest {
     var env = new MockEnvironment().withProperty("axiz.config.environment", "prod");
     var factory = new DefaultKafkaProducerFactory<>(Map.of("security.protocol", "SSL"));
     factory.updateConfigs(Map.of("ssl.endpoint.identification.algorithm", ""));
-    assertThatThrownBy(
-            () ->
-                AxizKafkaTransportAutoConfiguration.axizKafkaTransportGuard(env)
-                    .postProcessBeforeInitialization(factory, "producerFactory"))
+    assertThatThrownBy(() -> guard(env).postProcessBeforeInitialization(factory, "producerFactory"))
         .isInstanceOf(IllegalStateException.class);
     factory.destroy();
   }

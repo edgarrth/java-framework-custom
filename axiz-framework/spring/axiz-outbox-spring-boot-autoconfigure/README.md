@@ -24,12 +24,13 @@ Outbox transaccional sobre Aurora PostgreSQL (JDBC o R2DBC) con relay en segundo
 
 La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`).
 
+El contrato `AxizOutboxProperties` pertenece a [`axiz-outbox-properties`](../axiz-outbox-properties/README.md). Este módulo lo consume para configurar sus beans; el módulo de propiedades no activa capacidades.
+
 ## Tipos principales
 
 | Tipo | Propósito |
 |---|---|
 | `AxizOutboxAutoConfiguration` | Outbox transaccional: eventos escritos en la transacción de negocio y reenviados al menos una vez a MSK, SNS o SQS mediante el publicador del starter de mensajería. |
-| `AxizOutboxProperties` | Outbox transaccional (`axiz.outbox.*`) sobre Aurora PostgreSQL, con JDBC o R2DBC. |
 | `CachedPendingCount` | Conteo de registros pendientes para el gauge `axiz.outbox.pending` cuando el almacén bloquea sobre un driver reactivo: un scrape nunca ejecuta la consulta en su propio hilo (que puede ser un event loop); lee el último valor y, cuando es más antiguo que `maxAge`, inicia una actualización en un hilo virtual. |
 | `OutboxRelayRunner` | Relay en segundo plano sobre un hilo virtual: consulta, publica en lotes mientras hay trabajo, espera en caso contrario y purga periódicamente los registros publicados. |
 | `ReactiveTransactionalEvents` | Equivalente reactivo de `TransactionalEvents` para servicios R2DBC: el evento se inserta en el outbox con la misma conexión y transacción que el cambio de negocio (`TransactionalOperator` o `@Transactional` en un método que devuelve `Mono`/`Flux`); el relay lo publica después del commit. |

@@ -23,6 +23,11 @@ public record AxizCryptoKmsProperties(
     @DefaultValue("5m") Duration dataKeyMaxAge,
     @DefaultValue("1000") long dataKeyMaxUses,
     Map<String, String> keyRing) {
+  @Override
+  public String toString() {
+    return "AxizCryptoKmsProperties[redactado]";
+  }
+
   public AxizCryptoKmsProperties {
     if (keyId != null && (keyId.isBlank() || keyId.contains("${")))
       throw new IllegalArgumentException("axiz.crypto.kms.key-id must not be blank or unresolved");

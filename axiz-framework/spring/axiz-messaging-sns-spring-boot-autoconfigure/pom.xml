@@ -9,6 +9,8 @@
   <description>SNS integration for CloudEvents messaging</description>
   <properties><axiz.module.name>pe.axiz.spring.messaging.sns</axiz.module.name><axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity></properties>
   <dependencies>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-support</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-messaging-properties</artifactId><version>${project.version}</version></dependency>
 <dependency><groupId>software.amazon.awssdk</groupId><artifactId>sns</artifactId></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-test-support</artifactId><version>${project.version}</version><scope>test</scope></dependency>
 

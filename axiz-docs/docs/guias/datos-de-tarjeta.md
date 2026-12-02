@@ -62,3 +62,7 @@ Para ejecutar la validación local de tipos, serialización y salida seleccionad
 mvn -Pquality -pl spring/axiz-sensitive-spring-boot-autoconfigure,spring/axiz-http-client-spring-boot-autoconfigure \
   -am test
 ```
+
+## Diagnóstico y memoria
+
+Consulte [Operación segura de JVM](operacion-segura-jvm.md) para controles de volcados, attach, acceso de operadores y diagnóstico excepcional.

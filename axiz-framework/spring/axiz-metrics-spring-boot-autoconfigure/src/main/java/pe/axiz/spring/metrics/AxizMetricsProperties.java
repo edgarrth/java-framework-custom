@@ -28,9 +28,11 @@ import pe.axiz.core.metrics.MetricsSettings;
  * @param domain dominio de negocio añadido como etiqueta común
  * @param version versión del servicio añadida como etiqueta común; por defecto, la versión del
  *     build
+ * @param enabled activa la autoconfiguración de esta capacidad
  */
 @ConfigurationProperties("axiz.metrics")
 public record AxizMetricsProperties(
+    @DefaultValue("true") Boolean enabled,
     @DefaultValue("200") int maxEvents,
     @DefaultValue("50") int maxValuesPerTag,
     @DefaultValue({"web", "mobile", "branch", "atm", "pos", "partner", "batch", "internal"})
@@ -42,6 +44,7 @@ public record AxizMetricsProperties(
     @Nullable String domain,
     @Nullable String version) {
   public AxizMetricsProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     channels = Collections.unmodifiableSet(new LinkedHashSet<>(channels));
     events = Collections.unmodifiableMap(new LinkedHashMap<>(events));
     standardTags = Collections.unmodifiableMap(new LinkedHashMap<>(standardTags));
@@ -153,6 +156,7 @@ public record AxizMetricsProperties(
 
     public AxizMetricsProperties build() {
       return new AxizMetricsProperties(
+          true,
           maxEvents,
           maxValuesPerTag,
           Objects.requireNonNull(channels, "channels"),

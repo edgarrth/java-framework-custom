@@ -21,7 +21,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.annotation.AnnotatedElementUtils;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
 import pe.axiz.core.api.HttpPayloadPolicy;
 import pe.axiz.core.commons.Environments;
@@ -38,6 +37,7 @@ import pe.axiz.core.idempotency.IdempotencyStore;
 import pe.axiz.core.idempotency.Idempotent;
 import pe.axiz.core.idempotency.InMemoryAsyncIdempotencyStore;
 import pe.axiz.core.idempotency.InMemoryIdempotencyStore;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 
 /**
@@ -49,7 +49,8 @@ import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 @ConditionalOnBooleanProperty(name = "axiz.idempotency.enabled", matchIfMissing = true)
 @EnableConfigurationProperties({
   AxizIdempotencyProperties.class,
-  AxizIdempotencyProtectionProperties.class
+  AxizIdempotencyProtectionProperties.class,
+  AxizConfigProperties.class
 })
 public class AxizIdempotencyAutoConfiguration {
 
@@ -57,7 +58,7 @@ public class AxizIdempotencyAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnImperativeApplication
   IdempotencyStore axizInMemoryIdempotencyStore(
-      AxizIdempotencyProperties p, ObjectProvider<Clock> clock, Environment env) {
+      AxizIdempotencyProperties p, ObjectProvider<Clock> clock, AxizConfigProperties env) {
     if (!"memory".equals(p.store())) {
       throw new IllegalStateException(
           "axiz.idempotency.store="
@@ -65,7 +66,7 @@ public class AxizIdempotencyAutoConfiguration {
               + " is not available: add its client and connection settings");
     }
     Environments.requireSingleProcess(
-        env.getProperty("axiz.config.environment"),
+        env.environment(),
         "axiz.idempotency.store=memory",
         "redis or dynamodb",
         "keys kept per replica let a retry on another replica execute twice");
@@ -170,11 +171,11 @@ public class AxizIdempotencyAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     AsyncIdempotencyStore axizInMemoryAsyncIdempotencyStore(
-        AxizIdempotencyProperties p, ObjectProvider<Clock> clock, Environment env) {
+        AxizIdempotencyProperties p, ObjectProvider<Clock> clock, AxizConfigProperties env) {
       if (!"memory".equals(p.store()))
         throw new IllegalStateException("Async idempotency store unavailable: " + p.store());
       Environments.requireSingleProcess(
-          env.getProperty("axiz.config.environment"),
+          env.environment(),
           "axiz.idempotency.store=memory",
           "redis or dynamodb",
           "replicas need a shared store");

@@ -5,22 +5,23 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Properties;
 import java.util.Set;
+import java.util.function.Supplier;
 import javax.sql.DataSource;
-import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.support.ProxyDataSource;
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
-import org.springframework.core.env.Environment;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.util.ClassUtils;
 import pe.axiz.core.commons.net.DataTransportSecurityPolicy;
 import pe.axiz.kit.jdbc.JdbcTransportSecurity;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 
 /**
  * Valida los pools JDBC gestionados y la conexión final de Flyway antes de su primer uso
@@ -33,20 +34,25 @@ import pe.axiz.kit.jdbc.JdbcTransportSecurity;
       "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
       "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration"
     })
+@EnableConfigurationProperties({AxizConfigProperties.class, AxizTransportProperties.class})
 public class AxizJdbcTransportAutoConfiguration {
   @Bean
   static JdbcSources axizJdbcTransportGuard(
-      Environment environment, ObjectProvider<JdbcDataSourceTlsValidator> validators) {
-    return new JdbcSources(environment, validators);
+      ObjectProvider<AxizConfigProperties> deployment,
+      ObjectProvider<AxizTransportProperties> transport,
+      ObjectProvider<JdbcDataSourceTlsValidator> validators) {
+    return new JdbcSources(() -> transport.getObject().data(deployment.getObject()), validators);
   }
 
   static final class JdbcSources implements BeanPostProcessor, Ordered {
-    private final Environment environment;
+    private final Supplier<DataTransportSecurityPolicy> policy;
     private final ObjectProvider<JdbcDataSourceTlsValidator> validators;
     private final Set<DataSource> checked = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    JdbcSources(Environment environment, ObjectProvider<JdbcDataSourceTlsValidator> validators) {
-      this.environment = environment;
+    JdbcSources(
+        Supplier<DataTransportSecurityPolicy> policy,
+        ObjectProvider<JdbcDataSourceTlsValidator> validators) {
+      this.policy = policy;
       this.validators = validators;
     }
 
@@ -61,11 +67,11 @@ public class AxizJdbcTransportAutoConfiguration {
         throw new IllegalStateException("Cyclic or excessive JDBC DataSource wrapping");
       if (ClassUtils.isPresent(
               "net.ttddyy.dsproxy.proxy.ProxyJdbcObject", getClass().getClassLoader())
-          && ObservedSource.supports(source)) {
-        validate(ObservedSource.target(source), depth + 1);
+          && ObservedJdbcSource.supports(source)) {
+        validate(ObservedJdbcSource.target(source), depth + 1);
         return;
       }
-      var policy = DataTransportSecurityPolicy.from(environment::getProperty);
+      var policy = this.policy.get();
       if (ClassUtils.isPresent(
               "org.springframework.jdbc.datasource.SimpleDriverDataSource",
               getClass().getClassLoader())
@@ -97,25 +103,6 @@ public class AxizJdbcTransportAutoConfiguration {
     @Override
     public int getOrder() {
       return Ordered.LOWEST_PRECEDENCE;
-    }
-  }
-
-  /** Datasource-micrometer decora el pool verificado después de la inicialización del bean. */
-  private static final class ObservedSource {
-    private ObservedSource() {}
-
-    static boolean supports(DataSource source) {
-      return source instanceof ProxyJdbcObject || source.getClass() == ProxyDataSource.class;
-    }
-
-    static DataSource target(DataSource source) {
-      Object target =
-          source instanceof ProxyJdbcObject proxy
-              ? proxy.getTarget()
-              : ((ProxyDataSource) source).getDataSource();
-      if (!(target instanceof DataSource delegate))
-        throw new IllegalStateException("JDBC observation proxy requires a DataSource target");
-      return delegate;
     }
   }
 
@@ -176,7 +163,9 @@ public class AxizJdbcTransportAutoConfiguration {
   static class Migrations {
     @Bean
     static BeanPostProcessor axizFlywayTransportGuard(
-        Environment environment, JdbcSources sources) {
+        ObjectProvider<AxizConfigProperties> deployment,
+        ObjectProvider<AxizTransportProperties> transport,
+        JdbcSources sources) {
       return new BeanPostProcessor() {
         @Override
         public Object postProcessBeforeInitialization(Object bean, String name) {
@@ -187,7 +176,7 @@ public class AxizJdbcTransportAutoConfiguration {
               var properties = new Properties();
               if (config.getJdbcProperties() != null) properties.putAll(config.getJdbcProperties());
               JdbcTransportSecurity.validate(
-                  url, properties, DataTransportSecurityPolicy.from(environment::getProperty));
+                  url, properties, transport.getObject().data(deployment.getObject()));
             } else {
               DataSource dataSource = config.getDataSource();
               if (dataSource == null)

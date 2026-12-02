@@ -1,6 +1,7 @@
 package pe.axiz.spring.idempotency;
 
 import java.time.Duration;
+import java.util.Objects;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -17,9 +18,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxResponseSize cuerpo de respuesta más grande que se almacena para reproducción; una
  *     respuesta mayor igualmente se devuelve y se almacenan su estado y sus cabeceras, pero una
  *     reproducción no lleva cuerpo y lleva la cabecera {@code Idempotent-Body-Omitted: true}
+ * @param enabled activa la autoconfiguración de esta capacidad
+ * @param clientRetryWindow ventana de reintentos del cliente que debe cubrir la retención de
+ *     idempotencia
  */
 @ConfigurationProperties("axiz.idempotency")
 public record AxizIdempotencyProperties(
+    @DefaultValue("true") Boolean enabled,
     @DefaultValue("memory") String store,
     @DefaultValue("30s") Duration inProgressTtl,
     @DefaultValue("24h") Duration retention,
@@ -27,6 +32,7 @@ public record AxizIdempotencyProperties(
     @DefaultValue("1048576") int maxResponseSize,
     @DefaultValue("23h") Duration clientRetryWindow) {
   public AxizIdempotencyProperties {
+    enabled = Objects.requireNonNullElse(enabled, true);
     if (!inProgressTtl.isPositive()
         || !retention.isPositive()
         || clientRetryWindow.isNegative()

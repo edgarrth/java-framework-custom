@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.jspecify.annotations.Nullable;
@@ -38,6 +39,7 @@ public final class HttpClientRegistry implements AutoCloseable {
   private final @Nullable SslBundles sslBundles;
 
   private final AxizHttpClientProperties properties;
+  private final Set<String> duplicateKeyExceptions;
   private final Clock clock;
   private final @Nullable String tenantHeader;
 
@@ -55,6 +57,9 @@ public final class HttpClientRegistry implements AutoCloseable {
         Objects.requireNonNull(builder.transportSecurity, "transportSecurity");
     this.properties = properties;
     this.raw = properties.clients();
+    this.duplicateKeyExceptions = Set.copyOf(builder.duplicateKeyExceptions);
+    if (!raw.keySet().containsAll(duplicateKeyExceptions))
+      throw new IllegalArgumentException("JSON exception references an unknown HTTP client");
     this.circuitBreakers = circuitBreakers;
     this.secrets = secrets;
     this.sslBundles = sslBundles;
@@ -85,6 +90,11 @@ public final class HttpClientRegistry implements AutoCloseable {
       nativeAuth.values().forEach(OutboundAuth::close);
       throw failure;
     }
+  }
+
+  public boolean allowDuplicateKeys(String name) {
+    Objects.requireNonNull(raw.get(name), "Unknown HTTP client");
+    return duplicateKeyExceptions.contains(name);
   }
 
   public boolean revealCardData(String name) {
@@ -175,6 +185,13 @@ public final class HttpClientRegistry implements AutoCloseable {
     private @Nullable String tenantHeader = null;
     private @Nullable ObservationRegistry observations = null;
     private @Nullable TransportSecurityPolicy transportSecurity = null;
+
+    private Set<String> duplicateKeyExceptions = Set.of();
+
+    public Builder duplicateKeyExceptions(Set<String> clients) {
+      this.duplicateKeyExceptions = Set.copyOf(clients);
+      return this;
+    }
 
     private Builder() {}
 

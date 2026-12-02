@@ -15,7 +15,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.audit.AsyncStrictAuditPublisher;
 import pe.axiz.core.audit.StrictAuditPublisher;
 import pe.axiz.core.crypto.AsyncEnvelopeEncryptor;
@@ -43,6 +42,7 @@ import pe.axiz.core.tokenization.vault.TokenizationAudit;
 import pe.axiz.core.tokenization.vault.VaultOperations;
 import pe.axiz.core.tokenization.vault.VaultPolicy;
 import pe.axiz.core.tokenization.vault.VaultTokenizer;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 
 /**
@@ -59,7 +59,10 @@ import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
       "pe.axiz.spring.tokenization.vault.redis.AxizTokenizationRedisAutoConfiguration",
       "pe.axiz.spring.tokenization.pan.AxizTokenizationPanAutoConfiguration"
     })
-@EnableConfigurationProperties(AxizTokenizationVaultProperties.class)
+@EnableConfigurationProperties({
+  AxizTokenizationVaultProperties.class,
+  ApplicationIdentityProperties.class
+})
 public class AxizTokenizationVaultAutoConfiguration {
   private static void unique(ListableBeanFactory beans, Class<?>... contracts) {
     for (Class<?> contract : contracts) {
@@ -164,11 +167,11 @@ public class AxizTokenizationVaultAutoConfiguration {
 
     @Bean
     TokenizationAudit axizStrictTokenizationAudit(
-        StrictAuditPublisher publisher, SecureTokenGenerator tokens, Environment environment) {
+        StrictAuditPublisher publisher,
+        SecureTokenGenerator tokens,
+        ApplicationIdentityProperties application) {
       return new StrictTokenizationAudit(
-          publisher,
-          environment.getRequiredProperty("spring.application.name"),
-          tokens::operationId);
+          publisher, application.requiredName(), tokens::operationId);
     }
 
     @Bean
@@ -231,11 +234,11 @@ public class AxizTokenizationVaultAutoConfiguration {
 
     @Bean
     AsyncTokenizationAudit axizAsyncStrictTokenizationAudit(
-        AsyncStrictAuditPublisher publisher, SecureTokenGenerator tokens, Environment environment) {
+        AsyncStrictAuditPublisher publisher,
+        SecureTokenGenerator tokens,
+        ApplicationIdentityProperties application) {
       return new AsyncStrictTokenizationAudit(
-          publisher,
-          environment.getRequiredProperty("spring.application.name"),
-          tokens::operationId);
+          publisher, application.requiredName(), tokens::operationId);
     }
 
     @Bean

@@ -46,6 +46,19 @@ class BeneficiariesServiceTest {
             BusinessException.class,
             e -> assertThat(e.definition()).isEqualTo(BeneficiaryErrors.INVALID_ACCOUNT));
     assertThat(repository.rows).isEmpty();
+    assertThat(
+            meters
+                .get("axiz.events")
+                .tags(
+                    "event",
+                    "beneficiary.registered",
+                    "outcome",
+                    "rejected",
+                    "reason",
+                    "invalid-account")
+                .counter()
+                .count())
+        .isEqualTo(1);
   }
 
   @Test
@@ -57,6 +70,14 @@ class BeneficiariesServiceTest {
             BusinessException.class,
             e -> assertThat(e.definition()).isEqualTo(BeneficiaryErrors.DUPLICATE_ACCOUNT));
 
+    assertThat(
+            meters
+                .get("axiz.events")
+                .tags(
+                    "event", "beneficiary.registered", "outcome", "rejected", "reason", "duplicate")
+                .counter()
+                .count())
+        .isEqualTo(1);
     service.remove("C-1", first.getBeneficiaryId());
     assertThat(service.create("C-1", beneficiary(VALID_CCI)).getBeneficiaryId()).isEqualTo("B-3");
     assertThat(service.create("C-2", beneficiary(VALID_CCI)).getCustomerId()).isEqualTo("C-2");
@@ -79,6 +100,13 @@ class BeneficiariesServiceTest {
 
     service.remove("C-1", created.getBeneficiaryId());
 
+    assertThat(
+            meters
+                .get("axiz.events")
+                .tags("event", "beneficiary.removed", "outcome", "success")
+                .counter()
+                .count())
+        .isEqualTo(1);
     assertThat(repository.rows).hasSize(1);
     assertThat(created.getDeletedAt()).isEqualTo(clock.instant());
     assertThatThrownBy(() -> service.get("C-1", created.getBeneficiaryId()))

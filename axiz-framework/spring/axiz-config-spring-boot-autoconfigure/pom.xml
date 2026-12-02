@@ -14,13 +14,17 @@
   <name>axiz :: spring :: config :: autoconfigure</name>
   <description>ConfigMaps mounted as files with fail-fast validation (auto-configuration)</description>
 
-  <properties><axiz.provider.boundaries.skip>false</axiz.provider.boundaries.skip>
+  <properties>
+    <!-- Las pruebas ejecutan el arranque real con selector productivo y Config Data. -->
+    <axiz.test.argLine>-XX:+DisableAttachMechanism -XX:-HeapDumpOnOutOfMemoryError -XX:-CreateCoredumpOnCrash --enable-native-access=ALL-UNNAMED</axiz.test.argLine><axiz.provider.boundaries.skip>false</axiz.provider.boundaries.skip>
     <axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity>
 
     <axiz.module.name>pe.axiz.spring.config</axiz.module.name>
   </properties>
 
   <dependencies>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-support</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-properties</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-commons</artifactId><version>${project.version}</version></dependency>
 
 

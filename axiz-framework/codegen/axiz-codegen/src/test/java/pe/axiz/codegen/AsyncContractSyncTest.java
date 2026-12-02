@@ -90,27 +90,31 @@ class AsyncContractSyncTest {
         AsyncApiSubscriptions.problems(directory, AsyncApiDocument.parse(contract())).isEmpty());
     assertTrue(new AsyncContractSync().sync(directory).applied());
     assertTrue(new AsyncContractSync().sync(directory).proposed().isEmpty());
-    var edaBase =
-        Fixtures.request("event-processor", Structure.EDA, Stack.REACTIVE, "aurora", List.of());
-    var eda =
-        ProjectRequest.builder()
-            .name(edaBase.name())
-            .groupId(edaBase.groupId())
-            .basePackage(edaBase.basePackage())
-            .description(edaBase.description())
-            .archetype(edaBase.archetype())
-            .structure(edaBase.structure())
-            .stack(edaBase.stack())
-            .persistence(edaBase.persistence())
-            .capabilities(edaBase.capabilities())
-            .openApi(null)
-            .asyncApi(contract())
-            .frameworkVersion(edaBase.frameworkVersion())
-            .extensions(edaBase.extensions())
-            .build();
-    var generated = ProjectGenerator.withDefaults().generate(eda);
-    assertFalse(
-        generated.files().keySet().stream().anyMatch(path -> path.contains("ExampleCreated")));
+    for (Structure structure : List.of(Structure.EDA, Structure.HEXAGONAL)) {
+      var edaBase =
+          Fixtures.request("event-processor", structure, Stack.REACTIVE, "aurora", List.of());
+      var eda =
+          ProjectRequest.builder()
+              .name(edaBase.name())
+              .groupId(edaBase.groupId())
+              .basePackage(edaBase.basePackage())
+              .description(edaBase.description())
+              .archetype(edaBase.archetype())
+              .structure(edaBase.structure())
+              .stack(edaBase.stack())
+              .persistence(edaBase.persistence())
+              .capabilities(edaBase.capabilities())
+              .openApi(null)
+              .asyncApi(contract())
+              .frameworkVersion(edaBase.frameworkVersion())
+              .extensions(edaBase.extensions())
+              .build();
+      var generated = ProjectGenerator.withDefaults().generate(eda);
+      assertFalse(
+          generated.files().keySet().stream().anyMatch(path -> path.contains("ExampleCreated")));
+      assertFalse(
+          generated.text("src/main/resources/application.yaml").contains("example.created.v1"));
+    }
   }
 
   @Test

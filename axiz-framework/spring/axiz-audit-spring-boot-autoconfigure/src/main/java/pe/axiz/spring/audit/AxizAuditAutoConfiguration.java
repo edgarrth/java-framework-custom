@@ -8,8 +8,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.Advisor;
@@ -27,17 +25,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.Ordered;
-import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.Environment;
-import org.springframework.core.env.PropertySourcesPropertyResolver;
 import pe.axiz.core.audit.AsyncAuditPublisher;
 import pe.axiz.core.audit.AuditIntegrityMetrics;
 import pe.axiz.core.audit.AuditPublisher;
@@ -51,9 +44,14 @@ import pe.axiz.core.audit.SealingAuditPublisher;
 import pe.axiz.core.id.IdGenerator;
 import pe.axiz.core.outbox.OutboxRelay;
 import pe.axiz.core.sensitive.ObjectMasker;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 import pe.axiz.spring.foundation.ConfigurationErrors;
 import pe.axiz.spring.foundation.DispatchBoundary;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
+import pe.axiz.spring.outbox.properties.AxizOutboxProperties;
 
 /**
  * Auditoría: {@link Auditable} mediante un advisor de infraestructura, eventos inmutables saneados,
@@ -68,18 +66,29 @@ import pe.axiz.spring.foundation.DispatchBoundary;
       "pe.axiz.spring.foundation.AxizFoundationAutoConfiguration"
     })
 @ConditionalOnBooleanProperty(name = "axiz.audit.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizAuditProperties.class)
+@EnableConfigurationProperties({
+  AxizAuditProperties.class,
+  AxizConfigProperties.class,
+  ApplicationIdentityProperties.class,
+  AxizOutboxProperties.class,
+  AxizMessagingProperties.class
+})
 public class AxizAuditAutoConfiguration {
 
   @Bean
   @Lazy
   AuditIntegritySupport axizAuditIntegritySupport(
       AxizAuditProperties properties,
-      Environment environment,
+      AxizConfigProperties config,
+      ApplicationIdentityProperties app,
       BeanFactory beans,
       ObjectProvider<Clock> clocks) {
     return new AuditIntegritySupport(
-        properties.integrity(), environment, beans, clocks.getIfAvailable(Clock::systemUTC));
+        properties.integrity(),
+        config.environment(),
+        app.nameOrApplication(),
+        beans,
+        clocks.getIfAvailable(Clock::systemUTC));
   }
 
   @Bean
@@ -94,20 +103,27 @@ public class AxizAuditAutoConfiguration {
   @Bean
   static BeanFactoryPostProcessor axizAuditConfigurationValidation(Environment environment) {
     return beans -> {
-      if (AuditModeSelection.managed(beans)) AuditModeSelection.requireExplicit(environment);
+      if (AuditModeSelection.managed(beans))
+        AuditModeSelection.requireExplicit(
+            ConfigurationBindingPrivacy.binder(environment)
+                .bind("axiz.config.environment", String.class)
+                .orElse(null),
+            ConfigurationBindingPrivacy.binder(environment)
+                .bind("axiz.audit.mode", String.class)
+                .orElse(null));
     };
   }
 
   @Bean
   SmartInitializingSingleton axizAuditModeNotice(
-      Environment environment,
+      AxizConfigProperties config,
       AxizAuditProperties properties,
       ConfigurableListableBeanFactory beans) {
     return () -> {
       boolean managed = AuditModeSelection.managed(beans);
       if (managed
           && properties.effectiveMode() == AxizAuditProperties.Mode.ASYNC
-          && !AuditModeSelection.development(environment))
+          && !AuditModeSelection.development(config.environment()))
         LoggerFactory.getLogger(AxizAuditAutoConfiguration.class)
             .warn(
                 "Audit mode async uses an in-memory queue and is not durable after a process"
@@ -122,7 +138,8 @@ public class AxizAuditAutoConfiguration {
     SmartInitializingSingleton axizDurableAuditRouteValidation(
         AxizAuditProperties properties,
         ConfigurableListableBeanFactory beans,
-        Environment environment) {
+        AxizOutboxProperties outbox,
+        AxizMessagingProperties messaging) {
       return () -> {
         boolean durable =
             properties.effectiveMode() == AxizAuditProperties.Mode.DURABLE
@@ -134,38 +151,21 @@ public class AxizAuditAutoConfiguration {
         if (!durable && !strict) return;
         var relay = beans.getBeanProvider(OutboxRelay.class).getIfAvailable();
         // Un servicio que solo escribe debe desactivar explícitamente su relay local.
-        if (!environment.getProperty("axiz.outbox.relay.enabled", Boolean.class, true)) return;
+        if (!outbox.relay().enabled()) return;
         if (relay == null)
           throw new IllegalStateException(
               "DURABLE audit requires an outbox relay publisher; configure messaging or explicitly"
                   + " disable axiz.outbox.relay.enabled");
         if (!relay.supportsDestination(properties.durable().destination()))
           throw new IllegalStateException(
-              unsupportedDestination(properties.durable().destination(), environment));
+              unsupportedDestination(properties.durable().destination(), messaging));
       };
     }
   }
 
-  private static String unsupportedDestination(String logical, Environment environment) {
+  private static String unsupportedDestination(String logical, AxizMessagingProperties messaging) {
     String key = ConfigurationErrors.destinationProperty("axiz.messaging.destinations", logical);
-    String resolved = logical;
-    if (environment instanceof ConfigurableEnvironment configurable) {
-      var resolver = new PropertySourcesPropertyResolver(configurable.getPropertySources());
-      resolver.setIgnoreUnresolvableNestedPlaceholders(true);
-      // Se enlaza el mismo mapa escalar que en mensajería: las claves con puntos y con corchetes
-      // son válidas.
-      var binder =
-          new Binder(
-              ConfigurationPropertySources.get(configurable),
-              value -> value instanceof String text ? resolver.resolvePlaceholders(text) : value);
-      Map<String, String> destinations =
-          Objects.requireNonNull(
-              binder
-                  .bind("axiz.messaging.destinations", Bindable.mapOf(String.class, String.class))
-                  .orElse(Map.of()));
-      String mapped = destinations.get(logical);
-      resolved = mapped == null ? logical : mapped;
-    }
+    String resolved = messaging.resolve(logical);
     return "DURABLE audit "
         + ConfigurationErrors.destination(logical, resolved)
         + " and is unsupported by the outbox relay publisher; configure "
@@ -323,13 +323,13 @@ public class AxizAuditAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnImperativeApplication
   AuditTrail axizAuditTrail(
-      Environment env,
+      ApplicationIdentityProperties app,
       AuditPublisher publisher,
       ObjectProvider<ObjectMasker> masker,
       ObjectProvider<IdGenerator> ids,
       ObjectProvider<Clock> clock) {
     return new AuditTrail(
-        env.getProperty("spring.application.name", "application"),
+        app.nameOrApplication(),
         publisher,
         masker.getIfAvailable(ObjectMasker::defaults),
         ids.getIfAvailable(IdGenerator::uuidV7),

@@ -15,6 +15,7 @@ import pe.axiz.core.inbox.AsyncInboxStore;
 import pe.axiz.core.inbox.InboxDeduplicator;
 import pe.axiz.core.inbox.InboxStore;
 import pe.axiz.core.messaging.Deduplicator;
+import pe.axiz.spring.inbox.properties.AxizInboxProperties;
 
 /**
  * Inbox: el dispatcher de mensajería omite los ids de evento que un consumidor ya procesó. El

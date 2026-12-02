@@ -25,3 +25,14 @@ La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`)
 ## Pruebas
 
 Las pruebas unitarias están en `src/test/java` y documentan el comportamiento esperado; se ejecutan con `./mvnw -pl spring/axiz-sensitive-spring-boot-autoconfigure verify`.
+
+## Contrato de JSON del servidor
+
+El converter MVC y los códecs WebFlux rechazan claves duplicadas, también cuando el consumidor
+aporta un `JsonMapper` tolerante. Se usa una copia local: el mapper donado y los clientes HTTP no
+se modifican. Las máscaras afectan solo a la serialización de respuestas; los valores recibidos
+no se enmascaran al deserializar.
+
+Sin mapper donado se aplican los límites de `axiz.json.*`. Si se aporta un mapper o un factory
+propio, sus límites de lectura se conservan conforme al contrato de foundation; el consumidor
+debe configurarlos expresamente. Rechazar duplicados no sustituye los límites de tamaño o anidamiento.

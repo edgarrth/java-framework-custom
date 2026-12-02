@@ -1,4 +1,4 @@
-package {{project.basePackage}}.handler;
+package {{project.basePackage}}.{{fw.handlerPackage}};
 
 {{#stack.reactive}}
 import org.reactivestreams.Publisher;
@@ -15,12 +15,16 @@ import reactor.core.publisher.Mono;
 {{^stack.reactive}}
 import pe.axiz.core.messaging.TypedEventHandler;
 {{/stack.reactive}}
-import {{project.basePackage}}.event.ExampleCreated;
+import {{project.basePackage}}.{{fw.eventPackage}}.ExampleCreated;
 
 /**
  * Reacciona a los eventos {@code example.created}. La entrega es al menos una vez: el handler debe
  * ser idempotente (la capacidad inbox deduplica por id de evento); una falla se reintenta con
  * backoff y se envía a dead-letter tras los intentos configurados.
+{{#fw.hasApplicationModels}}
+ * Sustituye la operación de ejemplo por la delegación al caso de uso de la aplicación; las
+ * reglas de negocio no pertenecen al adaptador de entrada.
+{{/fw.hasApplicationModels}}
 {{#stack.reactive}}
  * No bloqueante: el publisher devuelto se ejecuta en una transacción reactiva{{#persistence.r2dbc}}
  * (las escrituras R2DBC y los eventos del outbox se confirman juntos){{/persistence.r2dbc}} y el

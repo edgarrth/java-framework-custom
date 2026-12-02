@@ -7,6 +7,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.util.ClassUtils;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Añade la salud de los workers al grupo de readiness por defecto; la configuración explícita de la
@@ -20,8 +21,10 @@ public final class WorkerHealthEnvironmentPostProcessor
     if (ClassUtils.isPresent(
             "org.springframework.boot.health.contributor.HealthIndicator",
             getClass().getClassLoader())
-        && environment.getProperty(
-            "management.endpoint.health.probes.enabled", Boolean.class, true))
+        && Boolean.TRUE.equals(
+            ConfigurationBindingPrivacy.binder(environment)
+                .bind("management.endpoint.health.probes.enabled", Boolean.class)
+                .orElseGet(() -> true)))
       environment
           .getPropertySources()
           .addLast(

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.test.context.FilteredClassLoader;
@@ -159,16 +160,22 @@ class AwsCloudBridgeTest {
               () ->
                   AwsCredentialConfiguration.validate(
                       new Binder(
-                          new MapConfigurationPropertySource(
-                              Map.of(
-                                  "spring.cloud.aws.credentials." + key,
-                                  "private-fixture-value")))));
+                              new MapConfigurationPropertySource(
+                                  Map.of(
+                                      "spring.cloud.aws.credentials." + key,
+                                      "private-fixture-value")))
+                          .bind(
+                              "spring.cloud.aws.credentials",
+                              Bindable.mapOf(String.class, Object.class))
+                          .orElseGet(Map::of)));
       assertThat(failure.getMessage()).doesNotContain("private-fixture-value");
     }
     AwsCredentialConfiguration.validate(
         new Binder(
-            new MapConfigurationPropertySource(
-                Map.of("spring.cloud.aws.credentials.instance-profile", "false"))));
+                new MapConfigurationPropertySource(
+                    Map.of("spring.cloud.aws.credentials.instance-profile", "false")))
+            .bind("spring.cloud.aws.credentials", Bindable.mapOf(String.class, Object.class))
+            .orElseGet(Map::of));
   }
 
   @Test

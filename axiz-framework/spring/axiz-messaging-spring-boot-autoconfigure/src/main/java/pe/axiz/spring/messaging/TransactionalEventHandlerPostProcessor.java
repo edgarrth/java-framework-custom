@@ -1,6 +1,7 @@
 package pe.axiz.spring.messaging;
 
 import java.util.Set;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanPostProcessor;
@@ -17,7 +18,7 @@ public final class TransactionalEventHandlerPostProcessor implements BeanPostPro
 
   private final ObjectProvider<PlatformTransactionManager> transactions;
   private final @Nullable ObjectProvider<InboxCompletion> completions;
-  private final String mode;
+  private final Supplier<String> mode;
 
   public TransactionalEventHandlerPostProcessor(
       ObjectProvider<PlatformTransactionManager> transactions) {
@@ -28,11 +29,19 @@ public final class TransactionalEventHandlerPostProcessor implements BeanPostPro
       ObjectProvider<PlatformTransactionManager> transactions,
       @Nullable ObjectProvider<InboxCompletion> completions,
       String mode) {
+    this(transactions, completions, () -> mode);
+    if (!Set.of("auto", "true", "false").contains(mode))
+      throw new IllegalArgumentException("invalid axiz.inbox.transactional mode");
+  }
+
+  /** Resuelve la configuración tipada después de registrar los post-processors de binding. */
+  public TransactionalEventHandlerPostProcessor(
+      ObjectProvider<PlatformTransactionManager> transactions,
+      @Nullable ObjectProvider<InboxCompletion> completions,
+      Supplier<String> mode) {
     this.transactions = transactions;
     this.completions = completions;
     this.mode = mode;
-    if (!Set.of("auto", "true", "false").contains(mode))
-      throw new IllegalArgumentException("invalid axiz.inbox.transactional mode");
   }
 
   @Override
@@ -42,6 +51,7 @@ public final class TransactionalEventHandlerPostProcessor implements BeanPostPro
         && !(bean instanceof TransactionalEventHandler)
         && !(bean instanceof ReactiveTypedEventHandler)
         && !(bean instanceof ReactiveTransactionalEventHandler)) {
+      String mode = this.mode.get();
       PlatformTransactionManager tx = transactions.getIfAvailable();
       var completion = completions == null ? null : completions.getIfAvailable();
       boolean atomic =

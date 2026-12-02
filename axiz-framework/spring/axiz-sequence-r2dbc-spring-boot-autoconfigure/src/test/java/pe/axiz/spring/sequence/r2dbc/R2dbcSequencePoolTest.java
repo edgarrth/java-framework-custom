@@ -10,7 +10,10 @@ import io.r2dbc.pool.ConnectionPoolConfiguration;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.mock.env.MockEnvironment;
+import pe.axiz.spring.r2dbc.IndependentR2dbcConnections;
+import pe.axiz.spring.sequence.AxizSequenceProperties;
 import reactor.core.publisher.Mono;
 
 class R2dbcSequencePoolTest {
@@ -22,7 +25,14 @@ class R2dbcSequencePoolTest {
     var main =
         new ConnectionPool(
             ConnectionPoolConfiguration.builder(driver).initialSize(0).maxSize(1).build());
-    try (var resources = R2dbcSequenceConnections.create(main, null, new MockEnvironment())) {
+    try (var resources =
+        IndependentR2dbcConnections.create(
+            main,
+            null,
+            "sequence",
+            Binder.get(new MockEnvironment())
+                .bindOrCreate("axiz.sequence", AxizSequenceProperties.class)
+                .pool())) {
       assertThat(resources.connections()).isInstanceOf(ConnectionPool.class).isNotSameAs(main);
       assertThat(((ConnectionPool) resources.connections()).unwrap()).isSameAs(driver);
     }
@@ -33,17 +43,38 @@ class R2dbcSequencePoolTest {
   @Test
   void borrowedResourcesRemainOwnedByTheCallerAndPolicyIsValidated() throws Exception {
     ConnectionFactory factory = mock(ConnectionFactory.class);
-    try (var resources = R2dbcSequenceConnections.create(factory, factory, new MockEnvironment())) {
+    try (var resources =
+        IndependentR2dbcConnections.create(
+            factory,
+            factory,
+            "sequence",
+            Binder.get(new MockEnvironment())
+                .bindOrCreate("axiz.sequence", AxizSequenceProperties.class)
+                .pool())) {
       assertThat(resources.connections()).isSameAs(factory);
     }
     var invalid = new MockEnvironment().withProperty("axiz.sequence.pool.max-size", "0");
     assertThrows(
-        IllegalArgumentException.class,
-        () -> R2dbcSequenceConnections.create(factory, null, invalid));
+        org.springframework.boot.context.properties.bind.BindException.class,
+        () ->
+            IndependentR2dbcConnections.create(
+                factory,
+                null,
+                "sequence",
+                Binder.get(invalid)
+                    .bindOrCreate("axiz.sequence", AxizSequenceProperties.class)
+                    .pool()));
     var invalidTimeout =
         new MockEnvironment().withProperty("axiz.sequence.pool.acquire-timeout", "1ms");
     assertThrows(
-        IllegalArgumentException.class,
-        () -> R2dbcSequenceConnections.create(factory, null, invalidTimeout));
+        org.springframework.boot.context.properties.bind.BindException.class,
+        () ->
+            IndependentR2dbcConnections.create(
+                factory,
+                null,
+                "sequence",
+                Binder.get(invalidTimeout)
+                    .bindOrCreate("axiz.sequence", AxizSequenceProperties.class)
+                    .pool()));
   }
 }

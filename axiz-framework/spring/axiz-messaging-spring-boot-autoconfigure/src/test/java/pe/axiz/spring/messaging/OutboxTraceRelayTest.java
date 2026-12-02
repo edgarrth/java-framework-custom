@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import pe.axiz.core.messaging.EventEnvelope;
 import pe.axiz.core.messaging.EventPublisher;
 import pe.axiz.core.messaging.PublishResult;
+import pe.axiz.spring.messaging.properties.AxizMessagingProperties;
 
 /**
  * El relay publica un evento del outbox fuera de la solicitud que lo escribió: la publicación
@@ -34,6 +35,7 @@ class OutboxTraceRelayTest {
 
   private static AxizMessagingProperties properties() {
     return new AxizMessagingProperties(
+        true,
         null,
         "",
         Map.of("orders", "kafka:orders"),

@@ -5,17 +5,17 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.security.redis.RedisAsyncRateLimiter;
 import pe.axiz.adapter.security.redis.RedisRateLimiter;
 import pe.axiz.adapter.tokenization.redis.RedisAsyncTokenBudget;
 import pe.axiz.adapter.tokenization.redis.RedisTokenBudget;
 import pe.axiz.adapter.tokenization.redis.TokenBudgetOwner;
-import pe.axiz.core.commons.net.DataTransportSecurityPolicy;
 import pe.axiz.core.secrets.SecretResolver;
 import pe.axiz.core.tokenization.vault.AsyncTokenBudget;
 import pe.axiz.core.tokenization.vault.TokenBudget;
 import pe.axiz.core.tokenization.vault.TokenBudgetLeaseAlarm;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 
 /**
@@ -25,13 +25,17 @@ import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 @AutoConfiguration(
     afterName = "pe.axiz.spring.secrets.AxizSecretsAutoConfiguration",
     beforeName = "pe.axiz.spring.tokenization.vault.AxizTokenizationVaultAutoConfiguration")
-@EnableConfigurationProperties(AxizTokenizationRedisProperties.class)
+@EnableConfigurationProperties({
+  AxizTokenizationRedisProperties.class,
+  AxizConfigProperties.class,
+  AxizTransportProperties.class
+})
 public class AxizTokenizationRedisAutoConfiguration {
   @Bean
-  TokenBudgetOwner axizTokenBudgetOwner(Environment environment) {
+  TokenBudgetOwner axizTokenBudgetOwner(AxizTokenizationRedisProperties properties) {
     TokenBudgetOwner process = TokenBudgetOwner.process();
     String instance =
-        environment.getProperty("axiz.tokenization.vault.redis.instance-id", process.instance());
+        properties.instanceId() == null ? process.instance() : properties.instanceId();
     TokenBudgetOwner owner = new TokenBudgetOwner(instance, process.incarnation());
     LoggerFactory.getLogger(AxizTokenizationRedisAutoConfiguration.class)
         .info(
@@ -43,11 +47,11 @@ public class AxizTokenizationRedisAutoConfiguration {
 
   @Bean(destroyMethod = "close")
   TokenRedisResources axizTokenBudgetRedisResources(
-      AxizTokenizationRedisProperties properties, Environment environment, SecretResolver secrets) {
-    return TokenRedisResources.open(
-        properties.connection(),
-        DataTransportSecurityPolicy.from(environment::getProperty),
-        secrets);
+      AxizTokenizationRedisProperties properties,
+      AxizConfigProperties config,
+      AxizTransportProperties transport,
+      SecretResolver secrets) {
+    return TokenRedisResources.open(properties.connection(), transport.data(config), secrets);
   }
 
   @Bean

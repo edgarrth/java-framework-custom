@@ -2,6 +2,7 @@ package pe.axiz.spring.tokenization.vault.redis;
 
 import java.time.Duration;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import pe.axiz.core.tokenization.vault.TokenBudgetPolicy;
@@ -9,9 +10,15 @@ import pe.axiz.core.tokenization.vault.TokenBudgetPolicy;
 /**
  * Espacio de nombres compartido explícito, todos los presupuestos y una conexión Redis dedicada y
  * autenticada.
+ *
+ * @param instanceId identidad explícita de instancia; ausente usa la identidad de proceso
+ * @param failOpen omisión del presupuesto ante fallos; está prohibida y true impide arrancar
+ * @param namespace espacio de nombres compartido entre réplicas de la bóveda
+ * @param policy límites de presupuesto, reservas y plazos de la bóveda
  */
 @ConfigurationProperties("axiz.tokenization.vault.redis")
 public record AxizTokenizationRedisProperties(
+    @Nullable String instanceId,
     String namespace,
     TokenBudgetPolicy policy,
     Redis connection,
@@ -26,6 +33,14 @@ public record AxizTokenizationRedisProperties(
 
   /**
    * Transporte standalone con TLS verificado, una referencia a secreto y comandos nativos acotados.
+   *
+   * @param host nombre DNS o dirección del servidor Redis dedicado
+   * @param passwordSecret referencia al secreto de autenticación de Redis; no es la contraseña
+   * @param port puerto del servidor Redis dedicado
+   * @param queueCapacity capacidad adicional de espera; la saturación rechaza nuevas admisiones
+   * @param timeout presupuesto máximo de la operación
+   * @param tls exige TLS con validación de identidad del servidor
+   * @param username usuario de autenticación de la conexión dedicada
    */
   public record Redis(
       String host,
@@ -35,6 +50,11 @@ public record AxizTokenizationRedisProperties(
       String passwordSecret,
       @DefaultValue("500ms") Duration timeout,
       @DefaultValue("1000") int queueCapacity) {
+    @Override
+    public String toString() {
+      return "Redis[redactado]";
+    }
+
     public Redis {
       if (host == null
           || host.length() > 253

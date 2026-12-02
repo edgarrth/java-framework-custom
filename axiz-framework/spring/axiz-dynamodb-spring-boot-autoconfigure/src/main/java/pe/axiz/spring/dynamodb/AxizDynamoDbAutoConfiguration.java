@@ -11,12 +11,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.observability.aws.AwsObservability;
 import pe.axiz.kit.dynamodb.CursorCodec;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
@@ -31,7 +31,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
  * opcional y endpoint de LocalStack tomados de {@code axiz.aws.*}), el cliente mejorado y la
  * fábrica de repositorios.
  */
-@EnableConfigurationProperties(AxizAwsCompletionProperties.class)
+@EnableConfigurationProperties({AxizAwsCompletionProperties.class, AxizDynamoDbProperties.class})
 @AutoConfiguration(
     afterName = "pe.axiz.spring.foundation.AxizFoundationAutoConfiguration",
     beforeName = "io.awspring.cloud.autoconfigure.dynamodb.DynamoDbAutoConfiguration")
@@ -42,11 +42,13 @@ public class AxizDynamoDbAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnImperativeApplication
   DynamoDbClient axizDynamoDbClient(
-      Environment env, ObjectProvider<ObservationRegistry> registry, AwsIdentity identity) {
+      AwsClientConfiguration env,
+      ObjectProvider<ObservationRegistry> registry,
+      AwsIdentity identity) {
     return AwsObservability.configured(
         identity.configure(DynamoDbClient.builder(), AwsService.DYNAMODB, AwsCapability.DYNAMODB),
         registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-        env::getProperty,
+        env,
         "dynamodb");
   }
 
@@ -61,9 +63,10 @@ public class AxizDynamoDbAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnImperativeApplication
   DynamoRepositories axizDynamoRepositories(
-      DynamoDbEnhancedClient client, Environment env, ObjectProvider<CursorCodec> cursors) {
-    return new DynamoRepositories(
-        client, env.getProperty("axiz.dynamodb.table-prefix", ""), cursors::getObject);
+      DynamoDbEnhancedClient client,
+      AxizDynamoDbProperties properties,
+      ObjectProvider<CursorCodec> cursors) {
+    return new DynamoRepositories(client, properties.tablePrefix(), cursors::getObject);
   }
 
   @Configuration(proxyBeanMethods = false)
@@ -93,21 +96,22 @@ public class AxizDynamoDbAutoConfiguration {
     @ConditionalOnMissingBean
     DynamoDbAsyncClient axizRepositoryDynamoDbAsyncClient(
         @Qualifier("axizRepositoryAsyncAwsResources") AsyncAwsClients clients,
-        Environment env,
+        AwsClientConfiguration env,
         ObjectProvider<ObservationRegistry> observations) {
       return AwsObservability.configured(
           clients,
           DynamoDbAsyncClient.builder(),
           observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "dynamodb");
     }
 
     @Bean
     ReactiveDynamoRepositories axizReactiveDynamoRepositories(
-        DynamoDbAsyncClient client, Environment env, ObjectProvider<CursorCodec> cursors) {
-      return new ReactiveDynamoRepositories(
-          client, env.getProperty("axiz.dynamodb.table-prefix", ""), cursors::getObject);
+        DynamoDbAsyncClient client,
+        AxizDynamoDbProperties properties,
+        ObjectProvider<CursorCodec> cursors) {
+      return new ReactiveDynamoRepositories(client, properties.tablePrefix(), cursors::getObject);
     }
   }
 }

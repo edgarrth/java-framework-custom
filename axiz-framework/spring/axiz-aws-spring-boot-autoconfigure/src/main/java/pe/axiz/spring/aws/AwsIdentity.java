@@ -17,7 +17,6 @@ import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.AbstractBeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.core.annotation.MergedAnnotations;
-import org.springframework.core.env.Environment;
 import org.springframework.util.ClassUtils;
 import pe.axiz.adapter.aws.identity.AwsCredentialSource;
 import pe.axiz.adapter.aws.identity.AwsCredentialSources;
@@ -35,14 +34,14 @@ import software.amazon.awssdk.utils.SdkAutoCloseable;
 public final class AwsIdentity implements SdkAutoCloseable, SmartInitializingSingleton {
   static final String BEAN_NAME = "axizAwsIdentity";
   private final ConfigurableListableBeanFactory beans;
-  private final Environment environment;
+  private final Supplier<TransportSecurityPolicy> transport;
   private final Set<Target> reported = ConcurrentHashMap.newKeySet();
   private @Nullable AwsCredentialSource defaults;
   private volatile boolean closed;
 
-  AwsIdentity(ConfigurableListableBeanFactory beans, Environment environment) {
+  AwsIdentity(ConfigurableListableBeanFactory beans, Supplier<TransportSecurityPolicy> transport) {
     this.beans = Objects.requireNonNull(beans);
-    this.environment = Objects.requireNonNull(environment);
+    this.transport = Objects.requireNonNull(transport);
   }
 
   /**
@@ -230,9 +229,7 @@ public final class AwsIdentity implements SdkAutoCloseable, SmartInitializingSin
 
   private synchronized AwsCredentialsProvider defaultProvider() {
     checkOpen();
-    if (defaults == null)
-      defaults =
-          AwsCredentialSources.create(TransportSecurityPolicy.from(environment::getProperty));
+    if (defaults == null) defaults = AwsCredentialSources.create(transport.get());
     return defaults.provider();
   }
 

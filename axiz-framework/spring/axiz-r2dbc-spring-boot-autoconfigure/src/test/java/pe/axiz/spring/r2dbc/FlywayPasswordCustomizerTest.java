@@ -41,7 +41,8 @@ class FlywayPasswordCustomizerTest {
             .withProperty("spring.flyway.user", "migrator")
             .withProperty("spring.r2dbc.username", "app");
     RecordingConfiguration configuration = new RecordingConfiguration();
-    new FlywayPasswordCustomizer(tokens, env).customize(configuration);
+    new FlywayPasswordCustomizer(tokens, "jdbc:postgresql://db/payments", "migrator")
+        .customize(configuration);
     assertEquals(
         List.of("jdbc:postgresql://db/payments", "migrator", "token-1"), configuration.credentials);
   }
@@ -53,7 +54,8 @@ class FlywayPasswordCustomizerTest {
             .withProperty("spring.flyway.url", "jdbc:postgresql://db/payments")
             .withProperty("spring.r2dbc.username", "app");
     RecordingConfiguration configuration = new RecordingConfiguration();
-    new FlywayPasswordCustomizer(() -> "token", env).customize(configuration);
+    new FlywayPasswordCustomizer(() -> "token", "jdbc:postgresql://db/payments", "app")
+        .customize(configuration);
     assertEquals(
         List.of("jdbc:postgresql://db/payments", "app", "token"), configuration.credentials);
   }
@@ -61,7 +63,7 @@ class FlywayPasswordCustomizerTest {
   @Test
   void withoutAJdbcUrlFlywayKeepsItsOwnDataSource() {
     RecordingConfiguration configuration = new RecordingConfiguration();
-    new FlywayPasswordCustomizer(() -> "token", new MockEnvironment()).customize(configuration);
+    new FlywayPasswordCustomizer(() -> "token", null, "").customize(configuration);
     assertNull(configuration.credentials);
   }
 

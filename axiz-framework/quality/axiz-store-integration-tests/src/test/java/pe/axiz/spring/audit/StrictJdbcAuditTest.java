@@ -26,6 +26,7 @@ import pe.axiz.core.audit.StrictAuditPublisher;
 import pe.axiz.core.commons.TransactionOutcome;
 import pe.axiz.core.messaging.CloudEventJson;
 import pe.axiz.spring.outbox.AxizOutboxAutoConfiguration;
+import pe.axiz.spring.outbox.jdbc.AxizOutboxJdbcAuditConfiguration;
 import pe.axiz.spring.outbox.jdbc.AxizOutboxJdbcAutoConfiguration;
 
 class StrictJdbcAuditTest {
@@ -41,8 +42,11 @@ class StrictJdbcAuditTest {
         .withPropertyValues("axiz.config.environment=test")
         .withConfiguration(
             AutoConfigurations.of(
-                AxizAuditAutoConfiguration.class, AxizStrictAuditAutoConfiguration.class,
-                AxizOutboxAutoConfiguration.class, AxizOutboxJdbcAutoConfiguration.class))
+                AxizAuditAutoConfiguration.class,
+                AxizStrictAuditAutoConfiguration.class,
+                AxizOutboxAutoConfiguration.class,
+                AxizOutboxJdbcAutoConfiguration.class,
+                AxizOutboxJdbcAuditConfiguration.class))
         .withPropertyValues(
             "axiz.audit.mode=ASYNC",
             "axiz.audit.strict.enabled=true",

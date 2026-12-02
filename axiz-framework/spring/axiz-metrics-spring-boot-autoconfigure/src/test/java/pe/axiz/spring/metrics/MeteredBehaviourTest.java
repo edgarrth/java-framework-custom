@@ -9,6 +9,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.aop.Advisor;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.boot.micrometer.metrics.autoconfigure.MeterRegistryCustomizer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -34,6 +36,8 @@ import pe.axiz.core.metrics.MetricSource;
 import pe.axiz.core.metrics.MetricsSettings;
 import pe.axiz.core.metrics.Outcome;
 import pe.axiz.core.money.Money;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -254,11 +258,20 @@ class MeteredBehaviourTest {
     Properties build = new Properties();
     build.setProperty("version", "1.4.2");
     Tags fromBuild =
-        AxizMetricsAutoConfiguration.commonTags(env, defaults, new BuildProperties(build));
+        AxizMetricsAutoConfiguration.commonTags(
+            Binder.get(env).bindOrCreate("spring.application", ApplicationIdentityProperties.class),
+            Binder.get(env).bindOrCreate("axiz.config", AxizConfigProperties.class),
+            defaults,
+            new BuildProperties(build));
     assertThat(fromBuild.stream().map(t -> t.getKey() + "=" + t.getValue()))
         .containsExactlyInAnyOrder("service=payments", "env=qa", "version=1.4.2", "domain=none");
 
-    Tags unknown = AxizMetricsAutoConfiguration.commonTags(new MockEnvironment(), defaults, null);
+    Tags unknown =
+        AxizMetricsAutoConfiguration.commonTags(
+            new ApplicationIdentityProperties(null),
+            new AxizConfigProperties(true, null, List.of()),
+            defaults,
+            null);
     assertThat(unknown.stream().map(t -> t.getKey() + "=" + t.getValue()))
         .contains("service=application", "env=default", "version=unknown");
 
@@ -275,7 +288,12 @@ class MeteredBehaviourTest {
             .version("2.0.0")
             .build();
     assertThat(
-            AxizMetricsAutoConfiguration.commonTags(env, declared, new BuildProperties(build))
+            AxizMetricsAutoConfiguration.commonTags(
+                    Binder.get(env)
+                        .bindOrCreate("spring.application", ApplicationIdentityProperties.class),
+                    Binder.get(env).bindOrCreate("axiz.config", AxizConfigProperties.class),
+                    declared,
+                    new BuildProperties(build))
                 .stream()
                 .map(t -> t.getKey() + "=" + t.getValue()))
         .contains("version=2.0.0", "domain=payments");

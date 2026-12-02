@@ -12,8 +12,8 @@ Paquete raíz `pe.axiz`, groupId `pe.axiz` y una única versión `${revision}` p
 | 2. Adaptadores | `adapters/` | `axiz-adapter-<capability>-<technology>` | Implementan los puertos del núcleo con clientes nativos de cada tecnología |
 | 2. Kits de persistencia | `kits/` | `axiz-kit-jdbc`, `axiz-kit-jpa`, `axiz-kit-r2dbc`, `axiz-kit-dynamodb` | Tipos de persistencia; los usan solo los repositorios y adaptadores de persistencia de los servicios |
 | 3. Spring | `spring/` | `axiz-<capability>-spring-boot-autoconfigure` y `-starter` | Ciclo de vida, beans, transacciones y fachadas; las capacidades se comunican mediante los puertos del núcleo |
-| 4. Estructuras | `structures/` | `axiz-structure-<structure>-api` y `-spring-boot-starter` | Exactamente una estructura por servicio |
-| 4. Extensiones | `extensions/` | `axiz-extension-cqrs-api` y `-spring-boot-starter` | CQRS opcional en servicios hexagonales de negocio o procesadores de eventos |
+| 4. Estructuras | `structures/` | `axiz-structure-<structure>-api`, `-spring-boot-autoconfigure` y `-spring-boot-starter` | Exactamente una estructura por servicio |
+| 4. Extensiones | `extensions/` | `axiz-extension-cqrs-api`, `-spring-boot-autoconfigure` y `-spring-boot-starter` | CQRS opcional en servicios hexagonales de negocio o procesadores de eventos |
 | Generación | `codegen/` | `axiz-codegen`, plantillas, arquetipos | Compartida por la CLI y el Initializr |
 | Calidad | `quality/` | Estándares, ArchUnit, soporte de pruebas y contratos de almacenes | Pruebas y cumplimiento de la arquitectura |
 

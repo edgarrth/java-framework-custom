@@ -15,6 +15,9 @@
   <description>Mustache templates of generated services, versioned with the framework</description>
 
   <properties>
+    <!-- Solo plantillas; sus consumidores se generan y prueban desde axiz-codegen. -->
+    <axiz.tests.required>false</axiz.tests.required>
+
     <axiz.module.name>pe.axiz.codegen.templates</axiz.module.name>
   </properties>
   <dependencies>

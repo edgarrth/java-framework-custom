@@ -47,3 +47,7 @@ Desde `axiz-framework`:
 
 La verificación completa es `./mvnw clean install -Pquality -Daxiz.it.requireDocker=true`.
 Las pruebas de integración de proveedores están en `quality/axiz-store-integration-tests` y requieren Docker.
+
+Las reservas reutilizan `IndependentJdbcConnections`: derivan un pool Hikari acotado a partir
+de Hikari o de una fuente física reconocida. Sin Hikari, o con un pool desconocido, se requiere
+`axizSequenceDataSource` dedicado; su propietario configura sus límites y conserva su cierre.

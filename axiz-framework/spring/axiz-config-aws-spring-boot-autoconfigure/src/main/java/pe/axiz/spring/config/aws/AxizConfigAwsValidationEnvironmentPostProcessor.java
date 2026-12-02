@@ -7,6 +7,7 @@ import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcesso
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import pe.axiz.spring.config.ConfigurationEnvironment;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Valida la configuración efectiva después de cargar las importaciones, antes de crear los beans.
@@ -17,7 +18,10 @@ public final class AxizConfigAwsValidationEnvironmentPostProcessor
   public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication application) {
     String environment =
         ConfigurationEnvironment.requireEnvironment(
-            ConfigurationEnvironment.normalize(env.getProperty("axiz.config.environment")));
+            ConfigurationEnvironment.normalize(
+                ConfigurationBindingPrivacy.binder(env)
+                    .bind("axiz.config.environment", String.class)
+                    .orElse(null)));
     var captured = env.getPropertySources().get(ParameterStoreBootstrapSelection.NAME);
     if (!(captured instanceof ParameterStoreBootstrapSelection selection))
       throw new IllegalStateException("Axiz configuration bootstrap selection is missing");
@@ -25,16 +29,25 @@ public final class AxizConfigAwsValidationEnvironmentPostProcessor
     if (before.environment() != null && !environment.equals(before.environment()))
       throw new IllegalStateException(
           "axiz.config.environment differs from the bootstrap selection");
-    boolean enabled = env.getProperty("axiz.config.parameter-store.enabled", Boolean.class, false);
+    boolean enabled =
+        ConfigurationBindingPrivacy.binder(env)
+            .bind("axiz.config.parameter-store.enabled", Boolean.class)
+            .orElseGet(() -> false);
     if (enabled != before.enabled())
       throw new IllegalStateException(
           "axiz.config.parameter-store.enabled must be selected in process configuration before"
               + " Config Data");
     if (enabled
         && (!Objects.equals(
-                before.application(), env.getProperty("axiz.config.parameter-store.application"))
+                before.application(),
+                ConfigurationBindingPrivacy.binder(env)
+                    .bind("axiz.config.parameter-store.application", String.class)
+                    .orElse(null))
             || !Objects.equals(
-                before.prefix(), env.getProperty("axiz.config.parameter-store.prefix", "/axiz"))))
+                before.prefix(),
+                ConfigurationBindingPrivacy.binder(env)
+                    .bind("axiz.config.parameter-store.prefix", String.class)
+                    .orElseGet(() -> "/axiz"))))
       throw new IllegalStateException(
           "Parameter Store selectors differ from the bootstrap selection");
   }

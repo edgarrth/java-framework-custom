@@ -16,6 +16,7 @@ import pe.axiz.core.outbox.OutboxRelay;
 import pe.axiz.core.outbox.OutboxStore;
 import pe.axiz.spring.foundation.lifecycle.WorkerLifecycle;
 import pe.axiz.spring.foundation.lifecycle.WorkerStatus;
+import pe.axiz.spring.outbox.properties.AxizOutboxProperties;
 
 /**
  * Relay en segundo plano sobre un hilo virtual: sondea, publica por lotes mientras hay trabajo,

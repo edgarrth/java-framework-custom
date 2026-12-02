@@ -23,6 +23,7 @@
     <!-- renovate: datasource=docker depName=azul/zulu-openjdk-alpine -->
     <axiz.initializr.base-image>azul/zulu-openjdk-alpine:25@sha256:fe4cdf0a179283ac4b6a6c262cce2282e39208c3cf869cb2f627288bac4127e0</axiz.initializr.base-image>
     <axiz.base-package>pe.axiz.initializr</axiz.base-package>
+    <axiz.main-class>pe.axiz.initializr.InitializrApplication</axiz.main-class>
   </properties>
 
   <dependencies>
@@ -76,10 +77,10 @@
       <groupId>pe.axiz</groupId>
       <artifactId>axiz-audit-spring-boot-starter</artifactId>
     </dependency>
-    <!-- los client secrets montados por el ExternalSecret se convierten en propiedades (config tree) -->
+    <!-- Resuelve los archivos del ExternalSecret y su config tree, incluida la clave HMAC de auditoría. -->
     <dependency>
       <groupId>pe.axiz</groupId>
-      <artifactId>axiz-secrets-spring-boot-starter</artifactId>
+      <artifactId>axiz-secrets-file-spring-boot-starter</artifactId>
     </dependency>
     <!-- motor de generación y formateador del código generado -->
     <dependency>

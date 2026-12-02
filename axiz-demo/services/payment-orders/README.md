@@ -25,6 +25,15 @@ Dueño de las órdenes de pago (CQRS sobre Aurora).
 - payment-process mueve las órdenes por `PROCESSING -> COMPLETED | REJECTED`; cada cambio publica
   `payment-order.status-changed.v1`. La pista de auditoría va a MSK.
 
+El registro HTTP exige `Idempotency-Key` no vacía y de hasta 64 caracteres. El cambio de
+estado no consume esa cabecera: repetir el estado actual devuelve la orden sin otro evento.
+
+La idempotencia de registro usa la clave de solicitud única por cliente en PostgreSQL y la
+misma transacción que crea la orden y su evento outbox. `axiz.idempotency.enabled=false`
+evita activar el almacén HTTP implícito del starter CQRS: este servicio no declara
+`@Idempotent` ni comandos `IdempotentCommand`. Los servicios que sí usan esa capacidad
+deben seleccionar un almacén distribuido para producción.
+
 ## Columnas cifradas
 
 Los contextos AAD de las columnas cifradas son `payment_order.debtor_account` y

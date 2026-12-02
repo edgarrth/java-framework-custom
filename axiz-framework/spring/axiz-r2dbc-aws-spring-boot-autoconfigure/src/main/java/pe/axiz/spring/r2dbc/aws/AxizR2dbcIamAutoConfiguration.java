@@ -1,17 +1,19 @@
 package pe.axiz.spring.r2dbc.aws;
 
 import java.time.Clock;
+import java.util.Objects;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.r2dbc.autoconfigure.R2dbcProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.env.Environment;
 import org.springframework.core.io.ResourceLoader;
 import pe.axiz.kit.r2dbc.DatabasePasswordProvider;
 import pe.axiz.spring.aws.AwsIdentity;
+import pe.axiz.spring.aws.AxizAwsClientProperties;
 import pe.axiz.spring.r2dbc.DatabasePasswordProviderFactory;
 
 /**
@@ -24,13 +26,17 @@ import pe.axiz.spring.r2dbc.DatabasePasswordProviderFactory;
     beforeName = "org.springframework.boot.r2dbc.autoconfigure.R2dbcAutoConfiguration")
 @ConditionalOnClass(name = "io.r2dbc.spi.ConnectionFactory")
 @ConditionalOnBooleanProperty("axiz.r2dbc.iam.enabled")
-@EnableConfigurationProperties(AxizR2dbcAwsProperties.class)
+@EnableConfigurationProperties({
+  AxizR2dbcAwsProperties.class,
+  AxizAwsClientProperties.class,
+  R2dbcProperties.class
+})
 public class AxizR2dbcIamAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
   DatabasePasswordProviderFactory axizRdsPasswordFactory(
-      Environment env,
+      AxizAwsClientProperties aws,
       AxizR2dbcAwsProperties p,
       ObjectProvider<Clock> clock,
       ResourceLoader resources,
@@ -40,7 +46,7 @@ public class AxizR2dbcIamAutoConfiguration {
             url,
             username,
             p,
-            env.getProperty("axiz.aws.region"),
+            aws.region(),
             clock.getIfAvailable(Clock::systemUTC),
             resources.getClassLoader(),
             identity);
@@ -49,9 +55,9 @@ public class AxizR2dbcIamAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean
   DatabasePasswordProvider axizDatabasePasswordProvider(
-      Environment env, DatabasePasswordProviderFactory factory) {
+      R2dbcProperties r2dbc, DatabasePasswordProviderFactory factory) {
     return factory.create(
-        env.getRequiredProperty("spring.r2dbc.url"),
-        env.getRequiredProperty("spring.r2dbc.username"));
+        Objects.requireNonNull(r2dbc.getUrl(), "spring.r2dbc.url es obligatorio"),
+        Objects.requireNonNull(r2dbc.getUsername(), "spring.r2dbc.username es obligatorio"));
   }
 }

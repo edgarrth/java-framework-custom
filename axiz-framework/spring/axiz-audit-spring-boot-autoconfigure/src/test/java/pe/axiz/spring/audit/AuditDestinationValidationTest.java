@@ -33,6 +33,19 @@ class AuditDestinationValidationTest {
     return writer;
   }
 
+  static IndependentAuditResources independent() {
+    return new IndependentAuditResources(
+        writer(), AuditTestTransactions.state(), new AuditTestTransactions.Jdbc(), () -> {});
+  }
+
+  private static ReactiveIndependentAuditResources reactiveIndependent() {
+    return new ReactiveIndependentAuditResources(
+        reactiveWriter(),
+        AuditTestTransactions.reactiveState(),
+        new AuditTestTransactions.Reactive(),
+        () -> {});
+  }
+
   @Test
   void unprovenReactiveWriterCannotParticipateInStrictDurableAudit() {
     ReactiveOutboxWriter unattested = (destination, event, aggregate) -> Mono.empty();
@@ -44,6 +57,9 @@ class AuditDestinationValidationTest {
         .withPropertyValues("axiz.audit.mode=DURABLE", "axiz.outbox.relay.enabled=false")
         .withBean(ReactiveOutboxWriter.class, () -> unattested)
         .withBean(ReactiveAuditChainState.class, AuditTestTransactions::reactiveState)
+        .withBean(
+            ReactiveIndependentAuditResources.class,
+            AuditDestinationValidationTest::reactiveIndependent)
         .withBean(ReactiveTransactionManager.class, () -> mock(ReactiveTransactionManager.class))
         .run(
             context ->
@@ -74,6 +90,7 @@ class AuditDestinationValidationTest {
                                   "${AXIZ_MISSING_DOTTED_ROUTE}"))))
           .withBean(OutboxWriter.class, AuditDestinationValidationTest::writer)
           .withBean(AuditChainState.class, AuditTestTransactions::state)
+          .withBean(IndependentAuditResources.class, AuditDestinationValidationTest::independent)
           .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
           .withBean(OutboxRelay.class, () -> mock(OutboxRelay.class))
           .run(
@@ -99,6 +116,7 @@ class AuditDestinationValidationTest {
               "axiz.audit.mode=DURABLE", "axiz.messaging.destinations.audit=" + destination)
           .withBean(OutboxWriter.class, AuditDestinationValidationTest::writer)
           .withBean(AuditChainState.class, AuditTestTransactions::state)
+          .withBean(IndependentAuditResources.class, AuditDestinationValidationTest::independent)
           .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
           .withBean(OutboxRelay.class, () -> relay)
           .run(
@@ -132,6 +150,8 @@ class AuditDestinationValidationTest {
               .withBean(OutboxWriter.class, AuditDestinationValidationTest::writer)
               .withBean(AuditChainState.class, AuditTestTransactions::state)
               .withBean(
+                  IndependentAuditResources.class, AuditDestinationValidationTest::independent)
+              .withBean(
                   PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class));
       imperative.run(
           ctx ->
@@ -158,6 +178,9 @@ class AuditDestinationValidationTest {
               .withPropertyValues("axiz.audit.mode=DURABLE")
               .withBean(ReactiveOutboxWriter.class, AuditDestinationValidationTest::reactiveWriter)
               .withBean(ReactiveAuditChainState.class, AuditTestTransactions::reactiveState)
+              .withBean(
+                  ReactiveIndependentAuditResources.class,
+                  AuditDestinationValidationTest::reactiveIndependent)
               .withBean(
                   ReactiveTransactionManager.class, () -> mock(ReactiveTransactionManager.class));
       reactive.run(

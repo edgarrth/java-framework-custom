@@ -18,7 +18,7 @@ import pe.axiz.adapter.inbox.jdbc.JdbcInboxStore;
 import pe.axiz.core.inbox.InboxStore;
 import pe.axiz.kit.jdbc.JdbcTransactions;
 import pe.axiz.spring.inbox.AxizInboxAutoConfiguration;
-import pe.axiz.spring.inbox.AxizInboxProperties;
+import pe.axiz.spring.inbox.properties.AxizInboxProperties;
 import pe.axiz.spring.messaging.InboxCompletion;
 
 class InboxCompletionWiringTest {
@@ -77,6 +77,7 @@ class InboxCompletionWiringTest {
         IllegalArgumentException.class,
         () ->
             new AxizInboxProperties(
+                true,
                 "jdbc",
                 Duration.ofMinutes(5),
                 Duration.ofDays(14),

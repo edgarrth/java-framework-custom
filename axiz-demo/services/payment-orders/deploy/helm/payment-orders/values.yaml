@@ -12,6 +12,7 @@ serviceAccount:
   annotations: {}
   automountToken: false
 sharedConfigMap: axiz-common-2-0-0
+# No usar _JAVA_OPTIONS; ver la guía operacion-segura-jvm.
 javaOpts: -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError
 env: []
 # Las importaciones se seleccionan antes de cargar application.yaml y los ConfigMaps montados.
@@ -73,3 +74,13 @@ externalSecret:
   - field-key-v1
   - blind-index-key
   - audit-hmac-key
+
+# Requiere Prometheus Operator y scrape del servicio.
+monitoring:
+  prometheusRules:
+    enabled: false
+    independentPools: true
+    labels: {}
+    metricSelector: ""
+    audit: true
+    outbox: false

@@ -1,6 +1,8 @@
 package pe.axiz.payments.ux.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,8 +13,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import pe.axiz.core.idempotency.Idempotent;
 import pe.axiz.payments.ux.composition.PaymentsComposition;
-import pe.axiz.payments.ux.composition.model.PaymentRequest;
-import pe.axiz.payments.ux.composition.model.PaymentView;
+import pe.axiz.payments.ux.composition.generated.model.PaymentRequest;
+import pe.axiz.payments.ux.composition.generated.model.PaymentView;
 import reactor.core.publisher.Mono;
 
 /**
@@ -43,7 +45,8 @@ public class PaymentsController {
 
   /** Un pago con su beneficiario (GET /v1/payments/{paymentId}). */
   @GetMapping("/v1/payments/{paymentId}")
-  public Mono<ResponseEntity<PaymentView>> getPayment(@PathVariable("paymentId") String paymentId) {
+  public Mono<ResponseEntity<PaymentView>> getPayment(
+      @PathVariable("paymentId") @Pattern(regexp = "[A-Za-z0-9_-]+") @Size(min = 1, max = 64) String paymentId) {
     return composition.getPayment(paymentId).map(result -> ResponseEntity.status(200).body(result));
   }
 }

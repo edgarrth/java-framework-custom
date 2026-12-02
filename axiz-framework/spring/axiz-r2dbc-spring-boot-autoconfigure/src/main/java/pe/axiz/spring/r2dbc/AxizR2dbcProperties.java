@@ -15,6 +15,7 @@ import pe.axiz.core.crypto.EncryptionContext;
  * @param flywayFromR2dbc deriva {@code spring.flyway.url/user/password} de {@code spring.r2dbc.*}
  *     cuando no están configurados (Flyway migra sobre JDBC)
  * @param auditing auditoría de {@code AuditableRow}
+ * @param encryptionContext dominio criptográfico estable que vincula el cifrado de columnas
  */
 @ConfigurationProperties("axiz.r2dbc")
 public record AxizR2dbcProperties(
@@ -36,7 +37,12 @@ public record AxizR2dbcProperties(
    *     r2dbc:postgresql://cluster-ro.example:5432/app}
    * @param maxSize máximo de conexiones del pool de lectura
    */
-  public record Reader(@Nullable String url, @DefaultValue("10") int maxSize) {}
+  public record Reader(@Nullable String url, @DefaultValue("10") int maxSize) {
+    @Override
+    public String toString() {
+      return "Reader[redactado]";
+    }
+  }
 
   /**
    * Auditoría.

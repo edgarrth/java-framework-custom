@@ -6,6 +6,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * Consumidor remoto explícito o doble local sintético; seleccionar la capacidad requiere un modo.
+ *
+ * @param mode modalidad de la capacidad, validada antes de usar sus recursos
  */
 @ConfigurationProperties("axiz.tokenization")
 public record AxizTokenizationProperties(String mode, @Nullable Remote remote) {
@@ -18,6 +20,9 @@ public record AxizTokenizationProperties(String mode, @Nullable Remote remote) {
 
   /**
    * Cliente autenticado con nombre, con una fachada de futures opcional independiente de Reactor.
+   *
+   * @param asyncFacade habilita la fachada asíncrona explícita del cliente remoto de tokens
+   * @param client nombre del cliente HTTP configurado para la bóveda remota
    */
   public record Remote(String client, @DefaultValue("false") boolean asyncFacade) {
     public Remote {

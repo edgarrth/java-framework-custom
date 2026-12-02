@@ -16,7 +16,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Role;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.cache.AsyncByteCache;
 import pe.axiz.core.cache.AsyncTwoLevelCache;
 import pe.axiz.core.cache.AxizCacheable;
@@ -24,7 +23,10 @@ import pe.axiz.core.cache.ByteCache;
 import pe.axiz.core.cache.InMemoryByteCache;
 import pe.axiz.core.cache.LocalByteCache;
 import pe.axiz.core.cache.TwoLevelCache;
+import pe.axiz.spring.config.properties.ApplicationIdentityProperties;
+import pe.axiz.spring.foundation.AxizJsonProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
+import pe.axiz.spring.foundation.StrictJson;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -33,11 +35,16 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @AutoConfiguration(
     afterName = {
+      "pe.axiz.spring.foundation.AxizFoundationAutoConfiguration",
       "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration",
       "pe.axiz.spring.cache.AxizCacheCaffeineAutoConfiguration"
     })
 @ConditionalOnBooleanProperty(name = "axiz.cache.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizCacheProperties.class)
+@EnableConfigurationProperties({
+  AxizCacheProperties.class,
+  AxizJsonProperties.class,
+  ApplicationIdentityProperties.class
+})
 public class AxizCacheAutoConfiguration {
 
   @Bean(name = "axizL1Cache")
@@ -51,10 +58,11 @@ public class AxizCacheAutoConfiguration {
   @ConditionalOnImperativeApplication
   AxizCaches axizCaches(
       AxizCacheProperties p,
-      Environment env,
+      ApplicationIdentityProperties app,
       @Qualifier("axizL1Cache") ObjectProvider<ByteCache> local,
       @Qualifier("axizL2Cache") ObjectProvider<ByteCache> l2,
       ObjectProvider<JsonMapper> mapper,
+      AxizJsonProperties jsonPolicy,
       ObjectProvider<Clock> clock) {
     ByteCache l1 =
         local.getIfAvailable(
@@ -63,16 +71,12 @@ public class AxizCacheAutoConfiguration {
     ByteCache remote = p.l2().enabled() ? l2.getIfAvailable() : null;
     ByteCache store = remote != null ? new TwoLevelCache(l1, remote, p.l1().maxTtl()) : l1;
     String configuredPrefix = p.prefix();
-    String prefix =
-        configuredPrefix != null
-            ? configuredPrefix
-            : env.getProperty("spring.application.name", "application");
+    String prefix = configuredPrefix != null ? configuredPrefix : app.nameOrApplication();
     JsonMapper json = mapper.getIfAvailable();
     return new AxizCaches(
         prefix,
         store,
-        new JacksonValueCodec(
-            json != null ? json : JsonMapper.builder().findAndAddModules().build()),
+        new JacksonValueCodec(json != null ? json : StrictJson.mapper(jsonPolicy)),
         p);
   }
 
@@ -81,6 +85,7 @@ public class AxizCacheAutoConfiguration {
   static Advisor axizCacheableAdvisor(
       ObjectProvider<AxizCaches> caches,
       ObjectProvider<JsonMapper> mapper,
+      AxizJsonProperties jsonPolicy,
       ObjectProvider<CacheCallerResolver> callers,
       ObjectProvider<AsyncCacheSettings> asyncCaches) {
     DefaultPointcutAdvisor advisor =
@@ -88,7 +93,7 @@ public class AxizCacheAutoConfiguration {
             new AnnotationMatchingPointcut(null, AxizCacheable.class, true),
             new AxizCacheableInterceptor(
                 caches::getObject,
-                () -> mapper.getIfAvailable(() -> JsonMapper.builder().findAndAddModules().build()),
+                () -> mapper.getIfAvailable(() -> StrictJson.mapper(jsonPolicy)),
                 () -> callers.getIfAvailable(CacheScopes::defaultCallers),
                 asyncCaches::getObject));
     advisor.setOrder(AxizCacheableInterceptor.ORDER);
@@ -103,7 +108,7 @@ public class AxizCacheAutoConfiguration {
     @ConditionalOnMissingBean(AsyncCacheSettings.class)
     ReactiveCaches axizReactiveCaches(
         AxizCacheProperties p,
-        Environment env,
+        ApplicationIdentityProperties app,
         @Qualifier("axizL1Cache") ObjectProvider<LocalByteCache> local,
         @Qualifier("axizAsyncL2Cache") ObjectProvider<AsyncByteCache> remote,
         ObjectProvider<Clock> clock) {
@@ -114,7 +119,7 @@ public class AxizCacheAutoConfiguration {
                       p.l1().maxEntries(), clock.getIfAvailable(Clock::systemUTC)));
       AsyncByteCache l2 = p.l2().enabled() ? remote.getIfAvailable() : null;
       String configuredPrefix = p.prefix();
-      String application = env.getProperty("spring.application.name");
+      String application = app.name();
       String prefix =
           configuredPrefix != null
               ? configuredPrefix

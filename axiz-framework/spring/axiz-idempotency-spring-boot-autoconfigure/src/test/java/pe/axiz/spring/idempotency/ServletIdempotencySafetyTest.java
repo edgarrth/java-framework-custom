@@ -118,22 +118,25 @@ class ServletIdempotencySafetyTest {
     Duration lease = Duration.ofSeconds(30);
     Duration window = Duration.ofHours(1);
     Duration retention = window.plus(lease);
-    new AxizIdempotencyProperties("memory", lease, retention, 1, 1, window);
+    new AxizIdempotencyProperties(true, "memory", lease, retention, 1, 1, window);
     for (Duration invalid : new Duration[] {Duration.ZERO, retention.minusNanos(1)})
       assertThrows(
           IllegalArgumentException.class,
-          () -> new AxizIdempotencyProperties("memory", lease, invalid, 1, 1, window));
+          () -> new AxizIdempotencyProperties(true, "memory", lease, invalid, 1, 1, window));
     assertThrows(
         IllegalArgumentException.class,
-        () -> new AxizIdempotencyProperties("memory", Duration.ZERO, retention, 1, 1, window));
+        () ->
+            new AxizIdempotencyProperties(true, "memory", Duration.ZERO, retention, 1, 1, window));
     assertThrows(
         IllegalArgumentException.class,
-        () -> new AxizIdempotencyProperties("memory", lease, retention, 1, 1, window.negated()));
+        () ->
+            new AxizIdempotencyProperties(
+                true, "memory", lease, retention, 1, 1, window.negated()));
     assertThrows(
         IllegalArgumentException.class,
-        () -> new AxizIdempotencyProperties("memory", lease, retention, 0, 1, window));
+        () -> new AxizIdempotencyProperties(true, "memory", lease, retention, 0, 1, window));
     assertThrows(
         IllegalArgumentException.class,
-        () -> new AxizIdempotencyProperties("memory", lease, retention, 1, 0, window));
+        () -> new AxizIdempotencyProperties(true, "memory", lease, retention, 1, 0, window));
   }
 }

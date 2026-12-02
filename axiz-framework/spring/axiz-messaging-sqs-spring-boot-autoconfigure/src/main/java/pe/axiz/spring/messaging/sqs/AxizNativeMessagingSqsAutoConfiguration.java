@@ -16,12 +16,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.autoconfigure.condition.SpringBootCondition;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.messaging.sqs.SqsAsyncEventPublisher;
@@ -30,11 +28,14 @@ import pe.axiz.adapter.observability.aws.AwsObservability;
 import pe.axiz.core.messaging.AsyncEventPublisher;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
 import pe.axiz.spring.aws.AxizAwsCompletionProperties;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 import pe.axiz.spring.messaging.AsyncEventPublisherAdapter;
+import pe.axiz.spring.messaging.properties.AxizMessagingAwsClientProperties;
 import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 
 /**
@@ -50,7 +51,7 @@ import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 @ConditionalOnBooleanProperty(name = "axiz.messaging.enabled", matchIfMissing = true)
 @ConditionalOnMissingBean(AsyncEventPublisher.class)
 @EnableConfigurationProperties({
-  AxizMessagingSqsClientProperties.class,
+  AxizMessagingAwsClientProperties.class,
   AxizAwsCompletionProperties.class
 })
 public class AxizNativeMessagingSqsAutoConfiguration {
@@ -85,14 +86,14 @@ public class AxizNativeMessagingSqsAutoConfiguration {
       @Bean(destroyMethod = "close")
       SqsAsyncClient axizMessagingSqsAsyncClient(
           @Qualifier("axizMessagingSqsAsyncResources") AsyncAwsClients clients,
-          Environment env,
+          AwsClientConfiguration env,
           ObjectProvider<ObservationRegistry> observations,
-          AxizMessagingSqsClientProperties aws) {
+          AxizMessagingAwsClientProperties aws) {
         return AwsObservability.configured(
             clients,
             SqsAsyncClient.builder(),
             observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-            env::getProperty,
+            env,
             "sqs",
             aws.apiCallTimeout());
       }
@@ -121,14 +122,13 @@ public class AxizNativeMessagingSqsAutoConfiguration {
     public ConditionOutcome getMatchOutcome(
         ConditionContext context, AnnotatedTypeMetadata metadata) {
       return new ConditionOutcome(
-          destinations(context).values().stream().anyMatch(SqsEventPublisher::isDestination),
+          ConfigurationBindingPrivacy.binder(context.getEnvironment())
+              .bind("axiz.messaging.destinations", Bindable.mapOf(String.class, String.class))
+              .orElseGet(Map::of)
+              .values()
+              .stream()
+              .anyMatch(SqsEventPublisher::isDestination),
           "Native SQS configured destination");
     }
-  }
-
-  private static Map<String, String> destinations(ConditionContext context) {
-    return Binder.get(context.getEnvironment())
-        .bind("axiz.messaging.destinations", Bindable.mapOf(String.class, String.class))
-        .orElse(Map.of());
   }
 }

@@ -10,6 +10,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import pe.axiz.adapter.aws.transport.AwsClientSettings;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 
 /**
  * Convenciones opcionales del wrapper de AWS, incluidos TLS y ámbitos de credenciales IAM acotados.
@@ -26,16 +27,32 @@ public final class AxizJpaAwsEnvironmentPostProcessor implements EnvironmentPost
   public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication application) {
     env.getPropertySources().remove(SOURCE);
     Map<String, Object> d = new LinkedHashMap<>();
-    if (env.getProperty("spring.datasource.url", "").startsWith("jdbc:aws-wrapper:postgresql:"))
+    if (ConfigurationBindingPrivacy.binder(env)
+        .bind("spring.datasource.url", String.class)
+        .orElseGet(() -> "")
+        .startsWith("jdbc:aws-wrapper:postgresql:"))
       d.put("spring.datasource.hikari.data-source-properties.sslmode", "verify-full");
-    if (env.getProperty("spring.flyway.url", env.getProperty("spring.datasource.url", ""))
+    if (ConfigurationBindingPrivacy.binder(env)
+        .bind("spring.flyway.url", String.class)
+        .orElseGet(
+            () ->
+                ConfigurationBindingPrivacy.binder(env)
+                    .bind("spring.datasource.url", String.class)
+                    .orElseGet(() -> ""))
         .startsWith("jdbc:aws-wrapper:postgresql:"))
       d.put("spring.flyway.jdbc-properties.sslmode", "verify-full");
-    if (env.getProperty("axiz.jpa.aws-wrapper.enabled", Boolean.class, false)) {
+    if (ConfigurationBindingPrivacy.binder(env)
+        .bind("axiz.jpa.aws-wrapper.enabled", Boolean.class)
+        .orElseGet(() -> false)) {
       List<String> plugins = new ArrayList<>(List.of("failover2", "efm2"));
-      boolean iam = env.getProperty("axiz.jpa.aws-wrapper.iam", Boolean.class, false);
+      boolean iam =
+          ConfigurationBindingPrivacy.binder(env)
+              .bind("axiz.jpa.aws-wrapper.iam", Boolean.class)
+              .orElseGet(() -> false);
       boolean split =
-          env.getProperty("axiz.jpa.aws-wrapper.read-write-splitting", Boolean.class, false);
+          ConfigurationBindingPrivacy.binder(env)
+              .bind("axiz.jpa.aws-wrapper.read-write-splitting", Boolean.class)
+              .orElseGet(() -> false);
       d.put("spring.datasource.driver-class-name", "software.amazon.jdbc.Driver");
       String pluginProperty = "spring.datasource.hikari.data-source-properties.wrapperPlugins";
       String profileProperty = "spring.datasource.hikari.data-source-properties.wrapperProfileName";
@@ -48,7 +65,11 @@ public final class AxizJpaAwsEnvironmentPostProcessor implements EnvironmentPost
         d.put(profileProperty, JdbcIamProfiles.register(split));
         var region =
             AwsClientSettings.resolveRegion(
-                env::getProperty, AwsClientSettings.RegionPolicy.SDK_CHAIN);
+                key ->
+                    ConfigurationBindingPrivacy.binder(env)
+                        .bind(key.equals("AWS_REGION") ? "aws-region" : key, String.class)
+                        .orElse(null),
+                AwsClientSettings.RegionPolicy.SDK_CHAIN);
         if (region != null)
           d.put("spring.datasource.hikari.data-source-properties.iamRegion", region.id());
       } else {

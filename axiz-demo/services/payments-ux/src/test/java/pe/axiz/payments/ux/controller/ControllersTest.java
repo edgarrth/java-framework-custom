@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import pe.axiz.core.api.PageRequest;
 import pe.axiz.core.featureflags.FeatureFlags;
 import pe.axiz.core.featureflags.FlagDefinition;
@@ -17,10 +18,10 @@ import pe.axiz.payments.ux.composition.BeneficiariesComposition;
 import pe.axiz.payments.ux.composition.BeneficiaryDirectory;
 import pe.axiz.payments.ux.composition.Fakes;
 import pe.axiz.payments.ux.composition.PaymentsComposition;
-import pe.axiz.payments.ux.composition.model.BeneficiaryList;
-import pe.axiz.payments.ux.composition.model.BeneficiaryView;
-import pe.axiz.payments.ux.composition.model.PaymentRequest;
-import pe.axiz.payments.ux.composition.model.PaymentView;
+import pe.axiz.payments.ux.composition.generated.model.BeneficiaryList;
+import pe.axiz.payments.ux.composition.generated.model.BeneficiaryView;
+import pe.axiz.payments.ux.composition.generated.model.PaymentRequest;
+import pe.axiz.payments.ux.composition.generated.model.PaymentView;
 import pe.axiz.spring.test.BlockHoundExtension;
 import pe.axiz.spring.test.OpenApiResponses;
 import pe.axiz.spring.web.PageRequestParser;
@@ -121,6 +122,50 @@ class ControllersTest {
         .isEqualTo(created.getPaymentId())
         .jsonPath("$.beneficiaryAlias")
         .isEqualTo("Landlord");
+  }
+
+  @Test
+  void malformedBeneficiaryIdentifiersAreRejectedBeforeCallingTheDirectory() {
+    try (var validator = new LocalValidatorFactoryBean()) {
+      validator.afterPropertiesSet();
+      // Inicializa metadatos y bundles del validador en el hilo de preparación de la prueba.
+      validator.validate(new PaymentRequest().beneficiaryId(";"));
+      var client = WebTestClient.bindToController(payments).validator(validator).build();
+      client
+          .post()
+          .uri("/v1/payments")
+          .header("Idempotency-Key", "positive-control")
+          .bodyValue(
+              new PaymentRequest()
+                  .beneficiaryId("B-01")
+                  .debtorAccount("1910012345678")
+                  .amount(new BigDecimal("1.25"))
+                  .currency("PEN"))
+          .exchange()
+          .expectStatus()
+          .value(code -> assertThat(code).isNotEqualTo(400));
+      for (String id : List.of("a.b", "other@email", "A".repeat(65))) {
+        client.get().uri("/v1/payments/{id}", id).exchange().expectStatus().isBadRequest();
+      }
+
+      for (String id :
+          List.of(
+              "", ";", "B-01;get-help", "B-01\r\nX-Injected: value", "../B-01", "B".repeat(65))) {
+        client
+            .post()
+            .uri("/v1/payments")
+            .header("Idempotency-Key", "invalid-beneficiary")
+            .bodyValue(
+                new PaymentRequest()
+                    .beneficiaryId(id)
+                    .debtorAccount("1910012345678")
+                    .amount(new BigDecimal("1.25"))
+                    .currency("PEN"))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+      }
+    }
   }
 
   @Test

@@ -36,6 +36,17 @@ final class FrameworkModules {
   static boolean allowedSpringDependency(String source, String target) {
     String own = module(source);
     String other = module(target);
+    // Soporte de binding sin autoactivación: no conoce ninguna capacidad Spring ni foundation.
+    if (own.equals("pe.axiz.spring.config.support")) return own.equals(other);
+    if (other.equals("pe.axiz.spring.config.support")) return true;
+    // Contrato neutral sin lectores ni activación: el entorno pertenece a config.
+    if (Set.of(
+            "pe.axiz.spring.config.properties",
+            "pe.axiz.spring.tenancy.properties",
+            "pe.axiz.spring.inbox.properties",
+            "pe.axiz.spring.messaging.properties",
+            "pe.axiz.spring.outbox.properties")
+        .contains(other)) return true;
     if (own.equals(other) || other.equals("pe.axiz.spring.foundation")) return true;
     String capability =
         own.startsWith("pe.axiz.spring.tokenization.vault")
@@ -61,11 +72,29 @@ final class FrameworkModules {
     if (other.equals("pe.axiz.spring.jdbc"))
       return Set.of("pe.axiz.spring.jpa", "pe.axiz.spring.r2dbc").contains(own)
           || own.matches("pe\\.axiz\\.spring\\.[^.]+\\.jdbc");
+    // El soporte R2DBC comparte las reservas acotadas con las integraciones de esa tecnología.
+    if (other.equals("pe.axiz.spring.r2dbc"))
+      return own.matches("pe\\.axiz\\.spring\\.[^.]+\\.r2dbc");
     // Mensajería es dueña de los puertos de finalización del inbox que usan sus handlers
     // transaccionales; los almacenes inbox los implementan.
     if (other.equals("pe.axiz.spring.messaging"))
       return own.equals("pe.axiz.spring.inbox") || own.startsWith("pe.axiz.spring.inbox.");
     return false;
+  }
+
+  static boolean auditResourceBridge(String sourceClass, String targetClass) {
+    // Solo los dos conectores de persistencia ensamblan los contratos de recursos de auditoría.
+    // No se autoriza acceso al resto de la implementación ni a otra capacidad.
+    return sourceClass.equals("pe.axiz.spring.outbox.jdbc.AxizOutboxJdbcAuditConfiguration")
+            && Set.of(
+                    "pe.axiz.spring.audit.IndependentAuditResources",
+                    "pe.axiz.spring.audit.AxizAuditProperties")
+                .contains(targetClass)
+        || sourceClass.equals("pe.axiz.spring.outbox.r2dbc.AxizOutboxR2dbcAuditConfiguration")
+            && Set.of(
+                    "pe.axiz.spring.audit.ReactiveIndependentAuditResources",
+                    "pe.axiz.spring.audit.AxizAuditProperties")
+                .contains(targetClass);
   }
 
   private static String fallback(String packageName) {

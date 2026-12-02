@@ -10,8 +10,8 @@ Los arquetipos describen el rol del servicio y no son capas de ejecución.
 | 2. Tecnología | `adapters/` | `axiz-adapter-<capacidad>-<tecnología>` | `axiz-parent-technology`: implementa los puertos con un SDK o driver |
 | 2. Persistencia | `kits/` | `axiz-kit-jpa`, `axiz-kit-r2dbc`, `axiz-kit-dynamodb` | `axiz-parent-technology`: tipos y herramientas de persistencia |
 | 3. Spring | `spring/` | `axiz-<capacidad>-spring-boot-autoconfigure` y `-starter` | `axiz-parent-spring`: lifecycle, beans, transacciones y fachadas |
-| 4. Estructuras | `structures/` | `axiz-structure-<estructura>-api` y `-spring-boot-starter` | Una estructura por servicio |
-| 4. Extensiones | `extensions/` | `axiz-extension-cqrs-api` y `-spring-boot-starter` | Capacidades estructurales opcionales; CQRS se monta sobre hexagonal |
+| 4. Estructuras | `structures/` | `axiz-structure-<estructura>-api`, `-spring-boot-autoconfigure` y `-spring-boot-starter` | Una estructura por servicio |
+| 4. Extensiones | `extensions/` | `axiz-extension-cqrs-api`, `-spring-boot-autoconfigure` y `-spring-boot-starter` | Capacidades estructurales opcionales; CQRS se monta sobre hexagonal |
 | Generación | `codegen/` | Catálogo, plantillas y `axiz-codegen` | Modelo compartido por CLI e Initializr |
 | Calidad | `quality/` | Reglas, contratos y soporte de pruebas | `axiz-parent-test` para soporte de pruebas; sin dependencia productiva desde core |
 
@@ -51,7 +51,7 @@ su propio paquete y de `foundation`; conversa con otras capacidades mediante pue
 Los starters agrupan dependencias y no contienen otra implementación del algoritmo core.
 
 Las estructuras y extensiones componen capacidades y entregan contratos, integración, plantillas
-y reglas. Sus módulos `-api` usan `axiz-parent-api`; los starters usan `axiz-parent-spring`.
+y reglas. Sus módulos `-api` usan `axiz-parent-api`; las autoconfiguraciones usan `axiz-parent-spring` y los starters de composición `axiz-parent-starter`.
 Los contratos reactivos de estructura pueden usar `Publisher`, sin importar Spring ni Reactor.
 
 El servicio declara su estructura, sus extensiones y los starters de capacidades elegidos.

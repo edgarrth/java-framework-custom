@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "axiz.r2dbc.iam.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Selecciona autenticación IAM antes del binding de las conexiones R2DBC.",
+      "defaultValue": false
+    }
+  ]
+}

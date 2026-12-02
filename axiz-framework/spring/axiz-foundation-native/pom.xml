@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>pe.axiz</groupId><artifactId>axiz-parent-tooling</artifactId><version>${revision}</version><relativePath>../../platform/axiz-parent-tooling/pom.xml</relativePath></parent>
+  <artifactId>axiz-foundation-native</artifactId>
+  <name>axiz :: foundation :: native build</name>
+  <description>Feature de construcción nativa; no interviene en la preparación AOT sobre JVM</description>
+  <properties><axiz.module.name>pe.axiz.spring.foundation.nativeimage</axiz.module.name></properties>
+  <dependencies>
+    <dependency><groupId>org.graalvm.sdk</groupId><artifactId>nativeimage</artifactId><version>25.0.3</version><scope>provided</scope></dependency>
+  </dependencies>
+</project>

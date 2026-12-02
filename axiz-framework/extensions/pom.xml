@@ -7,6 +7,7 @@
   <properties><maven.deploy.skip>true</maven.deploy.skip><maven.install.skip>true</maven.install.skip></properties>
   <modules>
     <module>cqrs/axiz-extension-cqrs-api</module>
+    <module>cqrs/axiz-extension-cqrs-spring-boot-autoconfigure</module>
     <module>cqrs/axiz-extension-cqrs-spring-boot-starter</module>
   </modules>
 </project>

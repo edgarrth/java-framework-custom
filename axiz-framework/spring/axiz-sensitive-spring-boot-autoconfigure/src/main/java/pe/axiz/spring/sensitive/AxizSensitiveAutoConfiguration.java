@@ -14,8 +14,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
 import org.springframework.http.codec.ServerCodecConfigurer;
+import org.springframework.http.codec.json.JacksonJsonDecoder;
 import org.springframework.http.codec.json.JacksonJsonEncoder;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.reactive.config.WebFluxConfigurer;
@@ -25,6 +25,9 @@ import pe.axiz.core.sensitive.ObjectMasker;
 import pe.axiz.core.sensitive.OutputChannel;
 import pe.axiz.core.sensitive.SensitiveField;
 import pe.axiz.core.sensitive.SensitiveKeys;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizJsonProperties;
+import pe.axiz.spring.foundation.StrictJson;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -35,9 +38,16 @@ import tools.jackson.databind.json.JsonMapper;
  * contextos de saga, las cachés y las llamadas salientes los necesitan.
  */
 @AutoConfiguration(
-    afterName = "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration")
+    afterName = {
+      "pe.axiz.spring.foundation.AxizFoundationAutoConfiguration",
+      "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration"
+    })
 @ConditionalOnBooleanProperty(name = "axiz.sensitive.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(AxizSensitiveProperties.class)
+@EnableConfigurationProperties({
+  AxizSensitiveProperties.class,
+  AxizJsonProperties.class,
+  AxizConfigProperties.class
+})
 public class AxizSensitiveAutoConfiguration {
 
   @Bean
@@ -68,10 +78,10 @@ public class AxizSensitiveAutoConfiguration {
       MaskingPolicy policy,
       SensitiveKeys keys,
       AxizSensitiveProperties properties,
-      Environment environment) {
+      AxizConfigProperties environment) {
     if (!properties.detectPan()) {
       Environments.requireSingleProcess(
-          environment.getProperty("axiz.config.environment"),
+          environment.environment(),
           "axiz.sensitive.detect-pan=false",
           "PAN detection enabled",
           "sensitive data detection cannot be disabled in a deployed environment");
@@ -85,9 +95,12 @@ public class AxizSensitiveAutoConfiguration {
    * también serializa datos que deben conservar sus valores: payloads de eventos, contextos de
    * saga, valores cacheados, resultados idempotentes y los cuerpos de las llamadas salientes.
    */
-  static JsonMapper responseMapper(ObjectProvider<JsonMapper> mapper, MaskingPolicy policy) {
-    JsonMapper base = mapper.getIfAvailable(() -> JsonMapper.builder().findAndAddModules().build());
-    return base.rebuild().addModule(new SensitiveJacksonModule(policy)).build();
+  static JsonMapper responseMapper(
+      ObjectProvider<JsonMapper> mapper, MaskingPolicy policy, AxizJsonProperties jsonPolicy) {
+    JsonMapper base = mapper.getIfAvailable(() -> StrictJson.mapper(jsonPolicy));
+    return StrictJson.rejectDuplicates(base.rebuild())
+        .addModule(new SensitiveJacksonModule(policy))
+        .build();
   }
 
   /**
@@ -111,16 +124,16 @@ public class AxizSensitiveAutoConfiguration {
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE - 100)
     ServerHttpMessageConvertersCustomizer axizSensitiveResponseConverter(
-        ObjectProvider<JsonMapper> mapper, MaskingPolicy policy) {
+        ObjectProvider<JsonMapper> mapper, MaskingPolicy policy, AxizJsonProperties jsonPolicy) {
       return builder ->
           builder.withJsonConverter(
-              new JacksonJsonHttpMessageConverter(responseMapper(mapper, policy)));
+              new JacksonJsonHttpMessageConverter(responseMapper(mapper, policy, jsonPolicy)));
     }
   }
 
   /**
-   * Pila reactiva: el encoder JSON de las respuestas del servidor enmascara; los códecs de
-   * WebClient no.
+   * Pila reactiva: las respuestas del servidor se enmascaran y las solicitudes rechazan duplicados;
+   * los códecs de WebClient no cambian.
    */
   @Configuration(proxyBeanMethods = false)
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
@@ -137,14 +150,15 @@ public class AxizSensitiveAutoConfiguration {
      */
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE - 100)
-    WebFluxConfigurer axizSensitiveResponseEncoder(
-        ObjectProvider<JsonMapper> mapper, MaskingPolicy policy) {
+    WebFluxConfigurer axizSensitiveServerCodecs(
+        ObjectProvider<JsonMapper> mapper, MaskingPolicy policy, AxizJsonProperties jsonPolicy) {
       return new WebFluxConfigurer() {
         @Override
         public void configureHttpMessageCodecs(ServerCodecConfigurer configurer) {
-          configurer
-              .defaultCodecs()
-              .jacksonJsonEncoder(new JacksonJsonEncoder(responseMapper(mapper, policy)));
+          var serverMapper = responseMapper(mapper, policy, jsonPolicy);
+          configurer.defaultCodecs().jacksonJsonEncoder(new JacksonJsonEncoder(serverMapper));
+          // El módulo de máscaras solo modifica serializadores; la lectura conserva los valores.
+          configurer.defaultCodecs().jacksonJsonDecoder(new JacksonJsonDecoder(serverMapper));
         }
       };
     }

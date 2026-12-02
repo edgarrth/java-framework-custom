@@ -11,9 +11,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import pe.axiz.payments.ux.client.beneficiaries.model.Beneficiary;
 import pe.axiz.payments.ux.client.beneficiaries.model.BeneficiaryPage;
 import pe.axiz.payments.ux.client.paymentorders.model.PaymentOrder;
-import pe.axiz.payments.ux.composition.model.BeneficiaryList;
-import pe.axiz.payments.ux.composition.model.BeneficiaryView;
-import pe.axiz.payments.ux.composition.model.PaymentView;
+import pe.axiz.payments.ux.composition.generated.model.BeneficiaryList;
+import pe.axiz.payments.ux.composition.generated.model.BeneficiaryView;
+import pe.axiz.payments.ux.composition.generated.model.PaymentView;
 import pe.axiz.spring.test.BlockHoundExtension;
 
 @ExtendWith(BlockHoundExtension.class)

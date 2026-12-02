@@ -16,11 +16,12 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Role;
-import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
 import pe.axiz.adapter.aws.identity.AwsCredentialSource;
 import pe.axiz.adapter.aws.transport.AwsTransportSecurity;
 import pe.axiz.core.commons.net.TransportSecurityPolicy;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
+import pe.axiz.spring.foundation.AxizTransportProperties;
 import software.amazon.awssdk.awscore.client.builder.AwsClientBuilder;
 import software.amazon.awssdk.regions.providers.AwsRegionProvider;
 
@@ -37,7 +38,11 @@ import software.amazon.awssdk.regions.providers.AwsRegionProvider;
       "io.awspring.cloud.autoconfigure.core.AwsClientBuilderConfigurer",
       "pe.axiz.adapter.aws.identity.AwsCredentialSource"
     })
-@EnableConfigurationProperties(AwsProperties.class)
+@EnableConfigurationProperties({
+  AwsProperties.class,
+  AxizTransportProperties.class,
+  AxizConfigProperties.class
+})
 public class AxizAwsCloudBridgeAutoConfiguration {
   protected AxizAwsCloudBridgeAutoConfiguration() {}
 
@@ -55,10 +60,11 @@ public class AxizAwsCloudBridgeAutoConfiguration {
       @Qualifier("axizAwsCloudGlobal") AwsCredentialSource source,
       AwsRegionProvider region,
       AwsProperties properties,
-      Environment environment,
+      AxizTransportProperties transport,
+      AxizConfigProperties config,
       ObjectProvider<AwsConnectionDetails> connectionDetails) {
     validate(connectionDetails.getIfAvailable());
-    var policy = TransportSecurityPolicy.from(environment::getProperty);
+    var policy = transport.http(config);
     return new ManagedConfigurer(source, region, properties, policy);
   }
 

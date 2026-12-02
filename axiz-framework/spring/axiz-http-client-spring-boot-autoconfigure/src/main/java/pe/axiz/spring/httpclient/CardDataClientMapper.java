@@ -1,6 +1,7 @@
 package pe.axiz.spring.httpclient;
 
 import org.springframework.util.ClassUtils;
+import pe.axiz.spring.foundation.StrictJson;
 import pe.axiz.spring.sensitive.CardDataJacksonModule;
 import pe.axiz.spring.sensitive.SensitiveValueJacksonModule;
 import tools.jackson.databind.DeserializationFeature;
@@ -15,10 +16,15 @@ final class CardDataClientMapper {
   private CardDataClientMapper() {}
 
   static JsonMapper forClient(JsonMapper base, boolean reveal) {
+    return forClient(base, reveal, false);
+  }
+
+  static JsonMapper forClient(JsonMapper base, boolean reveal, boolean allowDuplicateKeys) {
     var builder =
-        base.rebuild()
+        StrictJson.rejectDuplicates(base.rebuild())
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .addModule(new SensitiveValueJacksonModule());
+    if (allowDuplicateKeys) StrictJson.tolerateDuplicates(builder);
     if (ClassUtils.isPresent(
         "pe.axiz.core.carddata.Pan", CardDataClientMapper.class.getClassLoader())) {
       builder.addModule(

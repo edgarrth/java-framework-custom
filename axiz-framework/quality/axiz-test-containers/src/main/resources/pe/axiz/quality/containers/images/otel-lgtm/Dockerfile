@@ -46,7 +46,9 @@ COPY collector-go.sum /src/go.sum
 RUN go build -mod=readonly -trimpath -buildvcs=false -o /out/otelcol . && go mod verify
 FROM grafana/grafana@sha256:2894082f6cf7081aefdc1389265c04000812309208c190d75e8c65f7a30e4b7e AS frontend
 FROM cgr.dev/chainguard/wolfi-base@sha256:7135c6a5e9f29b2542aaefee63d474973312bfdea95555963aef0e648210e4d2
-RUN apk upgrade --no-cache && apk add --no-cache bash curl tzdata \
+# El archivo world fija glibc; upgrade por sí solo no reemplaza esa revisión vulnerable.
+RUN apk add --no-cache glibc-2.44=2.44-r30 glibc-2.44-locale-posix=2.44-r30 ld-linux-2.44=2.44-r30 libcrypt1-2.44=2.44-r30 \
+ && apk upgrade --no-cache && apk add --no-cache bash curl tzdata \
  && mkdir -p /data/grafana /data/loki /data/tempo /data/prometheus /otel-lgtm/grafana/conf/provisioning/datasources /otel-lgtm/grafana/conf/provisioning/dashboards /otel-lgtm/grafana/conf/provisioning/plugins /otel-lgtm/grafana/conf/provisioning/alerting /otel-lgtm/axiz-dashboards \
  && chown -R 10001:10001 /data /otel-lgtm
 COPY --from=frontend /usr/share/grafana/public /otel-lgtm/grafana/public

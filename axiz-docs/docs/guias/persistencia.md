@@ -152,3 +152,11 @@ los enlaces sobre PostgreSQL y el rechazo de esta sintaxis antes de ejecutar la 
 `axiz add tenancy`: el tenant sale del token (o de un header de confianza puesto por la
 plataforma, nunca por el cliente), se guarda en `TenantContext` y se propaga a logs, métricas,
 eventos y llamadas salientes. Con `axiz.tenancy.required` las requests sin tenant se rechazan.
+
+## Conexiones por réplica
+
+La implementación de reservas independientes es común, pero cada capacidad y proveedor conserva su pool físico. Con pool de negocio `B`, secuencias 2, sagas 2 y auditoría 2, el techo es `B + 6` por réplica. Auditoría estricta y fallos comparten el bundle independiente de su proveedor; los éxitos durables usan la transacción de negocio. Un recurso dedicado del consumidor cuenta con su límite real.
+
+Por ejemplo, `B=20` y un HPA de hasta 10 réplicas permiten 260 conexiones. Añadir las réplicas temporales del despliegue, otros servicios y administración antes de comparar con `max_connections`; reservar margen operativo. No sumar una reserva por cada ruta de auditoría.
+
+`axiz.sequence.pool`, `axiz.saga.pool` y `axiz.audit.pool` comparten el tipo `IndependentPoolPolicy`: `max-size=2` (rango 1–32) y `acquire-timeout=5s` (mínimo 250ms). Sobrescribir una propiedad conserva el otro default. Los recursos prestados no se cierran al apagar el contexto; Axiz cierra los pools que crea.

@@ -7,6 +7,8 @@ import pe.axiz.core.crypto.PayloadProtectionMode;
 /**
  * Protección del estado serializado de la saga; el modo envelope requiere una configuración
  * explícita del proveedor de claves.
+ *
+ * @param contextProtection política de protección del contexto persistido de la saga
  */
 @ConfigurationProperties("axiz.saga")
 public record AxizSagaProtectionProperties(

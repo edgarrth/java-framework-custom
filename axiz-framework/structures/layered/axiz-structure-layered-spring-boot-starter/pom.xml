@@ -5,9 +5,9 @@
 
   <parent>
     <groupId>pe.axiz</groupId>
-    <artifactId>axiz-parent-spring</artifactId>
+    <artifactId>axiz-parent-starter</artifactId>
     <version>${revision}</version>
-    <relativePath>../../../platform/axiz-parent-spring/pom.xml</relativePath>
+    <relativePath>../../../platform/axiz-parent-starter/pom.xml</relativePath>
   </parent>
 
   <artifactId>axiz-structure-layered-spring-boot-starter</artifactId>
@@ -15,18 +15,13 @@
   <description>Layered style for simple CRUD services: controller, service and repository</description>
 
   <properties>
-    <axiz.errorprone.fqn.severity>ERROR</axiz.errorprone.fqn.severity>
-
-    <axiz.module.name>pe.axiz.structure.layered.spring</axiz.module.name>
+    <axiz.module.name>pe.axiz.structure.layered.spring.starter</axiz.module.name>
   </properties>
 
   <dependencies>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-structure-layered-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-errors</artifactId><version>${project.version}</version></dependency>
-
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-test-support</artifactId><version>${project.version}</version><scope>test</scope></dependency>
-    <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><scope>test</scope></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-api</artifactId><version>${project.version}</version></dependency>
-
     <dependency>
       <groupId>pe.axiz</groupId>
       <artifactId>axiz-structure-layered-api</artifactId>
@@ -86,37 +81,11 @@
       <artifactId>axiz-web-spring-boot-starter</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <!-- la persistencia es elección del servicio (Aurora añade axiz-jpa-spring-boot-starter, DynamoDB
-         axiz-dynamodb-spring-boot-starter): un starter de estilo nunca incorpora un DataSource -->
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-jpa-spring-boot-starter</artifactId>
-      <version>${project.version}</version>
-      <optional>true</optional>
-    </dependency>
+
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.data</groupId>
-      <artifactId>spring-data-commons</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.data</groupId>
-      <artifactId>spring-data-jpa</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>jakarta.persistence</groupId>
-      <artifactId>jakarta.persistence-api</artifactId>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
+
   </dependencies>
 </project>

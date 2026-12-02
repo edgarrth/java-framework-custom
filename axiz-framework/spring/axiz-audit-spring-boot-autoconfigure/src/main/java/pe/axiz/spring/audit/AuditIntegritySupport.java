@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.BeanFactory;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.audit.AuditChainState;
 import pe.axiz.core.audit.AuditSealCalculator;
 import pe.axiz.core.audit.AuditSealer;
@@ -32,7 +31,8 @@ final class AuditIntegritySupport implements AutoCloseable {
 
   AuditIntegritySupport(
       AxizAuditProperties.Integrity properties,
-      Environment environment,
+      @Nullable String environment,
+      String service,
       BeanFactory beans,
       Clock clock) {
     this.properties = properties;
@@ -44,7 +44,6 @@ final class AuditIntegritySupport implements AutoCloseable {
               + properties.mode()
               + " is restricted to local/test/ci; set axiz.audit.integrity.mode=HMAC with"
               + " hmac-secret and hmac-key-id");
-    String service = environment.getProperty("spring.application.name", "application");
     if (!service.matches("[A-Za-z0-9._-]{1,128}"))
       throw new IllegalArgumentException(
           "Audit service name must be 1..128 safe identifier characters");

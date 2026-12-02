@@ -16,13 +16,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.autoconfigure.context.LifecycleProperties;
+import org.springframework.boot.context.properties.ConfigurationPropertiesBindHandlerAdvisor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.boot.jackson.autoconfigure.JsonFactoryBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.id.IdGenerator;
 import pe.axiz.core.identifiers.IdentifierRegistry;
 import pe.axiz.core.identifiers.IdentifierType;
@@ -30,6 +32,7 @@ import pe.axiz.core.time.BusinessCalendar;
 import pe.axiz.core.time.CutoffTime;
 import pe.axiz.core.time.DueDates;
 import pe.axiz.core.time.TimeSettings;
+import pe.axiz.spring.config.support.ConfigurationBindingPrivacy;
 import pe.axiz.spring.foundation.lifecycle.WorkerLifecycle;
 import pe.axiz.spring.foundation.lifecycle.WorkerStatus;
 
@@ -39,17 +42,23 @@ import pe.axiz.spring.foundation.lifecycle.WorkerStatus;
  */
 @AutoConfiguration(
     beforeName = "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration")
-@EnableConfigurationProperties(AxizFoundationProperties.class)
+@EnableConfigurationProperties({
+  AxizFoundationProperties.class,
+  AxizJsonProperties.class,
+  LifecycleProperties.class
+})
 public class AxizFoundationAutoConfiguration {
 
   @Bean
+  static ConfigurationPropertiesBindHandlerAdvisor axizConfigurationBindingPrivacy() {
+    return ConfigurationBindingPrivacy.advisor();
+  }
+
+  @Bean
   SmartInitializingSingleton axizWorkerShutdownBudget(
-      ObjectProvider<WorkerStatus> workers, Environment environment) {
+      ObjectProvider<WorkerStatus> workers, LifecycleProperties lifecycle) {
     return () -> {
-      Duration phase =
-          Binder.get(environment)
-              .bind("spring.lifecycle.timeout-per-shutdown-phase", Duration.class)
-              .orElse(Duration.ofSeconds(30));
+      Duration phase = lifecycle.getTimeoutPerShutdownPhase();
       workers.forEach(
           worker -> {
             if (worker.shutdownGrace().plusSeconds(5).compareTo(phase) > 0)
@@ -158,8 +167,26 @@ public class AxizFoundationAutoConfiguration {
 
   /** Serialización y deserialización de Money como {@code {"amount":"150.00","currency":"PEN"}}. */
   @Configuration(proxyBeanMethods = false)
-  @ConditionalOnClass(name = "tools.jackson.databind.json.JsonMapper")
+  @ConditionalOnClass(
+      name = {
+        "tools.jackson.databind.json.JsonMapper",
+        "org.springframework.boot.jackson.autoconfigure.JsonFactoryBuilderCustomizer",
+        "org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer"
+      })
   static class JacksonConfiguration {
+
+    // Personaliza el factory creado por Boot: límites y rechazo de duplicados.
+    @Bean
+    JsonFactoryBuilderCustomizer axizJsonReadConstraints(AxizJsonProperties policy) {
+      return builder -> StrictJson.harden(builder, policy);
+    }
+
+    // También endurece el mapper cuando el consumidor aporta un factory que Boot no personaliza.
+    // Conserva los límites de ese factory; este customizer no es redundante con el anterior.
+    @Bean
+    JsonMapperBuilderCustomizer axizStrictJson() {
+      return StrictJson::rejectDuplicates;
+    }
 
     @Bean
     @ConditionalOnMissingBean(name = "axizMoneyModule")

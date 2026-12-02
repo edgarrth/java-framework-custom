@@ -5,7 +5,14 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** Destino de auditoría KAFKA y su política de transporte. */
+/**
+ * Destino de auditoría KAFKA y su política de transporte.
+ *
+ * @param timeout presupuesto máximo de la operación
+ * @param topic topic de Kafka donde se publican los eventos de auditoría
+ * @param sendWorkers trabajadores dedicados al envío de auditoría, de 1 a 64
+ * @param sendQueueCapacity capacidad de espera adicional, de 0 a 65536; la saturación rechaza
+ */
 @ConfigurationProperties("axiz.audit.kafka")
 public record AxizAuditKafkaProperties(
     @Nullable String topic,

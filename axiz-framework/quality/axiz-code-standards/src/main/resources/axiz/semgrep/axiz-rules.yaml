@@ -1,5 +1,16 @@
 # Reglas de Semgrep de axiz (antipatrones de la sección 16). Ejecución: semgrep --config axiz-rules.yaml --error
 rules:
+  - id: axiz-no-manual-generated-package
+    languages: [java]
+    severity: ERROR
+    message: "El segmento generated está reservado a target/generated-sources; el código manual debe participar en PIT."
+    patterns:
+      - pattern: package $PACKAGE;
+      - metavariable-regex:
+          metavariable: $PACKAGE
+          regex: '(?s)(^|.*\.)\s*generated\s*(\.|$)'
+    paths:
+      include: ["**/src/main/java/**"]
   - id: axiz-weak-cipher-mode
     languages: [java]
     severity: ERROR
@@ -71,3 +82,18 @@ rules:
       - metavariable-regex:
           metavariable: $VALUE
           regex: .{8,}
+
+  - id: axiz-no-synchronized-business-block
+    paths:
+      exclude: ["**/src/test/java/**"]
+    languages: [java]
+    severity: ERROR
+    message: "A JVM monitor cannot serialize service replicas; use distributed locking or database constraints."
+    patterns:
+      - pattern-inside: |
+          package $P;
+          ...
+      - metavariable-regex:
+          metavariable: $P
+          regex: '(^|.*\.)(application|usecase|service|handler|job)(\..*|$)'
+      - pattern: synchronized ($LOCK) { ... }

@@ -40,6 +40,13 @@ Como no expone API, el starter no incluye el resource server de seguridad (no ha
 validar). El rol `event-processor` no expone REST de negocio; un servicio que necesite
 REST y eventos elige una combinación del catálogo que permita ambas entradas.
 
+Si generas un `event-processor` sin AsyncAPI, el proyecto incluye un evento inmutable
+`ExampleCreated`, su handler, una suscripción y una prueba de recepción. Con EDA se ubican en
+`event` y `handler`; con hexagonal, en `domain.event` y `adapter.in.messaging` (también con CQRS).
+El ejemplo funciona sin persistencia y usa el handler nativo del stack elegido. Sustituye la
+operación de ejemplo por tu caso de uso y evita registrar datos sensibles. Al proporcionar AsyncAPI,
+se generan los eventos del contrato en lugar del ejemplo.
+
 ## Garantías
 
 - **Deduplicación con lease (inbox).** Se descartan mensajes ya registrados y se difieren entregas

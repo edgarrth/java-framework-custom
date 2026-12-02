@@ -15,7 +15,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.identity.AwsCredentialSource;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.aws.transport.AwsClientSettings;
@@ -26,6 +25,7 @@ import pe.axiz.core.storage.AsyncObjectStorage;
 import pe.axiz.core.storage.ObjectStorage;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
@@ -71,16 +71,16 @@ public class AxizStorageS3AutoConfiguration {
     @ConditionalOnMissingBean({S3Client.class, ObjectStorage.class})
     @ConditionalOnImperativeApplication
     S3Client axizS3Client(
-        Environment env, ObjectProvider<ObservationRegistry> registry, AwsIdentity identity) {
-      var settings =
-          AwsClientSettings.resolve(
-              env::getProperty, "s3", AwsClientSettings.RegionPolicy.SDK_CHAIN);
+        AwsClientConfiguration env,
+        ObjectProvider<ObservationRegistry> registry,
+        AwsIdentity identity) {
+      var settings = AwsClientSettings.resolve(env, "s3", AwsClientSettings.RegionPolicy.SDK_CHAIN);
       return AwsObservability.configured(
           identity
               .configure(S3Client.builder(), AwsService.S3, AwsCapability.STORAGE)
               .forcePathStyle(settings.endpointOverridden()),
           registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "s3");
     }
 
@@ -95,11 +95,10 @@ public class AxizStorageS3AutoConfiguration {
     @ConditionalOnMissingBean({S3Presigner.class, ObjectStorage.class})
     @ConditionalOnImperativeApplication
     S3Presigner axizS3Presigner(
-        Environment env, @Qualifier("axizS3PresignerIdentity") AwsCredentialSource source) {
+        AwsClientConfiguration env,
+        @Qualifier("axizS3PresignerIdentity") AwsCredentialSource source) {
       S3Presigner.Builder b = S3Presigner.builder();
-      var settings =
-          AwsClientSettings.resolve(
-              env::getProperty, "s3", AwsClientSettings.RegionPolicy.SDK_CHAIN);
+      var settings = AwsClientSettings.resolve(env, "s3", AwsClientSettings.RegionPolicy.SDK_CHAIN);
       if (settings.region() != null) b.region(settings.region());
       if (settings.endpoint() != null) {
         b.endpointOverride(settings.endpoint());
@@ -160,26 +159,23 @@ public class AxizStorageS3AutoConfiguration {
     @ConditionalOnMissingBean
     S3AsyncClient axizS3AsyncClient(
         @Qualifier("axizStorageAsyncAwsResources") AsyncAwsClients clients,
-        Environment env,
+        AwsClientConfiguration env,
         ObjectProvider<ObservationRegistry> observations) {
-      var settings =
-          AwsClientSettings.resolve(
-              env::getProperty, "s3", AwsClientSettings.RegionPolicy.EXPLICIT);
+      var settings = AwsClientSettings.resolve(env, "s3", AwsClientSettings.RegionPolicy.EXPLICIT);
       return AwsObservability.configured(
           clients,
           S3AsyncClient.builder().forcePathStyle(settings.endpointOverridden()),
           observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-          env::getProperty,
+          env,
           "s3");
     }
 
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
     S3Presigner axizReactiveS3Presigner(
-        @Qualifier("axizStorageAsyncAwsResources") AsyncAwsClients clients, Environment env) {
-      var settings =
-          AwsClientSettings.resolve(
-              env::getProperty, "s3", AwsClientSettings.RegionPolicy.EXPLICIT);
+        @Qualifier("axizStorageAsyncAwsResources") AsyncAwsClients clients,
+        AwsClientConfiguration env) {
+      var settings = AwsClientSettings.resolve(env, "s3", AwsClientSettings.RegionPolicy.EXPLICIT);
       var builder =
           S3Presigner.builder()
               .region(Objects.requireNonNull(settings.region()))

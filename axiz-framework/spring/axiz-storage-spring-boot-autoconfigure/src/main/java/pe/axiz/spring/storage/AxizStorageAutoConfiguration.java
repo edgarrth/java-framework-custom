@@ -9,28 +9,28 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.core.commons.Environments;
 import pe.axiz.core.storage.AsyncObjectStorage;
 import pe.axiz.core.storage.InMemoryAsyncObjectStorage;
 import pe.axiz.core.storage.InMemoryObjectStorage;
 import pe.axiz.core.storage.ObjectStorage;
+import pe.axiz.spring.config.properties.AxizConfigProperties;
 import pe.axiz.spring.foundation.ConditionalOnImperativeApplication;
 
 /**
  * Almacenamiento en memoria para pruebas y ejecuciones locales ({@code axiz.storage.type=memory}).
  */
 @AutoConfiguration
-@EnableConfigurationProperties(AxizStorageProperties.class)
+@EnableConfigurationProperties({AxizStorageProperties.class, AxizConfigProperties.class})
 public class AxizStorageAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
   @ConditionalOnProperty(name = "axiz.storage.type", havingValue = "memory")
   @ConditionalOnImperativeApplication
-  ObjectStorage axizInMemoryObjectStorage(Environment env) {
+  ObjectStorage axizInMemoryObjectStorage(AxizConfigProperties env) {
     Environments.requireSingleProcess(
-        env.getProperty("axiz.config.environment"),
+        env.environment(),
         "axiz.storage.type=memory",
         "s3",
         "objects kept in memory are lost on restart and invisible to other replicas");
@@ -56,9 +56,9 @@ public class AxizStorageAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnProperty(name = "axiz.storage.type", havingValue = "memory")
-    AsyncObjectStorage axizInMemoryAsyncObjectStorage(Environment env) {
+    AsyncObjectStorage axizInMemoryAsyncObjectStorage(AxizConfigProperties env) {
       Environments.requireSingleProcess(
-          env.getProperty("axiz.config.environment"),
+          env.environment(),
           "axiz.storage.type=memory",
           "s3",
           "objects kept in memory are lost on restart and invisible to other replicas");

@@ -7,14 +7,19 @@
   <properties><maven.deploy.skip>true</maven.deploy.skip><maven.install.skip>true</maven.install.skip></properties>
   <modules>
     <module>batch/axiz-structure-batch-api</module>
+    <module>batch/axiz-structure-batch-spring-boot-autoconfigure</module>
     <module>batch/axiz-structure-batch-spring-boot-starter</module>
     <module>bff/axiz-structure-bff-api</module>
+    <module>bff/axiz-structure-bff-spring-boot-autoconfigure</module>
     <module>bff/axiz-structure-bff-spring-boot-starter</module>
 
+    <module>eda/axiz-structure-eda-spring-boot-autoconfigure</module>
     <module>eda/axiz-structure-eda-spring-boot-starter</module>
     <module>hexagonal/axiz-structure-hexagonal-api</module>
+    <module>hexagonal/axiz-structure-hexagonal-spring-boot-autoconfigure</module>
     <module>hexagonal/axiz-structure-hexagonal-spring-boot-starter</module>
     <module>layered/axiz-structure-layered-api</module>
+    <module>layered/axiz-structure-layered-spring-boot-autoconfigure</module>
     <module>layered/axiz-structure-layered-spring-boot-starter</module>
   </modules>
 </project>

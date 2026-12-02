@@ -1,1 +1,2 @@
 pe.axiz.spring.outbox.r2dbc.AxizOutboxR2dbcAutoConfiguration
+pe.axiz.spring.outbox.r2dbc.AxizOutboxR2dbcAuditConfiguration

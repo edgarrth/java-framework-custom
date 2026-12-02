@@ -1,9 +1,12 @@
 <!-- GENERADO por scripts/sync_reference.py desde axiz-framework: no editar -->
 # axiz-structure-eda-spring-boot-starter
 
-Estilo orientado a eventos: handlers tipados, consumo idempotente, publicación por outbox, reintentos y DLQ.
+Starter de composición: conserva la dependencia pública y reúne las capacidades necesarias
+para este estilo. No contiene clases, recursos de autoconfiguración ni pruebas propias.
 
-## Dependencia
+La implementación, el registro de Spring, las propiedades y sus pruebas están en
+[`axiz-structure-eda-spring-boot-autoconfigure`](axiz-structure-eda-spring-boot-autoconfigure.md). Sus paquetes Java se conservan;
+el nombre JPMS del starter termina en `.starter` para evitar colisiones.
 
 ```xml
 <dependency>
@@ -12,20 +15,5 @@ Estilo orientado a eventos: handlers tipados, consumo idempotente, publicación 
 </dependency>
 ```
 
-La versión la gestiona `axiz-bom` (los servicios heredan `axiz-parent-service`).
-
-## Tipos principales
-
-| Tipo | Propósito |
-|---|---|
-| `AxizEdaAutoConfiguration` | Estilo orientado a eventos: handlers transaccionales (las escrituras de negocio, el inbox y el outbox hacen commit juntos) y coreografía mediante `Reactions`, o bien, en servicios reactivos, handlers no bloqueantes en una transacción reactiva con `ReactiveReactions`. |
-| `Reactions` | Emite eventos en reacción a uno consumido (coreografía) mediante el outbox, dentro de la transacción del handler. |
-| `ReactiveReactions` | `Reactions` reactivo: emite eventos en reacción a uno consumido mediante el outbox R2DBC, dentro de la transacción reactiva del handler. |
-
-Tipos relacionados: `ReactiveEventHandlerPostProcessor`, `ReactiveTransactionalEventHandler`, `TransactionalEventHandler`, `TransactionalEventHandlerPostProcessor` están en `axiz-messaging-spring-boot-autoconfigure`.
-
-## Pruebas
-
-Las pruebas unitarias están en `src/test/java` y documentan el comportamiento esperado; se ejecutan con `./mvnw -pl structures/eda/axiz-structure-eda-spring-boot-starter verify`.
-
-El starter reutiliza la configuración `axiz.messaging.*` y los contratos de mensajería del núcleo. EDA no tiene un artefacto de API separado.
+La versión la gestiona `axiz-bom`. Ejecuta las pruebas desde el framework con
+`./mvnw -pl structures/eda/axiz-structure-eda-spring-boot-autoconfigure -am verify`.

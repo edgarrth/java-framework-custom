@@ -50,7 +50,7 @@ petición en buffer. El código que confirma una respuesta de streaming antes de
 demasiado grande no puede reemplazar esa respuesta ya confirmada por un Problem; cuando ese contrato de
 respuesta importa, la petición se consume y valida antes de confirmar una respuesta exitosa.
 
-El `JsonMapper` efectivo de Boot recibe restricciones de stream explícitas de `axiz.web.json`:
+El `JsonMapper` efectivo de Boot recibe restricciones de stream explícitas de `axiz.json` (política de [foundation](axiz-foundation-spring-boot-autoconfigure.md)):
 `max-number-length=100`, `max-string-length=1048576`, `max-nesting-depth=64`. Todos los valores deben ser
 positivos. El mapper se personaliza mediante el factory builder de Boot en lugar de reemplazarse, lo que
 conserva los demás módulos del framework y de la aplicación.

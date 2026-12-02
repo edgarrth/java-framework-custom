@@ -20,7 +20,7 @@ cd payments-business && local/dev-secrets.sh && docker compose up -d
 | `axiz-framework` | Parents y BOMs, capa 1 (Java puro), capa 2 (starters de Spring Boot), capa 3 (estilos), motor de generación, plantillas, arquetipos y estándares de código |
 | `axiz-tools` | `axiz` (CLI) y `axiz-initializr` (web y API), recetas de OpenRewrite para actualizar versiones |
 | `axiz-workflows` | Workflows reutilizables de GitHub Actions, acciones compuestas, presets de Renovate y referencias GitOps |
-| `axiz-demo` | Procesador de pagos de ocho servicios que usa todas las capacidades, con entorno local, Bruno y Grafana |
+| `axiz-demo` | Procesador de pagos con servicios, batch y ejemplos ejecutables de capacidades, entorno local, Bruno y Grafana |
 | `axiz-docs` | Este sitio, las guías de migración y los dashboards base de Grafana |
 
 ## Por dónde empezar

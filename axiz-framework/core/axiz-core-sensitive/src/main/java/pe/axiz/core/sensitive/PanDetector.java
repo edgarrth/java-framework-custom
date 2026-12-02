@@ -176,6 +176,7 @@ public final class PanDetector {
           '\u2007',
           '\u202F',
           '\u3000',
+          '+',
           '-',
           '.',
           '/',

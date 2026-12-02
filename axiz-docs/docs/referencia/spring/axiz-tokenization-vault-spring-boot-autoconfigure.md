@@ -128,3 +128,7 @@ un borrado de memoria de mejor esfuerzo.
 `VaultOperations`. `ReactiveCallerBoundTokenizer` resuelve la identidad dentro de cada suscripción y llama
 a `AsyncVaultOperations`; no envuelve almacenamiento síncrono ni deduce la identidad en un future a partir
 del estado ligado al hilo. Para un servicio separado se usa el starter del consumidor.
+
+## Diagnóstico de memoria
+
+El tratamiento de PAN en memoria requiere los controles descritos en la [guía de operación segura JVM](../../guias/operacion-segura-jvm.md). La limpieza de buffers no impide todas las copias ni sustituye restricciones de diagnóstico.

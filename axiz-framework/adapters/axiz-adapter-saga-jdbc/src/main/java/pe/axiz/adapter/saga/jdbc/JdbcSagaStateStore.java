@@ -29,8 +29,19 @@ public final class JdbcSagaStateStore implements SagaStateStore {
 
   private final ConnectionProvider connections;
   private final String table;
+  private final int statementTimeoutSeconds;
 
   public JdbcSagaStateStore(ConnectionProvider connections, String table) {
+    this(connections, table, Duration.ofSeconds(5));
+  }
+
+  public JdbcSagaStateStore(
+      ConnectionProvider connections, String table, Duration statementTimeout) {
+    if (!statementTimeout.isPositive() || statementTimeout.compareTo(Duration.ofMinutes(1)) > 0)
+      throw new IllegalArgumentException(
+          "Saga statement timeout must be positive and at most one minute");
+    this.statementTimeoutSeconds =
+        (int) ((statementTimeout.toNanos() + 999_999_999L) / 1_000_000_000L);
     this.connections = Objects.requireNonNull(connections);
     this.table = SqlIdentifiers.require(table);
   }
@@ -140,11 +151,13 @@ public final class JdbcSagaStateStore implements SagaStateStore {
       throw new IllegalArgumentException("Positive lease required");
   }
 
-  private static Instant databaseNow(Connection connection) throws SQLException {
-    try (var query = connection.prepareStatement("SELECT CURRENT_TIMESTAMP");
-        var rows = query.executeQuery()) {
-      if (!rows.next()) throw new SQLException("Database clock unavailable");
-      return rows.getTimestamp(1).toInstant();
+  private Instant databaseNow(Connection connection) throws SQLException {
+    try (var query = connection.prepareStatement("SELECT CURRENT_TIMESTAMP")) {
+      query.setQueryTimeout(statementTimeoutSeconds);
+      try (var rows = query.executeQuery()) {
+        if (!rows.next()) throw new SQLException("Database clock unavailable");
+        return rows.getTimestamp(1).toInstant();
+      }
     }
   }
 
@@ -233,6 +246,7 @@ public final class JdbcSagaStateStore implements SagaStateStore {
         throw new IllegalStateException(
             "Saga state and ownership require independent auto-commit connections");
       try (PreparedStatement ps = c.prepareStatement(sql)) {
+        ps.setQueryTimeout(statementTimeoutSeconds);
         return work.run(ps);
       }
     } catch (SQLException e) {

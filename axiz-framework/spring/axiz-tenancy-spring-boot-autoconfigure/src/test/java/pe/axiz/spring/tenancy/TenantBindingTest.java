@@ -27,6 +27,7 @@ import pe.axiz.core.context.RequestContext;
 import pe.axiz.core.context.RequestMetadata;
 import pe.axiz.core.errors.ValidationException;
 import pe.axiz.core.tenancy.TenantContext;
+import pe.axiz.spring.tenancy.properties.AxizTenancyProperties;
 import reactor.core.publisher.Mono;
 
 /** Cómo se vincula, se limpia y se propaga el tenant en ambas pilas web. */

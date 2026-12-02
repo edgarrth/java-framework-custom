@@ -35,6 +35,11 @@ public record AxizCryptoProperties(@DefaultValue Fields fields, @DefaultValue Pa
       @DefaultValue("field-key-") String secretPrefix,
       @Nullable String indexCurrentKeyId,
       @DefaultValue Map<String, String> indexSecrets) {
+    @Override
+    public String toString() {
+      return "Fields[redactado]";
+    }
+
     public Fields {
       keyIds = List.copyOf(keyIds);
       if (currentKeyId != null && (currentKeyId.isBlank() || currentKeyId.contains("${")))

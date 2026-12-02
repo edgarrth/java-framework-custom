@@ -21,6 +21,7 @@ import pe.axiz.kit.r2dbc.ReactiveSql;
 import pe.axiz.kit.reactor.audit.ReactiveAuditChainState;
 import pe.axiz.kit.reactor.outbox.ReactiveOutboxWriter;
 import pe.axiz.spring.outbox.OutboxRelayTransactions;
+import pe.axiz.spring.outbox.properties.AxizOutboxStoreProperties;
 
 /**
  * Solo persistencia R2DBC; la planificación y los presupuestos del relay pertenecen a la base
@@ -37,13 +38,16 @@ import pe.axiz.spring.outbox.OutboxRelayTransactions;
     })
 @ConditionalOnBooleanProperty(name = "axiz.outbox.enabled", matchIfMissing = true)
 @ConditionalOnProperty(name = "axiz.outbox.store", havingValue = "r2dbc", matchIfMissing = false)
-@EnableConfigurationProperties(AxizOutboxR2dbcProperties.class)
+@EnableConfigurationProperties({AxizOutboxR2dbcProperties.class, AxizOutboxStoreProperties.class})
 public class AxizOutboxR2dbcAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean(OutboxStore.class)
   R2dbcOutboxStore axizOutboxStore(
-      ConnectionFactory connectionFactory, AxizOutboxR2dbcProperties p) {
-    return new R2dbcOutboxStore(new R2dbcSql(connectionFactory), p.table(), p.statementTimeout());
+      ConnectionFactory connectionFactory,
+      AxizOutboxR2dbcProperties p,
+      AxizOutboxStoreProperties store) {
+    return new R2dbcOutboxStore(
+        new R2dbcSql(connectionFactory), store.table(), p.statementTimeout());
   }
 
   /** Writer usado por el código de negocio: se une a la transacción reactiva del invocante. */
@@ -52,10 +56,11 @@ public class AxizOutboxR2dbcAutoConfiguration {
   ReactiveOutboxWriter axizReactiveOutboxWriter(
       ReactiveSql sql,
       AxizOutboxR2dbcProperties p,
+      AxizOutboxStoreProperties store,
       ObjectProvider<Clock> clock,
       @Qualifier("axizOutboxAsyncPayloadProtector") AsyncPayloadProtector protection) {
     return new R2dbcOutboxWriter(
-        new R2dbcOutboxStore(sql, p.table(), p.statementTimeout()),
+        new R2dbcOutboxStore(sql, store.table(), p.statementTimeout()),
         clock.getIfAvailable(Clock::systemUTC),
         protection);
   }
@@ -65,7 +70,7 @@ public class AxizOutboxR2dbcAutoConfiguration {
   ReactiveAuditChainState axizR2dbcAuditChainState(
       ReactiveSql sql,
       ConnectionFactory connections,
-      AxizOutboxR2dbcProperties p,
+      AxizOutboxStoreProperties p,
       ObjectProvider<Clock> clocks) {
     return new R2dbcAuditChainState(
         sql,

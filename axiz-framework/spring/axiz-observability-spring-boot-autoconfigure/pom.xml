@@ -21,6 +21,8 @@
   </properties>
 
   <dependencies>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-actuator</artifactId><optional>true</optional></dependency>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-support</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-context</artifactId><version>${project.version}</version></dependency>
 
     <dependency>

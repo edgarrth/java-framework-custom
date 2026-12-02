@@ -25,6 +25,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
+import pe.axiz.spring.foundation.AxizFoundationAutoConfiguration;
 import reactor.core.publisher.Mono;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,7 +35,9 @@ class BodyLimitsTest {
       new WebApplicationContextRunner()
           .withConfiguration(
               AutoConfigurations.of(
-                  AxizWebAutoConfiguration.class, JacksonAutoConfiguration.class));
+                  AxizWebAutoConfiguration.class,
+                  JacksonAutoConfiguration.class,
+                  AxizFoundationAutoConfiguration.class));
 
   @Test
   void servletRejectsDeclaredAndChunkedBodiesAndHonorsRouteLimits() {

@@ -13,7 +13,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import pe.axiz.adapter.aws.transport.AsyncAwsClients;
 import pe.axiz.adapter.inbox.dynamodb.DynamoDbAsyncInboxStore;
 import pe.axiz.adapter.inbox.dynamodb.DynamoDbInboxStore;
@@ -22,11 +21,13 @@ import pe.axiz.core.inbox.AsyncInboxStore;
 import pe.axiz.core.inbox.InboxStore;
 import pe.axiz.spring.aws.AwsAsyncResources;
 import pe.axiz.spring.aws.AwsCapability;
+import pe.axiz.spring.aws.AwsClientConfiguration;
 import pe.axiz.spring.aws.AwsIdentity;
 import pe.axiz.spring.aws.AwsService;
 import pe.axiz.spring.aws.AxizAwsAsyncTransportProperties;
 import pe.axiz.spring.aws.AxizAwsCompletionProperties;
-import pe.axiz.spring.inbox.AxizInboxProperties;
+import pe.axiz.spring.inbox.properties.AxizInboxProperties;
+import pe.axiz.spring.inbox.properties.AxizInboxStoreProperties;
 import software.amazon.awssdk.services.dynamodb.DynamoDbAsyncClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -39,7 +40,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 @ConditionalOnProperty(name = "axiz.inbox.store", havingValue = "dynamodb")
 @ConditionalOnBooleanProperty(name = "axiz.inbox.enabled", matchIfMissing = true)
 @EnableConfigurationProperties({
-  AxizInboxDynamoDbProperties.class,
+  AxizInboxStoreProperties.class,
   AxizInboxProperties.class,
   AxizAwsCompletionProperties.class
 })
@@ -49,17 +50,19 @@ public class AxizInboxDynamoDbAutoConfiguration {
   @Bean(destroyMethod = "close")
   @ConditionalOnMissingBean
   DynamoDbClient axizDynamoDbClient(
-      Environment env, ObjectProvider<ObservationRegistry> registry, AwsIdentity identity) {
+      AwsClientConfiguration env,
+      ObjectProvider<ObservationRegistry> registry,
+      AwsIdentity identity) {
     return AwsObservability.configured(
         identity.configure(DynamoDbClient.builder(), AwsService.DYNAMODB, AwsCapability.INBOX),
         registry.getIfAvailable(() -> ObservationRegistry.NOOP),
-        env::getProperty,
+        env,
         "dynamodb");
   }
 
   @Bean
   @ConditionalOnMissingBean
-  InboxStore axizDynamoDbInboxStore(DynamoDbClient dynamo, AxizInboxDynamoDbProperties p) {
+  InboxStore axizDynamoDbInboxStore(DynamoDbClient dynamo, AxizInboxStoreProperties p) {
     return new DynamoDbInboxStore(dynamo, p.table());
   }
 
@@ -92,19 +95,19 @@ public class AxizInboxDynamoDbAutoConfiguration {
       @ConditionalOnMissingBean
       DynamoDbAsyncClient axizInboxDynamoDbAsyncClient(
           @Qualifier("axizInboxAsyncAwsResources") AsyncAwsClients clients,
-          Environment env,
+          AwsClientConfiguration env,
           ObjectProvider<ObservationRegistry> observations) {
         return AwsObservability.configured(
             clients,
             DynamoDbAsyncClient.builder(),
             observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-            env::getProperty,
+            env,
             "dynamodb");
       }
 
       @Bean
       AsyncInboxStore axizDynamoDbAsyncInboxStore(
-          DynamoDbAsyncClient client, AxizInboxDynamoDbProperties p) {
+          DynamoDbAsyncClient client, AxizInboxStoreProperties p) {
         return new DynamoDbAsyncInboxStore(client, p.table());
       }
     }
