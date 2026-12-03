@@ -15,8 +15,12 @@ Todo artefacto publicado lleva su atestación de procedencia de GitHub y se veri
 
 ## Configuración del repositorio
 
-- **Rama de publicación:** `main`, protegida con un ruleset que exige pull request, la aprobación
-  de un code owner y los checks `axiz-workflows-policy`, `axiz-security-pr` y `axiz-docs-site-pr`.
+- **Rama de publicación.** Para integrar en `main` se exige un PR, resolver las conversaciones y
+  pasar los checks `axiz-workflows-policy`, `axiz-security-pr` y `axiz-docs-site-pr`.
+- **Aprobación.** `@edgarrth` es el único Code Owner. En los PR abiertos por la App de release puede
+  aprobar desde **Files changed → Review changes**. En sus propios PR puede confirmar la fusión
+  mediante la excepción de revisión de `axiz-revision-code-owner`. La excepción se asigna al ID
+  de su cuenta y se aplica únicamente a través de un PR. Los checks técnicos siguen siendo obligatorios.
 - **Releases inmutables:** activas en Settings > General > Releases, de modo que un tag publicado
   nunca cambia de contenido.
 - **Secret scanning:** con push protection; la revisión de dependencias y CodeQL corren en `security.yaml`.
