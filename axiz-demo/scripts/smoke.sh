@@ -42,10 +42,12 @@ show_logs() {
 # call MÉTODO URL [args de curl...]: asigna $code, $body y, cuando no hay respuesta, $why
 call() {
   local method=$1 url=$2; shift 2
-  local out rc=0 err
+  local out rc=0 err hdr
   err=$(mktemp)
-  out=$(curl -sS --max-time "${SMOKE_TIMEOUT:-30}" -w '\n%{http_code}' -X "$method" "$url" "$@" 2>"$err") || rc=$?
-  why=$(cat "$err"); rm -f "$err"
+  hdr=$(mktemp)
+  out=$(curl -sS -D "$hdr" --max-time "${SMOKE_TIMEOUT:-30}" -w '\n%{http_code}' -X "$method" "$url" "$@" 2>"$err") || rc=$?
+  retry_after=$(awk 'tolower($1) == "retry-after:" {gsub(/\r/, "", $2); print $2}' "$hdr" | tail -1)
+  why=$(cat "$err"); rm -f "$err" "$hdr"
   code=${out##*$'\n'}
   body=${out%$'\n'*}
   if [ "$rc" -ne 0 ] || ! [[ "$code" =~ ^[1-9][0-9]{2}$ ]]; then
@@ -87,6 +89,16 @@ auth=(-H "Authorization: Bearer $token" -H "Content-Type: application/json")
 
 step "beneficiary of C-1001 (beneficiaries $CRUD_URL)"
 involved=(beneficiaries)
+# La salud de la aplicación puede estar UP mientras descubre las claves del emisor.
+# Espera sobre una lectura autenticada y exige el contrato real antes de intentar la escritura.
+deadline=$((SECONDS + 45))
+while :; do
+  call GET "$CRUD_URL/v1/customers/C-1001/beneficiaries" "${auth[@]}"
+  [[ "$code" == 503 && "$retry_after" =~ ^[1-9][0-9]?$ ]] || break
+  (( SECONDS + retry_after <= deadline )) || break
+  sleep "$retry_after"
+done
+expect 200 "read beneficiaries with customer token"
 call POST "$CRUD_URL/v1/customers/C-1001/beneficiaries" "${auth[@]}" -H "Idempotency-Key: $(key)" \
   -d '{"alias":"Landlord","holderName":"Ana Torres","cci":"00219100123456789053","currency":"PEN"}'
 if [ "$code" = 201 ] || [ "$code" = 200 ]; then
