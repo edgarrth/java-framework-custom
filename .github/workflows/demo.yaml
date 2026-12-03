@@ -3,14 +3,12 @@
 # GitOps configurado, se despliegan en dev.
 name: demo
 
-on:
+'on':
   pull_request:
-    paths: ['axiz-demo/**', 'axiz-framework/**', '.github/workflows/demo.yaml', '.github/workflows/service-build.yaml',
-            '.github/workflows/framework-snapshot.yaml']
   push:
     branches: [main]
     paths: ['axiz-demo/**', 'axiz-framework/**', '.github/workflows/demo.yaml', '.github/workflows/service-build.yaml',
-            '.github/workflows/framework-snapshot.yaml']
+            '.github/workflows/framework-snapshot.yaml', '.github/workflows/product-scope.yaml']
   workflow_dispatch:
 
 permissions: {}
@@ -28,7 +26,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  scope:
+    uses: ./.github/workflows/product-scope.yaml
+    permissions:
+      contents: read
+    with:
+      product: demo
+
   framework:
+    needs: scope
+    if: needs.scope.outputs.required == 'true'
     uses: ./.github/workflows/framework-snapshot.yaml
     permissions:
       contents: read
@@ -120,11 +127,20 @@ jobs:
 
   axiz-demo-pr:
     if: always()
-    needs: [framework, service, coverage]
+    needs: [scope, framework, service, coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
     steps:
-      - name: Todos los jobs de la demo terminaron bien
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - name: Verificar el resultado de cada job según el alcance del cambio
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          jq 'map_values(.result)' <<< "$JOBS"
+          jq -e '
+            .scope as $scope | del(.scope) | map_values(.result) |
+            (length > 0) and ($scope.result == "success") and
+            (if $scope.outputs.required == "true" then all(.[]; . == "success")
+             elif $scope.outputs.required == "false" then all(.[]; . == "skipped")
+             else false end)
+          ' <<< "$JOBS"

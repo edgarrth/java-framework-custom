@@ -35,9 +35,16 @@ workflows (`axiz-workflows-vX.Y.Z`). El contrato completo está en [pipelines](d
 
 ## Checks requeridos
 
-El ruleset de `main` exige los jobs de cierre `axiz-workflows-policy`, `axiz-security-pr` y
-`axiz-docs-site-pr`, que corren en todos los pull requests. `axiz-framework-pr`, `axiz-tools-pr`
-y `axiz-demo-pr` corren cuando el cambio toca su producto y pueden exigirse también.
+Cada PR debe pasar seis checks de GitHub Actions antes de fusionarse en `main`.
+Son `axiz-workflows-policy`, `axiz-security-pr`, `axiz-docs-site-pr`,
+`axiz-framework-pr`, `axiz-demo-pr` y `axiz-tools-pr`.
+
+Los tres workflows de producto se inician en cada PR. Cada uno compara el cambio completo
+con las rutas declaradas en su filtro de push. Un cambio en `axiz-framework/` exige las tres
+suites. Para un producto afectado, el check de cierre exige éxito en todos sus jobs de
+verificación. Para un producto ajeno al cambio, comprueba que esos jobs se omitieron.
+Un error al determinar el alcance bloquea el check. La verificación Maven de tools exige
+Docker para la prueba de integración de la CLI con PostgreSQL.
 
 ## Otros archivos
 
