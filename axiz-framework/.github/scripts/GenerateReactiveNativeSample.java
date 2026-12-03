@@ -254,7 +254,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
         import java.math.BigDecimal;
         import java.nio.charset.StandardCharsets;
         import java.time.Instant;
-        import java.util.Map;
         import org.junit.jupiter.api.Test;
         import pe.axiz.core.messaging.EventEnvelope;
         import pe.axiz.spring.messaging.JacksonPayloadCodec;
@@ -275,8 +274,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
             var handler = new OrderCreatedV1Handler();
             assertEquals("pe.axiz.order.created.v1", handler.eventType());
             assertEquals(OrderCreatedV1.class, handler.payloadType());
-            var event = new EventEnvelope("event-1", "urn:axiz:acceptance", handler.eventType(),
-                Instant.EPOCH, null, "application/json", bytes, Map.of());
+            var event = EventEnvelope.builder()
+                .id("event-1").source("urn:axiz:acceptance").type(handler.eventType())
+                .time(Instant.EPOCH).dataContentType("application/json").data(bytes).build();
             assertThrows(UnsupportedOperationException.class, () -> handler.handle(payload, event));
             assertEquals(0, OrderCreatedV1.class.getAnnotations().length);
             assertNotNull(Class.forName("pe.axiz.samples.nativeorders.config.OrderCreatedV1PayloadConfiguration").getAnnotation(

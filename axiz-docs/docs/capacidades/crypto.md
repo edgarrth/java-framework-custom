@@ -43,7 +43,9 @@ Llaves del Secret que sincroniza el ExternalSecret desde AWS Secrets Manager:
 ```java
 @Converter
 final class AccountNumberConverter extends EncryptedConverter {
-  AccountNumberConverter(FieldEncryptor encryptor) { super(encryptor); }
+  public AccountNumberConverter() {}
+  @Autowired
+  public AccountNumberConverter(FieldEncryptor encryptor) { super(encryptor); }
   @Override protected String context() { return "account.number"; }
 }
 @Convert(converter = AccountNumberConverter.class) String accountNumber;

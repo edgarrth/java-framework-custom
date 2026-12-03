@@ -602,7 +602,9 @@ capabilities:
     example: |
       @Converter
       final class AccountNumberConverter extends EncryptedConverter {
-        AccountNumberConverter(FieldEncryptor encryptor) { super(encryptor); }
+        public AccountNumberConverter() {}
+        @Autowired
+        public AccountNumberConverter(FieldEncryptor encryptor) { super(encryptor); }
         @Override protected String context() { return "account.number"; }
       }
       @Convert(converter = AccountNumberConverter.class) String accountNumber;

@@ -6,9 +6,10 @@ RUN apk add --no-cache patch curl \
  && printf '%s\n' '8753af202acbfbd9c4f14b2fb85e2171c4cf053b836ccab8d78faa1a45d77fbb  /tmp/ryuk.tar.gz' | sha256sum -c - \
  && tar -xzf /tmp/ryuk.tar.gz --strip-components=1 -C /src
 COPY go.mod go.sum sdk.patch ./
-RUN patch -p1 < sdk.patch && go mod download && go mod verify \
- && CGO_ENABLED=0 go test -run 'Test_loadConfig|Test_newReaper_Run|TestAbortedClient|TestShutdownSignal' ./... \
- && CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -o /ryuk .
+RUN patch -p1 < sdk.patch
+RUN go mod download && go mod verify
+RUN CGO_ENABLED=0 go test -run 'Test_loadConfig|Test_newReaper_Run|TestAbortedClient|TestShutdownSignal' ./...
+RUN CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -o /ryuk .
 FROM cgr.dev/chainguard/wolfi-base@sha256:7135c6a5e9f29b2542aaefee63d474973312bfdea95555963aef0e648210e4d2 AS certificates
 FROM scratch
 COPY --from=certificates /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

@@ -9,7 +9,9 @@ import com.zaxxer.hikari.util.Credentials;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.List;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
+import net.ttddyy.observation.boot.SpringJdbcProxyFactory;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import pe.axiz.spring.foundation.IndependentPoolPolicy;
@@ -58,14 +60,21 @@ class IndependentConnectionsTest {
     config.setMaximumPoolSize(1);
     config.setMinimumIdle(0);
     try (var main = new HikariDataSource(config)) {
-      var observed = ProxyDataSourceBuilder.create(main).build();
-      try (var reserved =
-              IndependentJdbcConnections.create(
-                  observed, null, "audit", new IndependentPoolPolicy(1, Duration.ofMillis(250)));
-          var held = main.getConnection();
-          var free = reserved.connections().getConnection()) {
-        assertThat(held).isNotSameAs(free);
-        assertThat(main.getHikariPoolMXBean().getActiveConnections()).isEqualTo(1);
+      for (var observed :
+          List.of(
+              ProxyDataSourceBuilder.create(main).build(),
+              ProxyDataSourceBuilder.create(main).buildProxy(),
+              ProxyDataSourceBuilder.create(main)
+                  .jdbcProxyFactory(new SpringJdbcProxyFactory())
+                  .buildProxy())) {
+        try (var reserved =
+                IndependentJdbcConnections.create(
+                    observed, null, "audit", new IndependentPoolPolicy(1, Duration.ofMillis(250)));
+            var held = main.getConnection();
+            var free = reserved.connections().getConnection()) {
+          assertThat(held).isNotSameAs(free);
+          assertThat(main.getHikariPoolMXBean().getActiveConnections()).isEqualTo(1);
+        }
       }
       assertThat(main.isClosed()).isFalse();
     }

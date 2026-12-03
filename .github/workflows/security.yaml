@@ -107,12 +107,13 @@ jobs:
           - {name: wiremock, recipe: wiremock, image: 'axiz-local/wiremock:3.13.2-r1'}
           - {name: otel-lgtm, recipe: otel-lgtm, image: 'axiz-local/otel-lgtm:2026.11-r1'}
           - {name: ryuk, recipe: ryuk, image: 'axiz-local/ryuk:0.14.0-r1'}
-          - {name: java-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25-jre@sha256:8eaca94dd76729a65ce7d693d8aa84c12f9ae656624ae3b118d6a8d411764cd8'}
-          - {name: initializr-runtime, recipe: '', image: 'azul/zulu-openjdk-alpine:25@sha256:fe4cdf0a179283ac4b6a6c262cce2282e39208c3cf869cb2f627288bac4127e0'}
-          - {name: native-runtime, recipe: '', image: 'cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7'}
+          - {name: java-runtime, recipe: '', image: 'ghcr.io/edgarrth/java-framework-custom/java-jre:25@sha256:48743769b7166a0cc9d115c030027c01312f66df1f88908883640b57d7695a87'}
+          - {name: initializr-runtime, recipe: '', image: 'ghcr.io/edgarrth/java-framework-custom/java-jdk:25@sha256:30a32b9ed0a5437be12ea1651068f38e2f9bb8b36619712559de78bf8b66a1b2'}
+          - {name: native-runtime, recipe: '', image: 'cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709'}
     name: image (${{ matrix.name }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # En frío se compilan Grafana, Loki, Tempo, Prometheus y el Collector desde sus fuentes.
+    timeout-minutes: ${{ matrix.name == 'otel-lgtm' && 100 || 45 }}
     permissions:
       contents: read
       security-events: write

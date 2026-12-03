@@ -110,7 +110,7 @@ jobs:
         if: inputs.native
         with:
           java-version: ${{ inputs.java-version }}
-          distribution: graalvm-community
+          distribution: graalvm
       # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
       # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
       - name: Espejo oficial de Maven Central
@@ -200,11 +200,20 @@ jobs:
         env:
           CHART_DIR: ${{ steps.paths.outputs.chart }}
         run: |
+          validator=ghcr.io/yannh/kubeconform@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c
+          for attempt in 1 2 3; do
+            docker pull "$validator" && break
+            (( attempt < 3 )) || exit 1
+            sleep "$((attempt * 5))"
+          done
           for values in "$CHART_DIR"/values*.yaml; do
             echo "::group::$values"
-            helm lint --strict "$CHART_DIR" -f "$values"
-            helm template "$SERVICE" "$CHART_DIR" -f "$values" \
-              | docker run --rm -i ghcr.io/yannh/kubeconform@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c \
+            args=(-f "$values")
+            # La base del chart requiere que quien lo instale identifique su entorno.
+            [[ "$values" != "$CHART_DIR/values.yaml" ]] || args+=(--set-string environment=ci)
+            helm lint --strict "$CHART_DIR" "${args[@]}"
+            helm template "$SERVICE" "$CHART_DIR" "${args[@]}" \
+              | docker run --pull=never --rm -i "$validator" \
                   -strict -summary -ignore-missing-schemas -kubernetes-version 1.33.0 -
             echo "::endgroup::"
           done
@@ -271,7 +280,7 @@ jobs:
         if: inputs.native
         with:
           java-version: ${{ inputs.java-version }}
-          distribution: graalvm-community
+          distribution: graalvm
       # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
       # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
       - name: Espejo oficial de Maven Central
@@ -392,5 +401,10 @@ jobs:
           owner=${GITHUB_REPOSITORY_OWNER,,}
           chart=${CHART:-$MODULE/deploy/helm/$SERVICE}
           helm package "$chart" --version "$VERSION" --app-version "$VERSION" --destination "$RUNNER_TEMP/chart"
-          helm push "$RUNNER_TEMP/chart/$SERVICE-$VERSION.tgz" "oci://ghcr.io/$owner/charts"
+          # Reintentar el mismo paquete ante la consistencia eventual del registro.
+          for attempt in 1 2 3; do
+            helm push "$RUNNER_TEMP/chart/$SERVICE-$VERSION.tgz" "oci://ghcr.io/$owner/charts" && break
+            (( attempt < 3 )) || exit 1
+            sleep "$((attempt * 5))"
+          done
           echo "chart=oci://ghcr.io/$owner/charts/$SERVICE" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,10 @@
+{
+  "reflection": [
+    {
+      "type": "java.time.OffsetDateTime",
+      "methods": [
+        {"name": "toInstant", "parameterTypes": []}
+      ]
+    }
+  ]
+}

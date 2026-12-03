@@ -79,6 +79,11 @@ containers:
         value: {{ $values.javaOpts | quote }}
       - name: AXIZ_CONFIG_ENVIRONMENT
         value: {{ $values.environment | quote }}
+      {{- with index ($values.config | default dict) "axiz.audit.integrity.hmac-secret" }}
+      # Identificador del archivo montado por External Secrets. La clave se lee desde el volumen.
+      - name: AXIZ_AUDIT_INTEGRITY_HMACSECRET
+        value: {{ . | quote }}
+      {{- end }}
       - name: OTEL_SERVICE_NAME
         value: {{ include "service.name" $root }}
       {{- with $values.env }}

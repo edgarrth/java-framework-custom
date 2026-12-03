@@ -1,7 +1,7 @@
 FROM localstack/localstack@sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a AS distribution
-FROM cgr.dev/chainguard/wolfi-base@sha256:7135c6a5e9f29b2542aaefee63d474973312bfdea95555963aef0e648210e4d2
+FROM cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709
 # El archivo world fija glibc; upgrade por sí solo no reemplaza esa revisión vulnerable.
-RUN apk add --no-cache glibc-2.44=2.44-r30 glibc-2.44-locale-posix=2.44-r30 ld-linux-2.44=2.44-r30 libcrypt1-2.44=2.44-r30 \
+RUN apk add --no-cache glibc-2.44=2.44-r31 glibc-2.44-locale-posix=2.44-r31 ld-linux-2.44=2.44-r31 libcrypt1-2.44=2.44-r31 \
  && apk upgrade --no-cache && apk add --no-cache python-3.13 openjdk-25-jre bash curl libffi sqlite-libs libstdc++ tzdata iproute2 \
  && mkdir -p /usr/local/bin /usr/lib/localstack/java /var/lib/localstack /etc/localstack/init \
  && ln -s /usr/bin/python3.13 /usr/local/bin/python \

@@ -22,6 +22,8 @@
   </properties>
 
   <dependencies>
+    <!-- La prueba de saneamiento usa la API de auditoría incluso en servicios sin publicador. -->
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-audit</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-test-containers</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-context</artifactId><version>${project.version}</version></dependency>
 

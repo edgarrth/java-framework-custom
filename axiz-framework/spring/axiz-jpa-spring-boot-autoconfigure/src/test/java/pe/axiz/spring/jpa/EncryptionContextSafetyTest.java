@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.orm.jpa.EntityManagerFactoryInfo;
@@ -53,6 +55,34 @@ class EncryptionContextSafetyTest {
     @Override
     protected String context() {
       return "purpose:customer-contact";
+    }
+  }
+
+  public static class ManagedAccount extends EncryptedConverter {
+    public ManagedAccount() {}
+
+    @Autowired
+    public ManagedAccount(FieldEncryptor encryptor) {
+      super(encryptor);
+    }
+
+    @Override
+    protected String context() {
+      return "payment_order.account";
+    }
+  }
+
+  @Test
+  void runtimeConverterCreatedByClassRoundTripsCiphertextWithTheInjectedKey() {
+    try (var keys = new StaticKeyProvider("k", Map.of("k", AesGcm.newKey()))) {
+      var factory = new DefaultListableBeanFactory();
+      factory.registerSingleton("encryptor", new FieldEncryptor(keys));
+      factory.addBeanPostProcessor(
+          AxizJpaAutoConfiguration.axizEncryptedConverterConstructors(factory));
+      var converter = factory.createBean(ManagedAccount.class);
+      var stored = converter.convertToDatabaseColumn("account-test");
+      assertThat(stored).isNotNull().doesNotContain("account-test");
+      assertThat(converter.convertToEntityAttribute(stored)).isEqualTo("account-test");
     }
   }
 

@@ -1,0 +1,1 @@
+org.springframework.beans.factory.aot.BeanRegistrationAotProcessor=pe.axiz.extension.cqrs.spring.CqrsRequestAotProcessor

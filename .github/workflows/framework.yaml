@@ -49,9 +49,9 @@ jobs:
         # por contención de CPU con módulos en paralelo.
         include:
           - {group: core, modules: 'platform core', scan: true, threads: 1C, pit: 2}
-          # axiz-architecture-tests lee los metadatos compilados en spring/**/target, así que corre con spring.
-          - {group: spring, modules: 'spring quality/axiz-architecture-tests', scan: false, threads: '', pit: 4}
-          - {group: integrations, modules: 'adapters kits structures extensions', scan: false, threads: 1C, pit: 2}
+          # El test de arquitectura lee target/classes de todos los propietarios de @ConfigurationProperties.
+          - {group: spring, modules: 'spring structures extensions quality/axiz-architecture-tests', scan: false, threads: '', pit: 4}
+          - {group: integrations, modules: 'adapters kits', scan: false, threads: 1C, pit: 2}
           - {group: codegen, modules: 'codegen', scan: false, threads: 1C, pit: 2}
           - group: quality
             modules: >-

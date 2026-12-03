@@ -110,7 +110,8 @@ public final class JvmHardeningVerifier implements EnvironmentPostProcessor, Ord
   private static final class HotSpot {
     static boolean available() {
       try {
-        return ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class) != null;
+        return ManagementFactory.getPlatformManagementInterfaces()
+            .contains(HotSpotDiagnosticMXBean.class);
       } catch (LinkageError | UnsupportedOperationException unavailable) {
         return false;
       }

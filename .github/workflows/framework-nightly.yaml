@@ -94,6 +94,11 @@ jobs:
           fi
 
   native-samples:
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [sample-orders, sample-core, sample-gateway, sample-ux, sample-support,
+                 sample-notifications-processor, sample-settlement-batch]
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     permissions:
@@ -105,7 +110,7 @@ jobs:
       - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173 # v1.6.7
         with:
           java-version: '25'
-          distribution: graalvm-community
+          distribution: graalvm
       # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
       # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
       - name: Espejo oficial de Maven Central
@@ -148,15 +153,11 @@ jobs:
       - name: Ejemplos por defecto generados
         working-directory: axiz-framework
         run: .github/scripts/samples.sh
-      - name: Imagen nativa y pruebas nativas de cada ejemplo de servicio
-        working-directory: axiz-framework/target/samples
+      - name: Compilar y probar el ejecutable con las dependencias del proyecto generado
+        working-directory: axiz-framework/target/samples/${{ matrix.sample }}
         run: |
-          for sample in sample-orders sample-core sample-gateway sample-ux sample-support \
-                        sample-notifications-processor sample-settlement-batch; do
-            echo "::group::$sample"
-            (cd "$sample" && ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile org.graalvm.buildtools:native-maven-plugin:test)
-            echo "::endgroup::"
-          done
+          AXIZ_CONFIG_ENVIRONMENT=ci ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile-no-fork
+          "$GITHUB_WORKSPACE/axiz-framework/.github/scripts/check-native-sample.sh"
 
   native-reactive:
     runs-on: ubuntu-24.04
@@ -170,7 +171,7 @@ jobs:
       - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173 # v1.6.7
         with:
           java-version: '25'
-          distribution: graalvm-community
+          distribution: graalvm
       # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
       # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
       - name: Espejo oficial de Maven Central

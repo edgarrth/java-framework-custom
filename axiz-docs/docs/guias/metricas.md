@@ -92,7 +92,6 @@ Las métricas son operativas: las cifras contables salen del registro transaccio
 mensuales Prometheus debe retener al menos 35 días. Dashboards en
 [Observabilidad](../operacion/observabilidad.md).
 
-
 ## Reservas independientes de conexiones
 
 Las reservas de secuencias, sagas y auditoría tienen pools físicos separados. En JDBC se exportan

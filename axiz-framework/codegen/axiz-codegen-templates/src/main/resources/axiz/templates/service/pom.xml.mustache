@@ -86,12 +86,6 @@
     <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-test</artifactId><scope>test</scope></dependency>
 {{/caps.security}}
     <!-- pruebas (axiz-test-spring-boot-starter y las reglas de ArchUnit provienen del parent) -->
-    <!-- El canary de datos sensibles ejercita el saneamiento de la auditoría incluso en un servicio sin publicador. -->
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-core-audit</artifactId>
-      <scope>test</scope>
-    </dependency>
 {{#caps.web}}
 {{#stack.servlet}}
     <dependency>

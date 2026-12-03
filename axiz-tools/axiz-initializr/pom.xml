@@ -20,8 +20,8 @@
   <description>Generates axiz services from an OpenAPI contract: web UI and REST API with corporate SSO</description>
 
   <properties>
-    <!-- renovate: datasource=docker depName=azul/zulu-openjdk-alpine -->
-    <axiz.initializr.base-image>azul/zulu-openjdk-alpine:25@sha256:fe4cdf0a179283ac4b6a6c262cce2282e39208c3cf869cb2f627288bac4127e0</axiz.initializr.base-image>
+    <!-- renovate: datasource=docker depName=ghcr.io/edgarrth/java-framework-custom/java-jdk -->
+    <axiz.initializr.base-image>ghcr.io/edgarrth/java-framework-custom/java-jdk:25@sha256:30a32b9ed0a5437be12ea1651068f38e2f9bb8b36619712559de78bf8b66a1b2</axiz.initializr.base-image>
     <axiz.base-package>pe.axiz.initializr</axiz.base-package>
     <axiz.main-class>pe.axiz.initializr.InitializrApplication</axiz.main-class>
   </properties>

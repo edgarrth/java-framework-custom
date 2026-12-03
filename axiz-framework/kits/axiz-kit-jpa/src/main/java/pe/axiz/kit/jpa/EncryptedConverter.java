@@ -15,7 +15,12 @@ import pe.axiz.core.crypto.FieldEncryptor;
  */
 public abstract class EncryptedConverter implements AttributeConverter<String, String> {
 
-  private final FieldEncryptor encryptor;
+  private final @Nullable FieldEncryptor encryptor;
+
+  /** Hibernate AOT construye el metamodelo sin el contenedor de beans ni claves de ejecución. */
+  protected EncryptedConverter() {
+    this.encryptor = null;
+  }
 
   /**
    * El proveedor JPA debe obtener los conversores mediante su integración de inyección de
@@ -38,11 +43,18 @@ public abstract class EncryptedConverter implements AttributeConverter<String, S
 
   @Override
   public @Nullable String convertToDatabaseColumn(@Nullable String attribute) {
-    return encryptor.encrypt(attribute, encryptionContext());
+    return requireEncryptor().encrypt(attribute, encryptionContext());
   }
 
   @Override
   public @Nullable String convertToEntityAttribute(@Nullable String dbData) {
-    return encryptor.decrypt(dbData, encryptionContext());
+    return requireEncryptor().decrypt(dbData, encryptionContext());
+  }
+
+  private FieldEncryptor requireEncryptor() {
+    if (encryptor == null)
+      throw new IllegalStateException(
+          "Encrypted field conversion requires an injected FieldEncryptor");
+    return encryptor;
   }
 }

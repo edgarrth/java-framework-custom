@@ -98,7 +98,6 @@ Secrets Manager para credenciales.
 
 En local, `local/dev-secrets.sh` crea los mismos nombres con valores aleatorios en `local/secrets`.
 
-
 ## Contratos tipados y fases de lectura
 
 Las autoconfiguraciones consumen records `@ConfigurationProperties` del dueño de cada clave.

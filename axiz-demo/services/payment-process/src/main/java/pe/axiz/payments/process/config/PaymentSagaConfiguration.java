@@ -1,5 +1,6 @@
 package pe.axiz.payments.process.config;
 
+import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import pe.axiz.core.saga.ContextCodec;
@@ -18,6 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PaymentSagaConfiguration {
 
   @Bean
+  @RegisterReflectionForBinding(PaymentContext.class)
   ContextCodec<PaymentContext> paymentContextCodec(JsonMapper mapper) {
     return new JacksonContextCodec<>(mapper, PaymentContext.class);
   }

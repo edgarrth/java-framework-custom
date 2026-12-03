@@ -211,7 +211,8 @@ class PostgresOutboxOrderingIT {
   }
 
   @BeforeAll
-  @Timeout(120)
+  // Un runner frío puede construir Ryuk durante diez minutos antes de arrancar PostgreSQL.
+  @Timeout(value = 15, unit = TimeUnit.MINUTES)
   static void start() {
     boolean docker = DockerClientFactory.instance().isDockerAvailable();
     if (Boolean.getBoolean("axiz.it.requireDocker"))

@@ -1,7 +1,7 @@
 FROM apache/kafka:4.2.2@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69
 USER root
 # Se parchean los paquetes de la distribución y las bibliotecas afectadas; se conservan los metadatos de paquetes para SCA.
-RUN apk upgrade --no-cache \
+RUN apk add --no-cache 'libcrypto3>=3.5.10-r0' && apk upgrade --no-cache \
     && apk add --no-cache libcrypto3 libssl3 openssl gnutls
 # Se verifica cada descarga antes de eliminar su predecesora. Compatible con el builder clásico de Docker.
 # Las descargas fijadas por checksum se intentan en Maven Central y en su espejo oficial de Google
