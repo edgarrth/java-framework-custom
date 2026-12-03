@@ -470,7 +470,7 @@ spec:
     spec:
       containers:
       - name: otel-lgtm
-        image: axiz-local/otel-lgtm:2026.11-r1
+        image: axiz-local/otel-lgtm:2026.12-r1
         imagePullPolicy: Never
         securityContext:
           allowPrivilegeEscalation: false

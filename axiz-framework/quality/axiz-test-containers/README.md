@@ -84,7 +84,7 @@ no requiere Go en la máquina del consumidor. El frontend de Grafana corresponde
 mismo release del servidor. Mantiene métricas, logs, trazas y dashboards; no incluye
 un backend de perfiles. Se ejecuta como UID 10001; solamente `/data` y `/tmp`
 necesitan escritura. Los puertos internos de los backends escuchan en loopback.
-`python3 .github/scripts/check_observability_image.py axiz-local/otel-lgtm:2026.11-r1
+`python3 .github/scripts/check_observability_image.py axiz-local/otel-lgtm:2026.12-r1
 --report /tmp/axiz-observability.json` inicia un contenedor efímero, envía las tres señales
 por OTLP, las consulta a través de Grafana y comprueba ejecución sin privilegios con el
 sistema de archivos de solo lectura. CI ejecuta esa misma prueba.

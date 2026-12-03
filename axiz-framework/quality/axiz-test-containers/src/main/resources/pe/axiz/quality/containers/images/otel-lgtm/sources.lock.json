@@ -214,7 +214,8 @@
     "sha256": "9a4ecf9f2d9c245704965b2844a35d6769e0ed97fdfc3d44663f90d307c5d466",
     "changed": [
       "go.mod",
-      "go.sum"
+      "go.sum",
+      "modules/distributor/receiver/shim.go"
     ]
   },
   {
