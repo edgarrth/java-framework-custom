@@ -9,21 +9,37 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.GenericContainer;
 
 class PatchedWireMockIT {
-  @Test
-  @Timeout(120)
-  void nonRootServerRegistersStubsAndRendersSoapResponses() throws Exception {
+  private GenericContainer<?> server;
+
+  @BeforeEach
+  @Timeout(value = 10, unit = TimeUnit.MINUTES)
+  void startWireMock() {
     boolean available = DockerClientFactory.instance().isDockerAvailable();
     if (Boolean.getBoolean("axiz.it.requireDocker")) assertTrue(available, "Docker is required");
     Assumptions.assumeTrue(available);
-    try (var server = TestContainerImages.wiremock().withCommand("--global-response-templating");
-        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
-      server.start();
+    server = TestContainerImages.wiremock().withCommand("--global-response-templating");
+    server.start();
+  }
+
+  @AfterEach
+  void stopWireMock() {
+    if (server != null) server.close();
+  }
+
+  @Test
+  @Timeout(120)
+  void nonRootServerRegistersStubsAndRendersSoapResponses() throws Exception {
+    try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
       assertEquals("1000", server.execInContainer("id", "-u").getStdout().strip());
       String base = "http://" + server.getHost() + ":" + server.getMappedPort(8080);
       var admin = new WireMock(server.getHost(), server.getMappedPort(8080));
