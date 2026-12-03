@@ -105,7 +105,7 @@ jobs:
           - {name: localstack, recipe: localstack, image: 'axiz-local/localstack:4.14.0-r1'}
           - {name: keycloak, recipe: keycloak, image: 'axiz-local/keycloak:26.8.2-r1'}
           - {name: wiremock, recipe: wiremock, image: 'axiz-local/wiremock:3.13.2-r1'}
-          - {name: otel-lgtm, recipe: otel-lgtm, image: 'axiz-local/otel-lgtm:2026.11-r1'}
+          - {name: otel-lgtm, recipe: otel-lgtm, image: 'axiz-local/otel-lgtm:2026.12-r1'}
           - {name: ryuk, recipe: ryuk, image: 'axiz-local/ryuk:0.14.0-r1'}
           - {name: java-runtime, recipe: '', image: 'ghcr.io/edgarrth/java-framework-custom/java-jre:25@sha256:48743769b7166a0cc9d115c030027c01312f66df1f88908883640b57d7695a87'}
           - {name: initializr-runtime, recipe: '', image: 'ghcr.io/edgarrth/java-framework-custom/java-jdk:25@sha256:30a32b9ed0a5437be12ea1651068f38e2f9bb8b36619712559de78bf8b66a1b2'}
