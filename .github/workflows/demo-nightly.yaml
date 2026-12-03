@@ -252,7 +252,10 @@ jobs:
             test -f "$log" || continue
             echo "::group::${log##*/}"
             # Muestra las clases de excepción y sus primeros frames, sin mensajes ni datos de negocio.
-            awk '/^([[:space:]]*Caused by: )?[a-zA-Z][.a-zA-Z0-9_$]+(Exception|Error)(:|$)/ {
+            # ProblemResponder escribe la cadena de tipos y frames ya saneada por Failures.describe.
+            awk '/axiz[.]errors[[:space:]]*: status=5[0-9][0-9] .* exceptionType=[^ ]+ failure=/ {
+              sub(/^.* exceptionType=[^ ]+ failure=/, ""); print; next
+            } /^([[:space:]]*Caused by: )?[a-zA-Z][.a-zA-Z0-9_$]+(Exception|Error)(:|$)/ {
               sub(/^.*Caused by: /,""); sub(/:.*/,""); print; frames=3; next
             } frames && /^[[:space:]]+at / {print; frames--}' "$log" | tail -48
             echo "::endgroup::"
