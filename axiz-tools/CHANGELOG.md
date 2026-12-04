@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/edgarrth/java-framework-custom/compare/axiz-tools-v2.0.0...axiz-tools-v2.0.1) (2026-12-04)
+
+
+### Fixes
+
+* alinear las versiones y verificar la compatibilidad de la API publicada ([ff1e6e9](https://github.com/edgarrth/java-framework-custom/commit/ff1e6e907f6e7385391da77da0bd8f655849d678))
+
 ## 2.0.0 (2026-12-04)
 
 
