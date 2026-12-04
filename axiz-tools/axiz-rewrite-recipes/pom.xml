@@ -4,8 +4,7 @@
   rewrite-maven-plugin con -Drewrite.recipeArtifactCoordinates=pe.axiz:axiz-rewrite-recipes:<version>
   -Drewrite.activeRecipes=pe.axiz.UpgradeToAxiz. Solo se distribuyen recetas entre versiones de Axiz 2.
 -->
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
@@ -16,7 +15,7 @@
   </parent>
 
   <artifactId>axiz-rewrite-recipes</artifactId>
-  <version>2.0.0</version>
+  <version>2.0.1</version>
   <name>axiz :: tools :: rewrite recipes</name>
   <description>Declarative OpenRewrite recipes to upgrade services between axiz versions</description>
 
