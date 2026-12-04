@@ -1,0 +1,58 @@
+name: product-scope
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        type: string
+        required: true
+    outputs:
+      required:
+        description: El producto debe ejecutar sus verificaciones
+        value: ${{ jobs.scope.outputs.required }}
+
+permissions: {}
+
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      required: ${{ steps.paths.outputs.required }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Comprobar las rutas del producto desde el ancestro común del PR
+        id: paths
+        shell: ruby {0}
+        env:
+          PRODUCT: ${{ inputs.product }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          require 'yaml'
+
+          # En push el propio workflow ya filtró las rutas o el tag. Un despacho manual verifica todo el producto.
+          required = true
+          if ENV.fetch('EVENT') == 'pull_request'
+            product = ENV.fetch('PRODUCT')
+            abort 'Producto desconocido' unless %w[framework demo tools].include?(product)
+            workflow = YAML.safe_load_file(".github/workflows/#{product}.yaml")
+            paths = workflow.fetch('on').fetch('push').fetch('paths')
+            # El catálogo contiene únicamente rutas literales y directorios terminados en /**.
+            abort 'Filtro de rutas no soportado' unless paths.is_a?(Array) && !paths.empty? &&
+              paths.all? { |path| path.match?(%r{\A[.\w/-]+(?:/\*\*)?\z}) }
+            range = "#{ENV.fetch('BASE')}...#{ENV.fetch('HEAD')}"
+            system('git', 'diff', '--no-renames', '--quiet', range, '--', *paths.map { |p| ":(top,glob)#{p}" })
+            status = $?.exitstatus
+            abort "git diff falló (#{status})" unless [0, 1].include?(status)
+            required = status == 1
+          end
+          puts "Pruebas requeridas para #{ENV.fetch('PRODUCT')}: #{required}"
+          File.open(ENV.fetch('GITHUB_OUTPUT'), 'a') { |out| out.puts "required=#{required}" }

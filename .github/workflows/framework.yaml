@@ -3,16 +3,13 @@
 # con el perfil quality de los consumidores.
 name: framework
 
-on:
+'on':
   pull_request:
-    paths: ['axiz-framework/**', 'axiz-demo/local/images/**', '.github/scripts/**',
-            '.github/workflows/framework.yaml', '.github/workflows/lib-build.yaml',
-            '.github/workflows/framework-snapshot.yaml']
   push:
     branches: [main]
     paths: ['axiz-framework/**', 'axiz-demo/local/images/**', '.github/scripts/**',
             '.github/workflows/framework.yaml', '.github/workflows/lib-build.yaml',
-            '.github/workflows/framework-snapshot.yaml']
+            '.github/workflows/framework-snapshot.yaml', '.github/workflows/product-scope.yaml']
     tags: ['axiz-framework-v*']
   workflow_dispatch:
 
@@ -31,7 +28,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  scope:
+    uses: ./.github/workflows/product-scope.yaml
+    permissions:
+      contents: read
+    with:
+      product: framework
+
   framework:
+    needs: scope
+    if: needs.scope.outputs.required == 'true'
     uses: ./.github/workflows/framework-snapshot.yaml
     permissions:
       contents: read
@@ -96,6 +102,8 @@ jobs:
       publish: true
 
   checks:
+    needs: scope
+    if: needs.scope.outputs.required == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -129,6 +137,8 @@ jobs:
         run: node axiz-framework/.github/scripts/test-contracts.cjs
 
   api-compat:
+    needs: scope
+    if: needs.scope.outputs.required == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -190,6 +200,8 @@ jobs:
         run: ./mvnw --bootstrap -B -ntp -Papi-compat -DskipTests verify "-Daxiz.api.baseline=$BASELINE"
 
   samples:
+    needs: scope
+    if: needs.scope.outputs.required == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
@@ -268,11 +280,20 @@ jobs:
 
   axiz-framework-pr:
     if: always()
-    needs: [framework, build, checks, api-compat, samples]
+    needs: [scope, framework, build, checks, api-compat, samples]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
     steps:
-      - name: Todos los jobs del framework terminaron bien
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - name: Verificar el resultado de cada job según el alcance del cambio
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          jq 'map_values(.result)' <<< "$JOBS"
+          jq -e '
+            .scope as $scope | del(.scope) | map_values(.result) |
+            (length > 0) and ($scope.result == "success") and
+            (if $scope.outputs.required == "true" then all(.[]; . == "success")
+             elif $scope.outputs.required == "false" then all(.[]; . == "skipped")
+             else false end)
+          ' <<< "$JOBS"
