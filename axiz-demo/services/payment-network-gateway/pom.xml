@@ -27,7 +27,7 @@
   </properties>
 
   <dependencies>
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-aws-spring-boot-starter</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-config-aws-spring-boot-starter</artifactId><version>${axiz.version}</version></dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>

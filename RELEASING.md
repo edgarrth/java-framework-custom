@@ -16,7 +16,8 @@ Todo artefacto publicado lleva su atestación de procedencia de GitHub y se veri
 ## Configuración del repositorio
 
 - **Rama de publicación.** Para integrar en `main` se exige un PR, resolver las conversaciones y
-  pasar los checks `axiz-workflows-policy`, `axiz-security-pr` y `axiz-docs-site-pr`.
+  pasar los seis checks obligatorios: `axiz-workflows-policy`, `axiz-security-pr`,
+  `axiz-docs-site-pr`, `axiz-framework-pr`, `axiz-demo-pr` y `axiz-tools-pr`.
 - **Aprobación.** `@edgarrth` es el único Code Owner. En los PR abiertos por la App de release puede
   aprobar desde **Files changed → Review changes**. En sus propios PR puede confirmar la fusión
   mediante la excepción de revisión de `axiz-revision-code-owner`. La excepción se asigna al ID

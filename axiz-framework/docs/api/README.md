@@ -10,7 +10,8 @@ build.
 ./mvnw --bootstrap -B -ntp -Papi-compat -DskipTests verify -Daxiz.api.baseline=2.0.0
 ```
 
-Antes de la primera publicación no existe una versión base y la comparación no se ejecuta. A
-partir de entonces, el workflow `framework.yaml` toma como base la última versión registrada en
-`.release-please-manifest.json`. Los módulos nuevos, que no existen en la versión base, se
-omiten. Un cambio incompatible intencional se publica como una versión mayor nueva.
+En un PR o tag, el workflow toma la versión del manifiesto del primer padre del merge. Descarga
+los binarios de esa versión desde GitHub Packages y compila el candidato con el sufijo
+`-api-check` para que Maven resuelva cada versión por separado. Antes de publicar, comprueba
+que el informe de cada JAR del tag anterior identifica la base y el candidato correctos.
+Los módulos nuevos empiezan a formar parte de la base en su primera publicación.
