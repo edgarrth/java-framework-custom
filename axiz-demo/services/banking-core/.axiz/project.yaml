@@ -8,7 +8,7 @@ structure: hexagonal
 extensions: []
 stack: servlet
 persistence: none
-axizVersion: 2.0.0
+axizVersion: 2.0.1
 contract:
   openapi: src/main/openapi/openapi.yaml
   asyncapi: null
@@ -35,6 +35,6 @@ capabilities:
   - audit
   - audit-sqs
 operations:
-- debitAccount
-- reverseDebit
-- creditAccount
+  - debitAccount
+  - reverseDebit
+  - creditAccount
