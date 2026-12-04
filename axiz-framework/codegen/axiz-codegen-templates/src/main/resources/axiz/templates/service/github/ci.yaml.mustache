@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
-    uses: edgarrth/java-framework-custom/.github/workflows/service-build.yaml@axiz-workflows-v2.0.0 # x-release-please-version
+    uses: edgarrth/java-framework-custom/.github/workflows/service-build.yaml@axiz-workflows-v2.0.1 # x-release-please-version
     permissions:
       contents: read
       packages: write
@@ -32,7 +32,7 @@ jobs:
   deploy-dev:
     if: github.ref == 'refs/heads/main' && vars.AXIZ_GITOPS_REPOSITORY != ''
     needs: build
-    uses: edgarrth/java-framework-custom/.github/workflows/service-deploy.yaml@axiz-workflows-v2.0.0 # x-release-please-version
+    uses: edgarrth/java-framework-custom/.github/workflows/service-deploy.yaml@axiz-workflows-v2.0.1 # x-release-please-version
     permissions:
       contents: write
       packages: read
