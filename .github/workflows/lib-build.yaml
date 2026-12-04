@@ -249,7 +249,7 @@ jobs:
       - name: Despliegue en GitHub Packages
         run: |
           # shellcheck disable=SC2086 # BOOTSTRAP vacío o --bootstrap
-          ./mvnw $BOOTSTRAP -B -ntp -Prelease -DskipTests deploy
+          ./mvnw $BOOTSTRAP -B -ntp -Prelease -DskipTests -DdeployAtEnd=true deploy
       - name: Procedencia de los jars publicados
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
