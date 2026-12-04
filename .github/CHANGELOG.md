@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.1](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.0.0...axiz-workflows-v2.0.1) (2026-12-04)
+
+
+### Fixes
+
+* alinea los consumidores y verifica la API contra la release publicada ([0e25b14](https://github.com/edgarrth/java-framework-custom/commit/0e25b145cb9c48f11973ff896578a4d661298dfc))
+* alinear las versiones y verificar la compatibilidad de la API publicada ([ff1e6e9](https://github.com/edgarrth/java-framework-custom/commit/ff1e6e907f6e7385391da77da0bd8f655849d678))
+* corrige el empaquetado de release y difiere las cargas Maven ([85edf9b](https://github.com/edgarrth/java-framework-custom/commit/85edf9be1aa47d6cc87a1888208d15ba308a8829))
+* genera Javadoc en el classpath y difiere la publicación Maven ([2a97810](https://github.com/edgarrth/java-framework-custom/commit/2a97810f3836138c9456666f513dafb864e17491))
+* recupera desde el tag los paquetes Maven ausentes y verifica su procedencia ([c833119](https://github.com/edgarrth/java-framework-custom/commit/c8331194975531ba8bcd648e640c6079fd63c3f5))
+
 ## 2.0.0 (2026-12-04)
 
 
