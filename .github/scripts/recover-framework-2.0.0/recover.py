@@ -1,4 +1,4 @@
-"""Recuperación de la publicación parcial del tag axiz-framework-v2.0.0."""
+"""Recuperación de publicaciones Maven parciales a partir del tag original."""
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -11,9 +11,11 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-VERSION = "2.0.0"
+VERSION = os.environ["VERSION"]
+if VERSION not in {"2.0.0", "2.0.1"}:
+    raise ValueError(f"Versión sin recuperación configurada: {VERSION}")
 REGISTRY = "https://maven.pkg.github.com/edgarrth/java-framework-custom"
-ORIGINAL = set(Path(__file__).with_name("original.txt").read_text().splitlines())
+ORIGINAL = set(Path(__file__).with_name("original.txt").read_text().splitlines()) if VERSION == "2.0.0" else set()
 TEMP = Path(os.environ["RUNNER_TEMP"])
 STAGED = TEMP / "staged"
 MW = Path("source/axiz-framework/mvnw").resolve()
@@ -104,7 +106,9 @@ def deploy(pom):
 def main():
     poms = sorted((STAGED / "pe/axiz").glob(f"*/{VERSION}/*.pom"))
     names = {p.parent.parent.name for p in poms}
-    if len(ORIGINAL) != 41 or not (ORIGINAL | {"axiz-codegen", "axiz-parent-service", "axiz-test-spring-boot-starter"}) <= names:
+    if VERSION == "2.0.0" and len(ORIGINAL) != 41:
+        raise ValueError("El inventario original de 2.0.0 está incompleto")
+    if len(names) != 265 or not (ORIGINAL | {"axiz-codegen", "axiz-parent-service", "axiz-test-spring-boot-starter"}) <= names:
         raise ValueError("El reactor local no contiene las coordenadas esperadas")
     # Verificar el inventario completo antes de la primera escritura.
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -124,12 +128,13 @@ def main():
                 raise ValueError(f"No se pudo verificar {pom.name} tras la publicación")
     files = {name: digest for records in inventory.values() for name, digest in records.items()}
     (TEMP / "inventory.json").write_text(json.dumps({
-        "source": os.environ["SOURCE_SHA"], "original_run": 47246388389,
+        "source": os.environ["SOURCE_SHA"], "original_run": int(os.environ["ORIGINAL_RUN"]),
         "coordinates": len(poms), "planned_uploads": [p.parent.parent.name for p in missing],
         "published_files": files,
     }, indent=2) + "\n")
     if publish:
-        (TEMP / "verified.sha256").write_text("".join(
+        inventory_digest = hashlib.sha256((TEMP / "inventory.json").read_bytes()).hexdigest()
+        (TEMP / "verified.sha256").write_text(f"{inventory_digest}  inventory.json\n" + "".join(
             f"{digest}  {name}\n" for name, digest in sorted(files.items()) if name.endswith(".jar")
         ))
 
