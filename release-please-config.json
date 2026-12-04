@@ -100,6 +100,12 @@
         {
           "type": "generic",
           "path": "/axiz-tools/axiz-cli/src/main/java/pe/axiz/cli/Version.java"
+        },
+        {
+          "type": "yaml",
+          "path": "/axiz-demo/services/*/.axiz/project.yaml",
+          "glob": true,
+          "jsonpath": "$.axizVersion"
         }
       ],
       "component": "axiz-framework",
@@ -269,6 +275,17 @@
         {
           "type": "generic",
           "path": "/axiz-framework/codegen/axiz-codegen/src/test/java/pe/axiz/codegen/ProjectGeneratorTest.java"
+        },
+        {
+          "type": "json",
+          "path": "/axiz-demo/services/*/renovate.json",
+          "jsonpath": "$.extends[0]",
+          "glob": true
+        },
+        {
+          "type": "json",
+          "path": "/axiz-framework/codegen/axiz-codegen-templates/src/main/resources/axiz/templates/service/static/renovate.json",
+          "jsonpath": "$.extends[0]"
         }
       ],
       "component": "axiz-workflows",
