@@ -16,7 +16,7 @@ acceptance_root=$(mktemp -d "$PWD/target/authorization-acceptance/run.XXXXXX")
 for stack in servlet reactive access-servlet access-reactive; do
   (
     cd "$acceptance_root/$stack"
-    ./mvnw -B -ntp spotless:check test '-Dtest=*AuthorizationTest' \
+    ./mvnw -B -ntp com.diffplug.spotless:spotless-maven-plugin:check test '-Dtest=*AuthorizationTest' \
       -Dsurefire.failIfNoSpecifiedTests=true
   )
 done

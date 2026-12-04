@@ -1,5 +1,3 @@
-# Manifiesto del proyecto axiz: lo lee la CLI axiz (generate, add, contract sync, upgrade, doctor).
-# Se versiona en el repositorio; la CLI lo actualiza cuando cambia el proyecto.
 schema: 2
 kind: service
 name: notifications-processor
@@ -10,7 +8,7 @@ structure: eda
 extensions: []
 stack: servlet
 persistence: dynamodb
-axizVersion: 2.0.0
+axizVersion: 2.0.1
 contract:
   openapi: null
   asyncapi: src/main/asyncapi/asyncapi.yaml
@@ -38,5 +36,4 @@ capabilities:
   - lock-dynamodb
   - storage
   - messaging
-operations:
-  []
+operations: []

@@ -1,5 +1,3 @@
-# Manifiesto del proyecto axiz: lo lee la CLI axiz (generate, add, contract sync, upgrade, doctor).
-# Se versiona en el repositorio; la CLI lo actualiza cuando cambia el proyecto.
 schema: 2
 kind: service
 name: payment-orders
@@ -7,10 +5,11 @@ groupId: pe.axiz.payments
 basePackage: pe.axiz.payments.orders
 archetype: business
 structure: hexagonal
-extensions: [cqrs]
+extensions:
+  - cqrs
 stack: servlet
 persistence: aurora
-axizVersion: 2.0.0
+axizVersion: 2.0.1
 contract:
   openapi: src/main/openapi/openapi.yaml
   asyncapi: src/main/asyncapi/asyncapi.yaml
