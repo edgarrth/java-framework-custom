@@ -26,25 +26,27 @@ class ModuleCommandsTest {
     Files.writeString(
         library.resolve("Marker.java"),
         "package pe.axiz.model; public record Marker(String id) {}\n");
+    ProjectManifest m = ProjectManifest.read(project);
     Files.writeString(
         project.resolve("domain-model/pom.xml"),
         """
         <project><modelVersion>4.0.0</modelVersion><parent>
         <groupId>pe.axiz</groupId><artifactId>axiz-parent-core</artifactId>
-        <version>2.0.0</version><relativePath/></parent><artifactId>domain-model</artifactId>
+        <version>%s</version><relativePath/></parent><artifactId>domain-model</artifactId>
         <version>0.1.0-SNAPSHOT</version></project>
-        """);
+        """
+            .formatted(m.axizVersion()));
     Files.writeString(project.resolve("domain-model/README.md"), "Domain model\n");
     Files.writeString(
         project.resolve("pom.xml"),
         """
         <project><modelVersion>4.0.0</modelVersion><parent>
         <groupId>pe.axiz</groupId><artifactId>axiz-parent</artifactId>
-        <version>2.0.0</version><relativePath/></parent><groupId>pe.axiz</groupId>
+        <version>%s</version><relativePath/></parent><groupId>pe.axiz</groupId>
         <artifactId>orders-aggregator</artifactId><version>0.1.0-SNAPSHOT</version><packaging>pom</packaging>
         <modules><module>domain-model</module><module>application</module></modules></project>
-        """);
-    ProjectManifest m = ProjectManifest.read(project);
+        """
+            .formatted(m.axizVersion()));
     ProjectManifest.builder()
         .name(m.name())
         .groupId(m.groupId())
