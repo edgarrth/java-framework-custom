@@ -6,8 +6,7 @@
      reglas del enforcer, formato, análisis estático y publicación en GitHub Packages.
   Ningún servicio hereda directamente este POM: los servicios usan axiz-parent-service.
 -->
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>pe.axiz</groupId>
@@ -75,7 +74,7 @@
   </distributionManagement>
 
   <properties>
-    <revision>2.0.0</revision>
+    <revision>2.0.1</revision>
     <!-- versión de axiz que usan los hijos (los estándares de código); se resuelve cuando se publican los parents -->
     <axiz.version>${revision}</axiz.version>
     <axiz.api.breakBuildOnIncompatible>true</axiz.api.breakBuildOnIncompatible>
@@ -101,9 +100,9 @@
     <axiz.pit.threads>4</axiz.pit.threads>
     <axiz.errorprone.fqn.severity>WARN</axiz.errorprone.fqn.severity>
     <!-- valor por defecto vacío para que @{argLine} se resuelva cuando JaCoCo no está activo -->
-    <argLine />
+    <argLine/>
     <!-- opciones de JVM adicionales de las ejecuciones de pruebas (axiz-parent-service define las que necesita BlockHound) -->
-    <axiz.test.argLine />
+    <axiz.test.argLine/>
 
     <!-- Plugins de Maven -->
     <maven-enforcer-plugin.version>3.6.2</maven-enforcer-plugin.version>
@@ -293,8 +292,8 @@
                 <version>${google-java-format.version}</version>
                 <style>GOOGLE</style>
               </googleJavaFormat>
-              <removeUnusedImports />
-              <formatAnnotations />
+              <removeUnusedImports/>
+              <formatAnnotations/>
             </java>
           </configuration>
         </plugin>
@@ -434,8 +433,8 @@
                 <requireMavenVersion>
                   <version>[3.9.6,)</version>
                 </requireMavenVersion>
-                <banDuplicatePomDependencyVersions />
-                <requirePluginVersions />
+                <banDuplicatePomDependencyVersions/>
+                <requirePluginVersions/>
                 <bannedDependencies>
                   <excludes>
                     <!-- AWS SDK v1, Hazelcast, GCP, Vault, agente Java de OpenTelemetry, clientes HTTP paralelos -->
@@ -563,8 +562,8 @@
                 </goals>
                 <configuration>
                   <rules>
-                    <dependencyConvergence />
-                    <requireUpperBoundDeps />
+                    <dependencyConvergence/>
+                    <requireUpperBoundDeps/>
                     <banDuplicateClasses>
                       <findAllDuplicates>true</findAllDuplicates>
                       <ignoreWhenIdentical>true</ignoreWhenIdentical>

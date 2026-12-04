@@ -69,7 +69,7 @@ axiz:
         key-prefix: "axiz:initializr:quota:v1:"
   initializr:
     publication-key: ${AXIZ_INITIALIZR_PUBLICATION_KEY:}
-    framework-version: ${AXIZ_FRAMEWORK_VERSION:2.0.0} # x-release-please-version
+    framework-version: ${AXIZ_FRAMEWORK_VERSION:2.0.1} # x-release-please-version
     github-organization: ${AXIZ_GITHUB_ORGANIZATION:}
     # los bearer tokens de la CLI y de las automatizaciones deben nombrar esta API en su audience
     audience: ${AXIZ_INITIALIZR_AUDIENCE:axiz-initializr}

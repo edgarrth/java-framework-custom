@@ -3,8 +3,7 @@
   axiz-bom: versiones de cada artefacto de axiz (generado a partir del reactor). Se importa para usar los
   módulos de axiz sin versiones. Las versiones de terceros residen en axiz-dependencies.
 -->
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>pe.axiz</groupId>
@@ -26,7 +25,7 @@
   </distributionManagement>
 
   <properties>
-    <revision>2.0.0</revision>
+    <revision>2.0.1</revision>
     <axiz.packages.url>https://maven.pkg.github.com/edgarrth/java-framework-custom</axiz.packages.url>
   </properties>
 
