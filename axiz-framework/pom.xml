@@ -659,6 +659,11 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-javadoc-plugin</artifactId>
+            <!-- Los JAR de Axiz se documentan en el classpath. WireMock contiene un
+                 proveedor sombreado que impide inferir un descriptor JPMS válido. -->
+            <configuration>
+              <legacyMode>true</legacyMode>
+            </configuration>
             <executions>
               <execution>
                 <id>attach-javadocs</id>

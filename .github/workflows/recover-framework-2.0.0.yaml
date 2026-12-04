@@ -1,0 +1,78 @@
+# Completa el registro Maven del tag original tras la publicación parcial del 4 de diciembre.
+name: recuperar-framework-2.0.0
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publicar las coordenadas ausentes después de verificar el inventario
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: recuperar-framework-2.0.0
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: github.repository == 'edgarrth/java-framework-custom' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      SOURCE_SHA: ef4b5528f61236799dc5eceff29239924c810ffd
+      MAVEN_ARGS: -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=10000
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ef4b5528f61236799dc5eceff29239924c810ffd
+          path: source
+          persist-credentials: false
+      - name: Verificar el commit del tag y del checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/axiz-framework-v2.0.0" --jq .object.sha)" = "$SOURCE_SHA"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '25.0.5+2'
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+      - name: Empaquetar el reactor del tag en un repositorio temporal
+        working-directory: source/axiz-framework
+        run: |
+          ./mvnw --bootstrap -B -ntp -Prelease -DskipTests -DlegacyMode=true -DdeployAtEnd=true \
+            "-DaltDeploymentRepository=local-release::file://$RUNNER_TEMP/staged" deploy
+      - name: Reproducir la documentación de los primeros 41 paquetes con la configuración original
+        working-directory: source/axiz-framework
+        run: |
+          projects=$(sed 's/^/:/' "$GITHUB_WORKSPACE/.github/scripts/recover-framework-2.0.0/original.txt" | paste -sd, -)
+          ./mvnw -B -ntp -Prelease -DskipTests -DdeployAtEnd=true -pl "$projects" clean deploy \
+            "-DaltDeploymentRepository=original-release::file://$RUNNER_TEMP/original"
+      - name: Verificar las coordenadas y completar las autorizadas
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: python3 .github/scripts/recover-framework-2.0.0/recover.py
+      - name: Atestar los JAR reproducidos y verificados contra el registro
+        if: inputs.publish
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/verified.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inventario-framework-2.0.0
+          path: ${{ runner.temp }}/inventory.json
+          if-no-files-found: error

@@ -258,6 +258,12 @@ jobs:
       - name: Framework instalado y proyectos de ejemplo generados
         working-directory: axiz-framework
         run: .github/scripts/samples.sh
+      - name: El perfil de release genera el Javadoc del starter que incluye WireMock
+        working-directory: axiz-framework
+        run: |
+          ./mvnw -B -ntp -Prelease -pl :axiz-test-spring-boot-starter -Daxiz.it.requireDocker=true verify
+          jar tf spring/axiz-test-spring-boot-starter/target/*-javadoc.jar > "$RUNNER_TEMP/axiz-javadoc-files"
+          grep -Fxq 'pe/axiz/spring/test/AxizContainers.html' "$RUNNER_TEMP/axiz-javadoc-files"
       - name: La autorización generada rechaza scopes faltantes antes del código de aplicación
         working-directory: axiz-framework
         run: bash .github/scripts/authorization-samples.sh
