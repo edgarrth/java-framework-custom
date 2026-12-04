@@ -1,0 +1,26 @@
+# Changelog
+
+## 2.0.0 (2026-12-04)
+
+
+### Features
+
+* prepare Axiz 2.0.0 distribution ([53b3f6c](https://github.com/edgarrth/java-framework-custom/commit/53b3f6cc6065e09a908f273a742b1e7f0c2a3fcb))
+
+
+### Fixes
+
+* actualiza OpenTelemetry en Grafana Tempo para corregir el aviso de seguridad ([8aa6532](https://github.com/edgarrth/java-framework-custom/commit/8aa6532cef87cba13ef8398df9b46918511ac192))
+* **ci:** build patched Java bases and preserve native SBOM and JPA encryption ([7500d77](https://github.com/edgarrth/java-framework-custom/commit/7500d7744e656ae8c0a1d8c3c3691c38913ebf44))
+* **ci:** repair framework verification, chart checks and native acceptance builds ([1416522](https://github.com/edgarrth/java-framework-custom/commit/14165226c3ad4cb5a9f341093f55afb76b419723))
+* **ci:** reparar las verificaciones, los builds nativos y la publicación ([4675e92](https://github.com/edgarrth/java-framework-custom/commit/4675e92a0943d486774ae43bc4464c61b9cedd91))
+* corrige la vulnerabilidad de OpenTelemetry en Grafana Tempo ([5526cb2](https://github.com/edgarrth/java-framework-custom/commit/5526cb277d6ed8bf766bfb6de23e1e7c2a38434f))
+* **cqrs:** registrar los tipos de comandos y consultas en la imagen nativa ([799a70b](https://github.com/edgarrth/java-framework-custom/commit/799a70b21658ef03887bb8a00d6ec06b38c0d4b9))
+* **demo:** probar los servicios nativos con los perfiles de Compose ([8e665f8](https://github.com/edgarrth/java-framework-custom/commit/8e665f82e6310ceeff4b4172c04585b4382482b6))
+* ensure policy checks can resolve mkdocs in isolated venv ([83b8471](https://github.com/edgarrth/java-framework-custom/commit/83b8471030515ee0e103a6dca9442ef0e11077d6))
+* **images:** pin attested multi-platform Java runtimes and refresh Grafana inventory ([6224553](https://github.com/edgarrth/java-framework-custom/commit/6224553932b12d13cb4662adeed1f711eed391bb))
+* **messaging:** register event payloads during native compilation ([6440089](https://github.com/edgarrth/java-framework-custom/commit/64400893b304d5b548807e69825a682d6fc163d5))
+* **native:** discover supported management interfaces before checking HotSpot ([a1618dd](https://github.com/edgarrth/java-framework-custom/commit/a1618dd75fb655c62f2664b4255f86c6ae548865))
+* preserve runtime audit dependencies and patch Java and Grafana images ([5cce14d](https://github.com/edgarrth/java-framework-custom/commit/5cce14daa3a8612248b3dce1742d495664777bf2))
+* resolve policy console tools from the isolated Python environment ([b259c82](https://github.com/edgarrth/java-framework-custom/commit/b259c828e4cbae013ac7ceff5ee4def955faf3ea))
+* validate release setup and preserve workflow diagnostics ([4d45c6a](https://github.com/edgarrth/java-framework-custom/commit/4d45c6adfef7bc63e067d00f00a253652c2df494))
