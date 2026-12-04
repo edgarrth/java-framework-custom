@@ -119,6 +119,7 @@ class AsyncContractsTest {
     Path rootPom = directory.resolve("pom.xml");
     String servicePom = Files.readString(rootPom);
     Files.writeString(module.resolve("pom.xml"), servicePom);
+    ProjectManifest m = ProjectManifest.read(directory);
     Files.writeString(
         rootPom,
         """
@@ -127,7 +128,7 @@ class AsyncContractsTest {
           <parent>
             <groupId>pe.axiz</groupId>
             <artifactId>axiz-parent</artifactId>
-            <version>2.0.0</version>
+            <version>%s</version>
             <relativePath/>
           </parent>
           <groupId>pe.axiz</groupId>
@@ -136,8 +137,8 @@ class AsyncContractsTest {
           <packaging>pom</packaging>
           <modules><module>application</module></modules>
         </project>
-        """);
-    ProjectManifest m = ProjectManifest.read(directory);
+        """
+            .formatted(m.axizVersion()));
     ProjectManifest.builder()
         .name(m.name())
         .groupId(m.groupId())

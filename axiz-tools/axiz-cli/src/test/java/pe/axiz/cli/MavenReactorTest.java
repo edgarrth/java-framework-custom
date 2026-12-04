@@ -55,13 +55,17 @@ class MavenReactorTest {
             .filter(path -> path.toString().contains("autoconfigure"))
             .findFirst()
             .orElseThrow();
-    Files.writeString(spring, PomEditor.setParentVersion(Files.readString(spring), "2.0.1"));
+    String mismatchedVersion = ProjectManifest.read(project).axizVersion() + "-mismatch";
+    Files.writeString(
+        spring, PomEditor.setParentVersion(Files.readString(spring), mismatchedVersion));
     List<String> errors =
         DoctorCommandTest.messages(
             DoctorCommandTest.doctor().checks(project), DoctorCommand.Level.ERROR);
     assertTrue(
         errors.stream()
-            .anyMatch(message -> message.contains("2.0.1") && message.contains("autoconfigure")),
+            .anyMatch(
+                message ->
+                    message.contains(mismatchedVersion) && message.contains("autoconfigure")),
         errors.toString());
   }
 

@@ -88,7 +88,7 @@ jobs:
 
   publish:
     if: startsWith(github.ref, 'refs/tags/axiz-framework-v')
-    needs: [build, checks, samples]
+    needs: [build, checks, api-compat, samples]
     uses: ./.github/workflows/lib-build.yaml
     permissions:
       contents: read
@@ -149,12 +149,18 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Versión publicada que sirve de base
         id: baseline
-        run: echo "version=$(jq -r '."axiz-framework" // empty' .release-please-manifest.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          # El primer padre del merge del PR o del tag conserva el manifiesto previo a la propuesta.
+          baseline=$(git show 'HEAD^1:.release-please-manifest.json' | jq -er '."axiz-framework"')
+          [[ "$baseline" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git rev-parse --verify "refs/tags/axiz-framework-v$baseline^{commit}"
+          echo "version=$baseline" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        if: steps.baseline.outputs.version != ''
         with:
           distribution: temurin
           java-version: '25'
@@ -176,6 +182,11 @@ jobs:
                     <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                     <snapshots><enabled>false</enabled></snapshots>
                   </repository>
+                  <repository>
+                    <id>github</id>
+                    <url>https://maven.pkg.github.com/edgarrth/java-framework-custom</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
                 </repositories>
                 <pluginRepositories>
                   <pluginRepository>
@@ -193,11 +204,17 @@ jobs:
           EOF
           echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
       - name: Compatibilidad binaria y de código fuente con japicmp
-        if: steps.baseline.outputs.version != ''
         working-directory: axiz-framework
         env:
           BASELINE: ${{ steps.baseline.outputs.version }}
-        run: ./mvnw --bootstrap -B -ntp -Papi-compat -DskipTests verify "-Daxiz.api.baseline=$BASELINE"
+        run: |
+          set -euo pipefail
+          candidate="$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("pom.xml").findtext("{*}properties/{*}revision"))')-api-check"
+          [[ "$candidate" =~ ^[0-9]+\.[0-9]+\.[0-9]+-api-check$ ]]
+          # GAV distinto incluso cuando el POM de trabajo aún declara la última versión publicada.
+          ./mvnw --bootstrap -B -ntp -Papi-compat -DskipTests "-Drevision=$candidate" "-Daxiz.api.baseline=$BASELINE" verify
+          git -C .. archive "refs/tags/axiz-framework-v$BASELINE" axiz-framework | tar -x -C "$RUNNER_TEMP"
+          python3 ../.github/scripts/verify_api_reports.py "$RUNNER_TEMP/axiz-framework" "$BASELINE" "$candidate"
 
   samples:
     needs: scope
