@@ -34,6 +34,12 @@ La [guía de arquitectura](../axiz-docs/docs/arquitectura/capas.md) describe los
 ./mvnw -Pquality -pl '!:axiz-dependencies,!:axiz-bom' spotless:apply  # formato
 ```
 
+La [caché de build de Maven](https://maven.apache.org/extensions/maven-build-cache-extension/) restaura
+desde `~/.m2/build-cache` los módulos cuyas fuentes, POM efectivo y dependencias no cambiaron, también
+tras `clean`: un segundo `-Pquality verify` solo vuelve a compilar, probar y mutar lo modificado y lo que
+depende de ello. Un build con `-DskipTests` no se reutiliza para uno que ejecuta pruebas.
+`-Dmaven.build.cache.enabled=false` la desactiva en una ejecución.
+
 Requisitos: JDK 25 y Maven 3.9.x (wrapper incluido). La configuración de Maven con el repositorio y
 las credenciales de GitHub Packages proviene de los secretos de CI o de `~/.m2/settings.xml`, nunca de
 este repositorio.

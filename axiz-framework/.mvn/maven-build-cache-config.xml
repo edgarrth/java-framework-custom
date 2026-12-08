@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Caché de build local (ver extensions.xml). Las entradas de cada módulo son sus fuentes y recursos,
+     el POM efectivo (los perfiles activos incluidos) y las dependencias. -->
+<cache xmlns="http://maven.apache.org/BUILD-CACHE-CONFIG/1.2.0"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://maven.apache.org/BUILD-CACHE-CONFIG/1.2.0 https://maven.apache.org/xsd/build-cache-config-1.2.0.xsd">
+  <configuration>
+    <enabled>true</enabled>
+    <hashAlgorithm>XX</hashAlgorithm>
+    <validateXml>true</validateXml>
+    <local>
+      <maxBuildsCached>3</maxBuildsCached>
+    </local>
+  </configuration>
+  <executionControl>
+    <!-- flatten fija el POM que se instala; install y deploy publican lo restaurado -->
+    <runAlways>
+      <goalsLists>
+        <goalsList artifactId="flatten-maven-plugin">
+          <goals>
+            <goal>flatten</goal>
+          </goals>
+        </goalsList>
+        <goalsList artifactId="maven-install-plugin">
+          <goals>
+            <goal>install</goal>
+          </goals>
+        </goalsList>
+        <goalsList artifactId="maven-deploy-plugin">
+          <goals>
+            <goal>deploy</goal>
+          </goals>
+        </goalsList>
+      </goalsLists>
+    </runAlways>
+    <!-- un build que omitió pruebas, pruebas de integración o PIT no sirve para uno que las ejecuta -->
+    <reconcile>
+      <plugins>
+        <plugin artifactId="maven-surefire-plugin" goal="test">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+            <reconcile propertyName="skipExec" skipValue="true"/>
+            <reconcile propertyName="skipTests" skipValue="true"/>
+            <reconcile propertyName="testFailureIgnore" skipValue="true"/>
+          </reconciles>
+        </plugin>
+        <plugin artifactId="maven-failsafe-plugin" goal="integration-test">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+            <reconcile propertyName="skipITs" skipValue="true"/>
+            <reconcile propertyName="skipTests" skipValue="true"/>
+            <reconcile propertyName="testFailureIgnore" skipValue="true"/>
+          </reconciles>
+        </plugin>
+        <plugin artifactId="pitest-maven" goal="mutationCoverage">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+          </reconciles>
+        </plugin>
+      </plugins>
+    </reconcile>
+  </executionControl>
+</cache>

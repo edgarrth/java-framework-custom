@@ -9,7 +9,8 @@ name: framework
     branches: [main]
     paths: ['axiz-framework/**', 'axiz-demo/local/images/**', '.github/scripts/**',
             '.github/workflows/framework.yaml', '.github/workflows/lib-build.yaml',
-            '.github/workflows/framework-snapshot.yaml', '.github/workflows/product-scope.yaml']
+            '.github/workflows/framework-snapshot.yaml', '.github/workflows/framework-samples.yaml',
+            '.github/workflows/product-scope.yaml']
     tags: ['axiz-framework-v*']
   workflow_dispatch:
 
@@ -82,6 +83,7 @@ jobs:
       modules: ${{ matrix.modules }}
       cache-key: ${{ matrix.group }}
       maven-threads: ${{ matrix.threads }}
+      pit-history: true
       maven-args: -Daxiz.it.requireDocker=true -Daxiz.pit.threads=${{ matrix.pit }}
       maven-artifact: ${{ needs.framework.outputs.artifact }}
       scan-dependencies: ${{ matrix.scan }}
@@ -287,23 +289,22 @@ jobs:
       - name: La infraestructura local generada es repetible
         working-directory: axiz-framework
         run: bash .github/scripts/localstack-init-sample.sh
-      - name: Cada ejemplo compila con el perfil quality de los consumidores
-        working-directory: axiz-framework
-        run: |
-          failed=()
-          for dir in target/samples/*/ target/audit-samples/*/; do
-            echo "::group::$dir"
-            (cd "$dir" && ./mvnw -B -ntp -Pquality com.diffplug.spotless:spotless-maven-plugin:check verify) || failed+=("$dir")
-            echo "::endgroup::"
-          done
-          if [[ "${#failed[@]}" -gt 0 ]]; then
-            echo "::error::Ejemplos con fallas: ${failed[*]}"
-            exit 1
-          fi
+
+  # Cada ejemplo generado compila con el perfil quality de los consumidores, repartidos en shards.
+  samples-quality:
+    needs: scope
+    if: needs.scope.outputs.required == 'true'
+    uses: ./.github/workflows/framework-samples.yaml
+    permissions:
+      contents: read
+    with:
+      mode: defaults
+      shards: 3
+      cache-key: maven-samples
 
   axiz-framework-pr:
     if: always()
-    needs: [scope, framework, build, checks, api-compat, samples]
+    needs: [scope, framework, build, checks, api-compat, samples, samples-quality]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}

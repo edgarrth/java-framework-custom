@@ -1,0 +1,202 @@
+# Uso interno del monorepo: genera los proyectos de ejemplo una vez y los construye con el perfil
+# quality de los consumidores repartidos en shards paralelos. Cada shard toma los proyectos cuyo
+# índice, en orden alfabético, módulo el número de shards coincide con el suyo.
+name: framework-samples
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: defaults (un proyecto por arquetipo) o all (todas las combinaciones); los de auditoría siempre se incluyen
+        type: string
+        default: defaults
+      shards:
+        description: Número de shards paralelos
+        type: number
+        default: 3
+      cache-key:
+        description: Prefijo del caché de dependencias que comparten los shards
+        type: string
+        required: true
+
+permissions: {}
+
+# Maven Central responde 429 cuando muchos jobs descargan a la vez: el resolver reintenta con espera
+# exponencial (respeta Retry-After). setup-java conserva este valor y le agrega -ntp.
+env:
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=10000
+    -Daether.connector.http.retryHandler.intervalMax=120000
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      shards: ${{ steps.shards.outputs.list }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
+      # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
+      - name: Espejo oficial de Maven Central
+        run: |
+          cat > "$RUNNER_TEMP/maven-central-mirror.xml" <<'EOF'
+          <settings>
+            <profiles>
+              <profile>
+                <id>maven-central-mirror</id>
+                <repositories>
+                  <repository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>maven-central-mirror</activeProfile>
+            </activeProfiles>
+          </settings>
+          EOF
+          echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
+      # Caché propio del job, nunca en los tags: lo que se compila ahí termina en artefactos publicados.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-framework-snapshot-${{ hashFiles('axiz-framework/**/pom.xml') }}
+          restore-keys: maven-framework-snapshot-
+      - name: Framework instalado y proyectos de ejemplo generados
+        working-directory: axiz-framework
+        env:
+          MODE: ${{ inputs.mode }}
+        run: .github/scripts/samples.sh
+      # tar conserva el permiso de ejecución de cada mvnw, que los artefactos de Actions pierden.
+      - name: Proyectos generados y framework del mismo commit
+        run: |
+          tar -cf "$RUNNER_TEMP/samples.tar" -C axiz-framework/target samples audit-samples
+          tar -cf "$RUNNER_TEMP/framework-maven.tar" -C ~/.m2/repository pe/axiz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: axiz-samples-${{ inputs.mode }}
+          path: |
+            ${{ runner.temp }}/samples.tar
+            ${{ runner.temp }}/framework-maven.tar
+          if-no-files-found: error
+          retention-days: 1
+      - name: Lista de shards
+        id: shards
+        env:
+          SHARDS: ${{ inputs.shards }}
+        run: echo "list=$(jq -cn --argjson n "$SHARDS" '[range($n)]')" >> "$GITHUB_OUTPUT"
+
+  quality:
+    needs: generate
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.generate.outputs.shards) }}
+    name: quality (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
+      # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
+      - name: Espejo oficial de Maven Central
+        run: |
+          cat > "$RUNNER_TEMP/maven-central-mirror.xml" <<'EOF'
+          <settings>
+            <profiles>
+              <profile>
+                <id>maven-central-mirror</id>
+                <repositories>
+                  <repository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>maven-central-mirror</activeProfile>
+            </activeProfiles>
+          </settings>
+          EOF
+          echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
+      # Un solo caché para todos los shards: lo guarda el primero que termina y los demás lo restauran;
+      # lo que falte se descarga del espejo, que no limita por IP.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ inputs.cache-key }}-${{ hashFiles('axiz-framework/**/pom.xml') }}
+          restore-keys: ${{ inputs.cache-key }}-
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: axiz-samples-${{ inputs.mode }}
+          path: ${{ runner.temp }}/samples
+      - name: Proyectos generados y framework en el repositorio Maven local
+        run: |
+          mkdir -p axiz-framework/target ~/.m2/repository
+          tar -xf "$RUNNER_TEMP/samples/samples.tar" -C axiz-framework/target
+          tar -xf "$RUNNER_TEMP/samples/framework-maven.tar" -C ~/.m2/repository
+      - name: Los proyectos del shard compilan con el perfil quality, sin credenciales de AWS del runner
+        working-directory: axiz-framework
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          mapfile -t dirs < <(printf '%s\n' target/samples/*/ target/audit-samples/*/ | sort)
+          failed=()
+          for i in "${!dirs[@]}"; do
+            (( i % SHARDS == SHARD )) || continue
+            dir=${dirs[$i]}
+            echo "::group::$dir"
+            (cd "$dir" && env -u AWS_REGION -u AWS_DEFAULT_REGION -u AWS_PROFILE \
+              -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \
+              AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
+              ./mvnw -B -ntp -Pquality com.diffplug.spotless:spotless-maven-plugin:check verify) || failed+=("$dir")
+            echo "::endgroup::"
+          done
+          if [[ "${#failed[@]}" -gt 0 ]]; then
+            echo "::error::Proyectos con fallas: ${failed[*]}"
+            exit 1
+          fi

@@ -21,8 +21,15 @@ for s in "${services[@]}"; do
   kind load docker-image "axiz/$s:local" --name axiz-demo
 done
 
-# sustitutos de infraestructura
-docker compose -f "$root/local/compose.yaml" build postgres valkey kafka wiremock keycloak localstack otel-lgtm
+# sustitutos de infraestructura. Como docker compose up, solo se construyen las imágenes que faltan: una
+# receta modificada cambia el tag de su imagen (-rN). CI las carga antes desde el caché de capas.
+infra=(postgres valkey kafka wiremock keycloak localstack otel-lgtm)
+images=$(docker compose -f "$root/local/compose.yaml" config --format json)
+missing=()
+for s in "${infra[@]}"; do
+  docker image inspect "$(jq -r --arg s "$s" '.services[$s].image' <<< "$images")" >/dev/null 2>&1 || missing+=("$s")
+done
+if [ ${#missing[@]} -gt 0 ]; then docker compose -f "$root/local/compose.yaml" build "${missing[@]}"; fi
 kind load docker-image axiz-local/postgres:17.12-r2 axiz-local/valkey:8.1.8-r1 axiz-local/kafka:4.2.2-r1 axiz-local/wiremock:3.13.2-r1 axiz-local/keycloak:26.8.2-r1 axiz-local/localstack:4.14.0-r1 axiz-local/otel-lgtm:2026.12-r1 --name axiz-demo
 
 # Envoy Gateway con los CRD de Gateway API; el chart se fija por digest

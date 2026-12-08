@@ -85,6 +85,36 @@ jobs:
       - name: Framework del mismo commit
         working-directory: axiz-framework
         run: ./mvnw --bootstrap -B -ntp -q -DskipTests install
+      # Las imágenes de infraestructura se construyen con el caché de capas que security.yaml guarda cada
+      # semana en main (la semana actual y, como respaldo, la anterior); solo se lee, no se escribe.
+      - name: Semana del caché de capas
+        id: week
+        run: |
+          echo "current=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+          echo "previous=$(date -u -d '7 days ago' +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Imágenes de infraestructura de la demo
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: axiz-demo/local/compose.yaml
+          targets: postgres,valkey,kafka,localstack,keycloak,wiremock,otel-lgtm
+          load: true
+          set: |
+            postgres.cache-from=type=gha,scope=postgres-${{ steps.week.outputs.current }}
+            postgres.cache-from+=type=gha,scope=postgres-${{ steps.week.outputs.previous }}
+            valkey.cache-from=type=gha,scope=valkey-${{ steps.week.outputs.current }}
+            valkey.cache-from+=type=gha,scope=valkey-${{ steps.week.outputs.previous }}
+            kafka.cache-from=type=gha,scope=kafka-${{ steps.week.outputs.current }}
+            kafka.cache-from+=type=gha,scope=kafka-${{ steps.week.outputs.previous }}
+            localstack.cache-from=type=gha,scope=localstack-${{ steps.week.outputs.current }}
+            localstack.cache-from+=type=gha,scope=localstack-${{ steps.week.outputs.previous }}
+            keycloak.cache-from=type=gha,scope=keycloak-${{ steps.week.outputs.current }}
+            keycloak.cache-from+=type=gha,scope=keycloak-${{ steps.week.outputs.previous }}
+            wiremock.cache-from=type=gha,scope=wiremock-${{ steps.week.outputs.current }}
+            wiremock.cache-from+=type=gha,scope=wiremock-${{ steps.week.outputs.previous }}
+            otel-lgtm.cache-from=type=gha,scope=otel-lgtm-${{ steps.week.outputs.current }}
+            otel-lgtm.cache-from+=type=gha,scope=otel-lgtm-${{ steps.week.outputs.previous }}
       - name: Clúster kind con la demo completa
         working-directory: axiz-demo
         run: kind/up.sh
@@ -202,14 +232,81 @@ jobs:
           AXIZ_CONFIG_ENVIRONMENT: ci
         working-directory: axiz-demo/services/${{ matrix.service }}
         run: ./mvnw -B -ntp -Pnative package org.graalvm.buildtools:native-maven-plugin:compile-no-fork
+
+  # Spring fija los beans condicionales y @Profile durante AOT, así que la aceptación (Kafka y LocalStack
+  # de la demo local) necesita su propio ejecutable. Se compila en paralelo con el de despliegue, que
+  # además ejecuta las pruebas, para que la aceptación no espere a ambos.
+  native-acceptance-build:
+    needs: framework
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [payments-ux, payment-orders, beneficiaries, banking-core, payment-network-gateway, payment-process,
+                  payments-history, notifications-processor, settlement-batch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173 # v1.6.7
+        with:
+          java-version: '25'
+          distribution: graalvm
+      # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
+      # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
+      - name: Espejo oficial de Maven Central
+        run: |
+          cat > "$RUNNER_TEMP/maven-central-mirror.xml" <<'EOF'
+          <settings>
+            <profiles>
+              <profile>
+                <id>maven-central-mirror</id>
+                <repositories>
+                  <repository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>maven-central-mirror</activeProfile>
+            </activeProfiles>
+          </settings>
+          EOF
+          echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
+      # Caché propio de este job: la clave restaura el anterior aunque cambie un pom.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-demo-native-${{ matrix.service }}-${{ hashFiles(format('axiz-demo/services/{0}/pom.xml', matrix.service)) }}
+          restore-keys: maven-demo-native-${{ matrix.service }}-
+      - name: Framework del mismo commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.framework.outputs.artifact }}
+          path: ${{ runner.temp }}/maven-artifact
+      - name: Framework copiado al repositorio Maven local
+        run: mkdir -p ~/.m2/repository && cp -r "$RUNNER_TEMP/maven-artifact/." ~/.m2/repository/
       - name: Compilar el ejecutable de aceptación con los perfiles del Compose de la demo
         env:
           AXIZ_CONFIG_ENVIRONMENT: ci
         working-directory: axiz-demo/services/${{ matrix.service }}
-        # Spring fija los beans condicionales y @Profile durante AOT. La demo local usa Kafka y LocalStack.
-        # La ejecución anterior ya ha probado el servicio y compilado el binario de despliegue.
         run: |
-          SPRING_PROFILES_ACTIVE=local,platform ./mvnw -B -ntp -Pnative -DskipTests clean package \
+          SPRING_PROFILES_ACTIVE=local,platform ./mvnw -B -ntp -Pnative -DskipTests package \
             org.graalvm.buildtools:native-maven-plugin:compile-no-fork
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -219,7 +316,7 @@ jobs:
           retention-days: 1
 
   native-acceptance:
-    needs: native
+    needs: native-acceptance-build
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
@@ -233,6 +330,36 @@ jobs:
           pattern: native-*
           path: ${{ runner.temp }}/native-services
           merge-multiple: true
+      # Las imágenes de infraestructura se construyen con el caché de capas que security.yaml guarda cada
+      # semana en main (la semana actual y, como respaldo, la anterior); solo se lee, no se escribe.
+      - name: Semana del caché de capas
+        id: week
+        run: |
+          echo "current=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+          echo "previous=$(date -u -d '7 days ago' +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Imágenes de infraestructura de la demo
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: axiz-demo/local/compose.yaml
+          targets: postgres,valkey,kafka,localstack,keycloak,wiremock,otel-lgtm
+          load: true
+          set: |
+            postgres.cache-from=type=gha,scope=postgres-${{ steps.week.outputs.current }}
+            postgres.cache-from+=type=gha,scope=postgres-${{ steps.week.outputs.previous }}
+            valkey.cache-from=type=gha,scope=valkey-${{ steps.week.outputs.current }}
+            valkey.cache-from+=type=gha,scope=valkey-${{ steps.week.outputs.previous }}
+            kafka.cache-from=type=gha,scope=kafka-${{ steps.week.outputs.current }}
+            kafka.cache-from+=type=gha,scope=kafka-${{ steps.week.outputs.previous }}
+            localstack.cache-from=type=gha,scope=localstack-${{ steps.week.outputs.current }}
+            localstack.cache-from+=type=gha,scope=localstack-${{ steps.week.outputs.previous }}
+            keycloak.cache-from=type=gha,scope=keycloak-${{ steps.week.outputs.current }}
+            keycloak.cache-from+=type=gha,scope=keycloak-${{ steps.week.outputs.previous }}
+            wiremock.cache-from=type=gha,scope=wiremock-${{ steps.week.outputs.current }}
+            wiremock.cache-from+=type=gha,scope=wiremock-${{ steps.week.outputs.previous }}
+            otel-lgtm.cache-from=type=gha,scope=otel-lgtm-${{ steps.week.outputs.current }}
+            otel-lgtm.cache-from+=type=gha,scope=otel-lgtm-${{ steps.week.outputs.previous }}
       - name: Flujo de pago y escenarios contra los ejecutables nativos
         env:
           AXIZ_NATIVE_DIR: ${{ runner.temp }}/native-services

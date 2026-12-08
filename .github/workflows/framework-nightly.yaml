@@ -19,79 +19,15 @@ env:
     -Daether.connector.http.retryHandler.intervalMax=120000
 
 jobs:
+  # Todas las combinaciones generadas con el perfil quality de los consumidores, repartidas en shards.
   samples-matrix:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    uses: ./.github/workflows/framework-samples.yaml
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with:
-          distribution: temurin
-          java-version: '25'
-      # Maven consulta primero el espejo oficial de Maven Central en Google Cloud Storage, que no limita
-      # por IP, y recurre a Central solo cuando un artefacto todavía no llega al espejo.
-      - name: Espejo oficial de Maven Central
-        run: |
-          cat > "$RUNNER_TEMP/maven-central-mirror.xml" <<'EOF'
-          <settings>
-            <profiles>
-              <profile>
-                <id>maven-central-mirror</id>
-                <repositories>
-                  <repository>
-                    <id>maven-central-mirror</id>
-                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
-                    <snapshots><enabled>false</enabled></snapshots>
-                  </repository>
-                </repositories>
-                <pluginRepositories>
-                  <pluginRepository>
-                    <id>maven-central-mirror</id>
-                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
-                    <snapshots><enabled>false</enabled></snapshots>
-                  </pluginRepository>
-                </pluginRepositories>
-              </profile>
-            </profiles>
-            <activeProfiles>
-              <activeProfile>maven-central-mirror</activeProfile>
-            </activeProfiles>
-          </settings>
-          EOF
-          echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
-      # Caché propio de este job: la clave restaura el anterior aunque cambie un pom.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-samples-matrix-${{ hashFiles('axiz-framework/**/pom.xml') }}
-          restore-keys: maven-samples-matrix-
-      - name: Todas las combinaciones de arquetipo, estructura, stack y persistencia
-        working-directory: axiz-framework
-        env:
-          MODE: all
-        run: .github/scripts/samples.sh
-      - name: Cada proyecto generado compila con el perfil quality, sin credenciales de AWS del runner
-        working-directory: axiz-framework
-        run: |
-          failed=()
-          for dir in target/samples/*/ target/audit-samples/*/; do
-            echo "::group::$dir"
-            (cd "$dir" && env -u AWS_REGION -u AWS_DEFAULT_REGION -u AWS_PROFILE \
-              -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \
-              AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
-              ./mvnw -B -ntp -Pquality com.diffplug.spotless:spotless-maven-plugin:check verify) || failed+=("$dir")
-            echo "::endgroup::"
-          done
-          if [[ "${#failed[@]}" -gt 0 ]]; then
-            echo "::error::Proyectos con fallas: ${failed[*]}"
-            exit 1
-          fi
+    with:
+      mode: all
+      shards: 6
+      cache-key: maven-samples-matrix
 
   native-samples:
     strategy:
