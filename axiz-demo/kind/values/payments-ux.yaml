@@ -52,6 +52,7 @@ config:
   axiz.feature-flags.flags:
     payments-usd:
       enabled: false
-service:
-  type: NodePort
-  nodePort: 30080
+# Entra por el Gateway de kind (kind/gateway), cuyo proxy corre en envoy-gateway-system
+networkPolicy:
+  ingressNamespaces:
+  - envoy-gateway-system

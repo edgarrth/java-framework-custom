@@ -1,0 +1,52 @@
+# Gateway de la plataforma. Envoy Gateway despliega el proxy en envoy-gateway-system, así que ese es el
+# namespace que la NetworkPolicy de cada servicio expuesto admite en networkPolicy.ingressNamespaces.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: axiz-demo
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: NodePort
+        # NodePort fijo que kind/cluster.yaml publica en el puerto 9080 del host
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+              - port: 80
+                nodePort: 30080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: axiz-demo
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: axiz-demo
+    namespace: envoy-gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: axiz-demo
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: axiz-demo
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    # solo el namespace de la demo publica rutas en este Gateway
+    allowedRoutes:
+      namespaces:
+        from: Selector
+        selector:
+          matchLabels:
+            kubernetes.io/metadata.name: axiz-demo

@@ -169,7 +169,10 @@ kind/up.sh down
 ```
 
 El clúster kind publica la API de canal en el 9080, Keycloak en el 9180 y Grafana en el 9300, para
-poder ejecutarse junto a la demo local. La prueba de humo contra él (lo que `kind/up.sh` imprime al final):
+poder ejecutarse junto a la demo local. La API de canal entra por un Gateway de Gateway API (Envoy
+Gateway, `kind/gateway`): la NetworkPolicy de `payments-ux` admite el namespace del proxy
+(`envoy-gateway-system`) en `networkPolicy.ingressNamespaces`, como admitiría el Gateway de un
+entorno. La prueba de humo contra él (lo que `kind/up.sh` imprime al final):
 
 ```bash
 kubectl -n axiz-demo port-forward svc/beneficiaries 9082:80 &
