@@ -9,13 +9,22 @@ autoscaling:
   enabled: false
 pdb:
   enabled: false
+# Heap de 384Mi (50 % de 768Mi) con margen para metaspace, code cache, hilos y buffers directos: con
+# 512Mi y -XX:MaxRAMPercentage=75 los servicios rozan el límite en reposo y el escaneo DAST los lleva a
+# OOMKilled. Sin límite de CPU la JVM ve todos los núcleos del host y dimensiona con ellos los hilos de GC,
+# los event loops y las arenas de buffers directos; ActiveProcessorCount lo fija para cualquier máquina.
+javaOpts: -XX:MaxRAMPercentage=50 -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom
 resources:
   requests:
     cpu: 100m
     memory: 384Mi
   limits:
-    memory: 512Mi
+    memory: 768Mi
 env:
+# local & dast activa la cuota propia del cliente del escáner DAST (DastRateLimitConfiguration), que solo
+# se admite con axiz.config.environment=local.
+- name: SPRING_PROFILES_ACTIVE
+  value: local,dast
 # Los entornos locales omiten las importaciones automáticas del clúster; los montajes del chart se cargan de forma explícita.
 - name: SPRING_CONFIG_IMPORT
   value: optional:file:/etc/axiz/config/common/application.yaml,file:/etc/axiz/config/service/application.yaml,file:/etc/axiz/config/errors/application.yaml
