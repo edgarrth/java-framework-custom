@@ -11,6 +11,11 @@ on:
 
 permissions: {}
 
+# Un push nuevo cancela la verificación anterior de la misma rama o PR.
+concurrency:
+  group: workflows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   actionlint:
     runs-on: ubuntu-24.04
