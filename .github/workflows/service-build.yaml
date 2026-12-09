@@ -143,7 +143,8 @@ jobs:
           EOF
           echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
       # Caché propio de este job: la clave restaura el anterior aunque cambie un pom.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.m2/repository
@@ -235,6 +236,16 @@ jobs:
           scan-ref: ${{ runner.temp }}/bom.json
           severity: MEDIUM,HIGH,CRITICAL
           exit-code: '1'
+      # Solo la rama principal guarda el caché: las demás ramas y los pull requests lo leen sin
+      # ocupar espacio que expulse el de la rama principal, el único que todas pueden restaurar.
+      - name: Guardar el caché de dependencias
+        if: github.ref_name == github.event.repository.default_branch && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
   publish:
     if: inputs.publish
