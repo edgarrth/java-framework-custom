@@ -1,5 +1,5 @@
-# Entrada externa de la demo en kind con Gateway API: Envoy Gateway publica la API del canal en el
-# NodePort 30080 (puerto 9080 del host) y la enruta al Service de payments-ux.
+# Entrada externa de la demo en kind con Gateway API: Envoy Gateway publica la API del canal en HTTPS
+# (NodePort 30443, puerto 9443 del host) y la enruta al Service de payments-ux; el 9080 redirige a HTTPS.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
