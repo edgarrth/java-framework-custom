@@ -10,7 +10,7 @@ seguridad OAuth2, errores RFC 9457, dinero exacto, enmascaramiento de datos sens
 encadenada, outbox e inbox, idempotencia, locks, sagas, observabilidad y reglas de arquitectura
 que se verifican en cada build.
 
-## Caso de uso de la demo
+## Caso de uso demo
 
 La demo `axiz-demo` implementa un procesador de pagos inmediatos. Un cliente registra
 beneficiarios frecuentes y les paga desde el canal web o móvil. El pago se registra como una
