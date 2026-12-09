@@ -28,6 +28,8 @@ jobs:
       native: ${{ vars.AXIZ_NATIVE == 'true' }}
       base-image: ${{ vars.AXIZ_BASE_IMAGE }}
       publish: ${{ github.event_name == 'push' }}
+      # PIT corre en main y en los tags; los pull requests no lo esperan.
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
 
   deploy-dev:
     if: github.ref == 'refs/heads/main' && vars.AXIZ_GITOPS_REPOSITORY != ''

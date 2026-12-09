@@ -22,3 +22,5 @@ jobs:
       attestations: write
     with:
       publish: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      # PIT corre en main y en los tags; los pull requests no lo esperan.
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
