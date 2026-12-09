@@ -57,6 +57,11 @@ ejecuta Maven declara, con un settings global (`-gs` en `MAVEN_ARGS`), el espejo
 Central en Google Cloud Storage como primer repositorio; Central queda de respaldo para lo que
 todavía no llega al espejo. Las descargas se verifican con los mismos checksums en ambos casos.
 
+El caché de dependencias (`~/.m2/repository`) se restaura en todas las ejecuciones, pero solo la
+rama por defecto lo guarda. Las demás ramas y los pull requests leen el de la rama por defecto sin
+ocupar espacio propio, de modo que el límite de caché del repositorio no expulsa el único caché que
+todas pueden restaurar.
+
 ## lib-build
 
 | Entrada | Por defecto | Descripción |

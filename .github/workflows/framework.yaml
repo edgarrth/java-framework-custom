@@ -265,7 +265,8 @@ jobs:
           echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
       # Caché propio del job, nunca en los tags: lo que se compila ahí termina en artefactos publicados.
       # samples no publica nada y en los tags el paso se omite; la publicación corre en lib-build sin caché.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning]
+      - id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
           path: |
@@ -288,6 +289,16 @@ jobs:
       - name: La infraestructura local generada es repetible
         working-directory: axiz-framework
         run: bash .github/scripts/localstack-init-sample.sh
+      # Solo la rama principal guarda el caché: las demás ramas y los pull requests lo leen sin
+      # ocupar espacio que expulse el de la rama principal, el único que todas pueden restaurar.
+      - name: Guardar el caché de dependencias
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && github.ref == 'refs/heads/main' && steps.maven-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
   # Cada ejemplo generado compila con el perfil quality de los consumidores, repartidos en shards.
   samples-quality:

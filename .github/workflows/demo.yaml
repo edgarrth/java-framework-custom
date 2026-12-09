@@ -105,7 +105,8 @@ jobs:
           EOF
           echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
       # Caché propio de este job: la clave restaura el anterior aunque cambie un pom.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.m2/repository
@@ -124,6 +125,16 @@ jobs:
       - name: La demo usa todas las capacidades del catálogo
         working-directory: axiz-demo
         run: ./mvnw -B -ntp -Pquality -Daxiz.it.requireDocker=true verify
+      # Solo la rama principal guarda el caché: las demás ramas y los pull requests lo leen sin
+      # ocupar espacio que expulse el de la rama principal, el único que todas pueden restaurar.
+      - name: Guardar el caché de dependencias
+        if: github.ref == 'refs/heads/main' && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
   axiz-demo-pr:
     if: always()

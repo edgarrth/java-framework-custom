@@ -117,17 +117,28 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      # caché de capas en GHCR: todos la leen y solo main la escribe
+      packages: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      # Caché de capas en GitHub Actions con alcance semanal: las capas pesadas (por ejemplo las
-      # compilaciones de Go de otel-lgtm) se reutilizan, y cada semana se reconstruye todo para recoger
-      # los parches de apk upgrade. La ejecución programada siempre construye sin caché.
-      - name: Semana del caché de capas
+      # Caché de capas en GHCR, fuera del caché de Actions (limitado y compartido con Maven): las capas
+      # pesadas, como las compilaciones de Go de otel-lgtm, se reutilizan en CI y en local. Solo main la
+      # escribe. La ejecución programada de cada semana construye sin caché y la renueva, de modo que
+      # recoge los parches de apk upgrade.
+      - name: Referencia del caché de capas
         if: matrix.recipe != ''
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+        id: cache
+        env:
+          NAME: ${{ matrix.name }}
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}/infra-cache:${NAME}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: matrix.recipe != ''
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: matrix.recipe != ''
       - name: Imagen local construida desde su receta
@@ -139,8 +150,8 @@ jobs:
           load: true
           pull: true
           no-cache: ${{ github.event_name == 'schedule' }}
-          cache-from: type=gha,scope=${{ matrix.name }}-${{ steps.week.outputs.week }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}-${{ steps.week.outputs.week }}
+          cache-from: type=registry,ref=${{ steps.cache.outputs.ref }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=registry,ref={0},mode=max', steps.cache.outputs.ref) || '' }}
       - name: Sin vulnerabilidades MEDIUM, HIGH ni CRITICAL en el sistema ni en las librerías
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
