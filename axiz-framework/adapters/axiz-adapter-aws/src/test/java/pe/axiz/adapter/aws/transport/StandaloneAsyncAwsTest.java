@@ -26,8 +26,12 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
  * Reactor.
  */
 class StandaloneAsyncAwsTest {
+  // Las esperas solo acotan un fallo: con PIT instrumentando el SDK y Netty, la primera petición
+  // puede tardar varios segundos en un runner cargado.
+  private static final long WAIT_SECONDS = 30;
+
   @Test
-  @Timeout(20)
+  @Timeout(120)
   void nativeDnsAndTransportDoNotDependOnAnotherCapabilityProvidingTheirRuntimeClasses()
       throws Exception {
     var arrived = new CountDownLatch(1);
@@ -40,7 +44,7 @@ class StandaloneAsyncAwsTest {
           exchange -> {
             arrived.countDown();
             try {
-              if (!response.await(10, TimeUnit.SECONDS))
+              if (!response.await(WAIT_SECONDS, TimeUnit.SECONDS))
                 throw new IllegalStateException("Test response timed out");
               byte[] body =
                   "{\"Item\":{\"pk\":{\"S\":\"found\"}}}".getBytes(StandardCharsets.UTF_8);
@@ -96,11 +100,11 @@ class StandaloneAsyncAwsTest {
             client.getItem(
                 b ->
                     b.tableName("test").key(Map.of("pk", AttributeValue.builder().s("x").build())));
-        assertTrue(arrived.await(5, TimeUnit.SECONDS));
+        assertTrue(arrived.await(WAIT_SECONDS, TimeUnit.SECONDS));
         assertFalse(result.isDone());
         response.countDown();
-        assertEquals("found", result.get(5, TimeUnit.SECONDS).item().get("pk").s());
-        assertTrue(observed.await(5, TimeUnit.SECONDS));
+        assertEquals("found", result.get(WAIT_SECONDS, TimeUnit.SECONDS).item().get("pk").s());
+        assertTrue(observed.await(WAIT_SECONDS, TimeUnit.SECONDS));
         resources.observeCompletions(
             pool ->
                 new CompletionObserver() {
