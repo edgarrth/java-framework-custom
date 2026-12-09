@@ -42,10 +42,6 @@ on:
         description: Hilos de Maven para construir módulos en paralelo (-T), por ejemplo 1C; vacío construye en secuencia
         type: string
         default: ''
-      pit-history:
-        description: Análisis incremental de PIT en los pull requests con el historial del último build de la rama base o del propio PR
-        type: boolean
-        default: false
       scan-dependencies:
         description: Escanea el SBOM del proyecto completo; en una matriz basta con una entrada
         type: boolean
@@ -87,7 +83,6 @@ jobs:
       MODULES: ${{ inputs.modules }}
       MAVEN_THREADS: ${{ inputs.maven-threads }}
       SETUP_COMMAND: ${{ inputs.setup-command }}
-      PIT_HISTORY: ${{ inputs.pit-history && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -152,16 +147,6 @@ jobs:
         if: inputs.setup-command != ''
         working-directory: .
         run: bash -euo pipefail -c "$SETUP_COMMAND"
-      # Historial de PIT (-DwithHistory escribe un archivo por módulo en el directorio temporal). Solo los
-      # pull requests lo leen: vuelven a mutar únicamente las clases y pruebas que cambiaron. main parte
-      # sin historial, así que su análisis es completo y deja el historial que leen los PR.
-      - name: Historial de PIT
-        if: env.PIT_HISTORY == 'true' && github.event_name == 'pull_request'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /tmp/*_pitest_history.bin
-          key: pit-history-${{ inputs.working-directory }}-${{ inputs.cache-key }}-${{ github.sha }}
-          restore-keys: pit-history-${{ inputs.working-directory }}-${{ inputs.cache-key }}-
       - name: Compilación, pruebas y controles de calidad
         run: |
           select=()
@@ -173,17 +158,8 @@ jobs:
           fi
           threads=()
           [[ -z "$MAVEN_THREADS" ]] || threads=(-T "$MAVEN_THREADS")
-          history=()
-          [[ "$PIT_HISTORY" != true ]] || history=(-DwithHistory)
           # shellcheck disable=SC2086 # los argumentos adicionales se separan a propósito
-          ./mvnw $BOOTSTRAP -B -ntp "${threads[@]}" -Pquality "${select[@]}" "${history[@]}" verify $MAVEN_ARGS_EXTRA
-      # Sin archivos (módulos sin PIT) la acción solo avisa y no guarda nada.
-      - name: Guardar el historial de PIT
-        if: env.PIT_HISTORY == 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /tmp/*_pitest_history.bin
-          key: pit-history-${{ inputs.working-directory }}-${{ inputs.cache-key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          ./mvnw $BOOTSTRAP -B -ntp "${threads[@]}" -Pquality "${select[@]}" verify $MAVEN_ARGS_EXTRA
       - name: SBOM del grafo de dependencias resuelto
         if: inputs.scan-dependencies
         run: ./mvnw -B -ntp -DskipTests org.cyclonedx:cyclonedx-maven-plugin:2.9.2:makeAggregateBom -DoutputFormat=json -DincludeTestScope=true

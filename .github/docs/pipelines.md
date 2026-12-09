@@ -70,7 +70,6 @@ todavía no llega al espejo. Las descargas se verifican con los mismos checksums
 | `modules` | vacío | Directorios a construir, separados por espacios; vacío construye todo el proyecto |
 | `cache-key` | vacío | Distingue el caché de dependencias de varias llamadas sobre el mismo proyecto |
 | `maven-threads` | vacío | Módulos en paralelo (`-T`), por ejemplo `1C` |
-| `pit-history` | `false` | PIT incremental en los pull requests: reutiliza el historial del último build de `main` o del propio PR |
 | `scan-dependencies` | `true` | Escanea el SBOM del proyecto completo |
 | `verify` | `true` | Ejecuta la verificación; se omite al publicar lo que ya verificó otra llamada |
 | `publish` | `false` | Despliega en GitHub Packages |

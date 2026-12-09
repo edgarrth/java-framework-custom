@@ -83,7 +83,6 @@ jobs:
       modules: ${{ matrix.modules }}
       cache-key: ${{ matrix.group }}
       maven-threads: ${{ matrix.threads }}
-      pit-history: true
       maven-args: -Daxiz.it.requireDocker=true -Daxiz.pit.threads=${{ matrix.pit }}
       maven-artifact: ${{ needs.framework.outputs.artifact }}
       scan-dependencies: ${{ matrix.scan }}
