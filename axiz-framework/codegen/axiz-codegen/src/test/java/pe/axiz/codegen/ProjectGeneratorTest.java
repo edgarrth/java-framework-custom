@@ -285,6 +285,7 @@ class ProjectGeneratorTest {
     assertTrue(ci.contains("service: orders"), ci);
     assertTrue(ci.contains("service-build.yaml@" + WORKFLOWS), ci);
     assertTrue(ci.contains("publish: ${{ github.event_name == 'push' }}"), ci);
+    assertTrue(ci.contains("mutation-testing: ${{ github.event_name != 'pull_request' }}"), ci);
     // dev recibe el digest que acaba de atestiguar el build; nunca se recompila para desplegar
     assertTrue(ci.contains("service-deploy.yaml@" + WORKFLOWS), ci);
     assertTrue(ci.contains("digest: ${{ needs.build.outputs.digest }}"), ci);
@@ -679,6 +680,8 @@ class ProjectGeneratorTest {
     String libCi = lib.text(".github/workflows/ci.yaml");
     assertTrue(libCi.contains("lib-build.yaml@" + WORKFLOWS), libCi);
     assertTrue(libCi.contains("publish: ${{ startsWith(github.ref, 'refs/tags/v') }}"), libCi);
+    assertTrue(
+        libCi.contains("mutation-testing: ${{ github.event_name != 'pull_request' }}"), libCi);
     // una librería se publica con su tag; no tiene workflow de despliegue
     assertFalse(lib.files().containsKey(".github/workflows/deploy.yaml"));
     assertEquals(
