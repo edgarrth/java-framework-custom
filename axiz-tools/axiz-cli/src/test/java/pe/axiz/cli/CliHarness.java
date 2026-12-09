@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import pe.axiz.codegen.project.ProjectManifest;
 import picocli.CommandLine;
 
 /** Ejecuta la CLI en el mismo proceso con salida capturada y procesos fake. */
@@ -85,6 +86,15 @@ final class CliHarness {
       Files.writeString(file, new String(in.readAllBytes(), StandardCharsets.UTF_8));
       return file;
     }
+  }
+
+  /**
+   * La versión menor que está {@code steps} por encima de la del proyecto. Las pruebas de upgrade
+   * la usan como destino para no coincidir nunca con la versión vigente del framework.
+   */
+  static String minorAfter(Path project, int steps) throws IOException {
+    String[] parts = ProjectManifest.read(project).axizVersion().split("\\.");
+    return parts[0] + "." + (Integer.parseInt(parts[1]) + steps) + ".0";
   }
 
   /** Crea un servicio business en {@code dir} y devuelve su carpeta. */
