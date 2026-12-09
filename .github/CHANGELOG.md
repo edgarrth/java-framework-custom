@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.0.1...axiz-workflows-v2.0.2) (2026-12-09)
+
+
+### Fixes
+
+* **demo:** corrige demo-nightly con Gateway API y reduce los tiempos de CI ([99fb7bc](https://github.com/edgarrth/java-framework-custom/commit/99fb7bce4ae137bf9d492cedb0c30525a2c051d2))
+* **demo:** termina TLS en el Gateway de kind para el DAST de payments-ux ([2741e91](https://github.com/edgarrth/java-framework-custom/commit/2741e9190df4332124ed2e5c9f19d5c8ae4ece79))
+* **demo:** TLS en el Gateway de kind y memoria de payments-history para el DAST ([4e25e5d](https://github.com/edgarrth/java-framework-custom/commit/4e25e5d2400a25c9f00aa0b9852a14b8b09f6484))
+* parchea sqlite-libs en la imagen local de Kafka ([f842997](https://github.com/edgarrth/java-framework-custom/commit/f8429973d0dacf1f1bd080e668f802cd5426f0d8))
+
 ## [2.0.1](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.0.0...axiz-workflows-v2.0.1) (2026-12-04)
 
 

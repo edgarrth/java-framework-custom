@@ -168,16 +168,17 @@ kind/up.sh               # clúster kind, imágenes con Jib, dependencias simula
 kind/up.sh down
 ```
 
-El clúster kind publica la API de canal en el 9080, Keycloak en el 9180 y Grafana en el 9300, para
-poder ejecutarse junto a la demo local. La API de canal entra por un Gateway de Gateway API (Envoy
-Gateway, `kind/gateway`): la NetworkPolicy de `payments-ux` admite el namespace del proxy
+El clúster kind publica la API de canal en `https://localhost:9443` (el 9080 redirige a HTTPS),
+Keycloak en el 9180 y Grafana en el 9300, para poder ejecutarse junto a la demo local. La API de canal
+entra por un Gateway de Gateway API (Envoy Gateway, `kind/gateway`) que termina TLS con un certificado
+autofirmado (`target/kind/gateway.crt`): la NetworkPolicy de `payments-ux` admite el namespace del proxy
 (`envoy-gateway-system`) en `networkPolicy.ingressNamespaces`, como admitiría el Gateway de un
 entorno. La prueba de humo contra él (lo que `kind/up.sh` imprime al final):
 
 ```bash
 kubectl -n axiz-demo port-forward svc/beneficiaries 9082:80 &
 kubectl -n axiz-demo port-forward svc/payments-history 9086:80 &
-SMOKE_LOCAL=0 KC_URL=http://localhost:9180 CHANNEL_URL=http://localhost:9080 \
+CURL_CA_BUNDLE=target/kind/gateway.crt SMOKE_LOCAL=0 KC_URL=http://localhost:9180 CHANNEL_URL=https://localhost:9443 \
   CRUD_URL=http://localhost:9082 HISTORY_URL=http://localhost:9086 scripts/smoke.sh
 ```
 

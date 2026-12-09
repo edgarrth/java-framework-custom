@@ -8,7 +8,7 @@ spec:
   parentRefs:
   - name: axiz-demo
     namespace: envoy-gateway-system
-    sectionName: http
+    sectionName: https
   rules:
   - backendRefs:
     - name: payments-ux

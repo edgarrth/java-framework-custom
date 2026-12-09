@@ -2,10 +2,10 @@
 # Toda la demo dentro de un clúster kind local, con los mismos charts de Helm que usan los entornos:
 #   kind/up.sh          crea el clúster, construye y carga las imágenes y despliega todo
 #   kind/up.sh down     elimina el clúster
-# Requiere docker, kind, kubectl, helm y jq. La API del canal queda en http://localhost:9080 tras el
-# Gateway (Envoy Gateway con Gateway API), Keycloak en http://localhost:9180 y Grafana en
-# http://localhost:9300 (la demo local de scripts/demo.sh usa 8080/8180/3000, así que ambas pueden
-# ejecutarse a la vez).
+# Requiere docker, kind, kubectl, helm, jq y openssl. La API del canal queda en https://localhost:9443 tras
+# el Gateway (Envoy Gateway con Gateway API; el 9080 redirige a HTTPS) con un certificado autofirmado en
+# target/kind/gateway.crt, Keycloak en http://localhost:9180 y Grafana en http://localhost:9300 (la demo
+# local de scripts/demo.sh usa 8080/8180/3000, así que ambas pueden ejecutarse a la vez).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root=$(dirname "$here")
 services=(payment-orders beneficiaries banking-core payment-network-gateway payment-process notifications-processor payments-history payments-ux settlement-batch)
@@ -41,6 +41,17 @@ kubectl apply -k "$here/deps"
 kubectl -n $ns wait --for=condition=available deploy --all --timeout=300s
 kubectl -n $ns wait --for=condition=complete job/kafka-topics --timeout=300s
 
+# Certificado autofirmado del Gateway para localhost; se reutiliza mientras le quede más de un día
+tls="$root/target/kind"
+mkdir -p "$tls"
+if ! openssl x509 -checkend 86400 -noout -in "$tls/gateway.crt" >/dev/null 2>&1; then
+  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
+    -addext subjectAltName=DNS:localhost,IP:127.0.0.1 \
+    -keyout "$tls/gateway.key" -out "$tls/gateway.crt" 2>/dev/null
+fi
+kubectl -n envoy-gateway-system create secret tls axiz-demo-tls --cert="$tls/gateway.crt" --key="$tls/gateway.key" \
+  --dry-run=client -o yaml | kubectl apply -f -
+
 # Gateway y rutas públicas (requieren el namespace de la demo)
 kubectl apply -k "$here/gateway"
 kubectl -n envoy-gateway-system wait --for=condition=Programmed gateway/axiz-demo --timeout=300s
@@ -67,4 +78,4 @@ kubectl -n $ns create job --from=cronjob/settlement-batch settlement-batch-now |
 echo "demo ready. End-to-end payment:"
 echo "  kubectl -n $ns port-forward svc/beneficiaries 9082:80 &"
 echo "  kubectl -n $ns port-forward svc/payments-history 9086:80 &"
-echo "  SMOKE_LOCAL=0 KC_URL=http://localhost:9180 CHANNEL_URL=http://localhost:9080 CRUD_URL=http://localhost:9082 HISTORY_URL=http://localhost:9086 scripts/smoke.sh"
+echo "  CURL_CA_BUNDLE=$tls/gateway.crt SMOKE_LOCAL=0 KC_URL=http://localhost:9180 CHANNEL_URL=https://localhost:9443 CRUD_URL=http://localhost:9082 HISTORY_URL=http://localhost:9086 scripts/smoke.sh"
