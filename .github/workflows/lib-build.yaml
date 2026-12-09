@@ -42,6 +42,10 @@ on:
         description: Hilos de Maven para construir módulos en paralelo (-T), por ejemplo 1C; vacío construye en secuencia
         type: string
         default: ''
+      mutation-testing:
+        description: Ejecuta PIT (mutation testing) en la verificación; los pull requests pueden omitirlo y dejarlo para main, los tags y las verificaciones nocturnas
+        type: boolean
+        default: true
       scan-dependencies:
         description: Escanea el SBOM del proyecto completo; en una matriz basta con una entrada
         type: boolean
@@ -83,6 +87,7 @@ jobs:
       MODULES: ${{ inputs.modules }}
       MAVEN_THREADS: ${{ inputs.maven-threads }}
       SETUP_COMMAND: ${{ inputs.setup-command }}
+      MUTATION_TESTING: ${{ inputs.mutation-testing }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -159,8 +164,10 @@ jobs:
           fi
           threads=()
           [[ -z "$MAVEN_THREADS" ]] || threads=(-T "$MAVEN_THREADS")
+          pit=()
+          [[ "$MUTATION_TESTING" == true ]] || pit=(-DskipPitest=true)
           # shellcheck disable=SC2086 # los argumentos adicionales se separan a propósito
-          ./mvnw $BOOTSTRAP -B -ntp "${threads[@]}" -Pquality "${select[@]}" verify $MAVEN_ARGS_EXTRA
+          ./mvnw $BOOTSTRAP -B -ntp "${threads[@]}" -Pquality "${select[@]}" "${pit[@]}" verify $MAVEN_ARGS_EXTRA
       - name: SBOM del grafo de dependencias resuelto
         if: inputs.scan-dependencies
         run: ./mvnw -B -ntp -DskipTests org.cyclonedx:cyclonedx-maven-plugin:2.9.2:makeAggregateBom -DoutputFormat=json -DincludeTestScope=true

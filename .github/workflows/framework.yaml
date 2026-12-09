@@ -26,7 +26,8 @@ env:
 
 concurrency:
   group: framework-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Un push nuevo cancela la verificación anterior de la misma rama o PR; los tags (publicación) nunca se cancelan.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   scope:
@@ -83,13 +84,15 @@ jobs:
       modules: ${{ matrix.modules }}
       cache-key: ${{ matrix.group }}
       maven-threads: ${{ matrix.threads }}
+      # PIT corre en main, en los tags y cada noche; los pull requests no lo esperan.
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
       maven-args: -Daxiz.it.requireDocker=true -Daxiz.pit.threads=${{ matrix.pit }}
       maven-artifact: ${{ needs.framework.outputs.artifact }}
       scan-dependencies: ${{ matrix.scan }}
 
   publish:
     if: startsWith(github.ref, 'refs/tags/axiz-framework-v')
-    needs: [build, checks, api-compat, samples]
+    needs: [build, checks, api-compat, samples, samples-quality]
     uses: ./.github/workflows/lib-build.yaml
     permissions:
       contents: read
@@ -213,8 +216,10 @@ jobs:
           candidate="$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("pom.xml").findtext("{*}properties/{*}revision"))')-api-check"
           [[ "$candidate" =~ ^[0-9]+\.[0-9]+\.[0-9]+-api-check$ ]]
           # GAV distinto incluso cuando el POM de trabajo aún declara la última versión publicada.
-          ./mvnw --bootstrap -B -ntp -Papi-compat -DskipTests "-Drevision=$candidate" "-Daxiz.api.baseline=$BASELINE" verify
+          # La base se compila desde su tag: no depende de que la publicación en GitHub Packages haya terminado.
           git -C .. archive "refs/tags/axiz-framework-v$BASELINE" axiz-framework | tar -x -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/axiz-framework" && ./mvnw --bootstrap -B -ntp -q -DskipTests install)
+          ./mvnw --bootstrap -B -ntp -Papi-compat -DskipTests "-Drevision=$candidate" "-Daxiz.api.baseline=$BASELINE" verify
           python3 ../.github/scripts/verify_api_reports.py "$RUNNER_TEMP/axiz-framework" "$BASELINE" "$candidate"
 
   samples:
@@ -311,10 +316,12 @@ jobs:
       mode: defaults
       shards: 3
       cache-key: maven-samples
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
 
   axiz-framework-pr:
     if: always()
-    needs: [scope, framework, build, checks, api-compat, samples, samples-quality]
+    # Los ejemplos generados (samples, samples-quality) informan en el PR sin bloquearlo; condicionan la publicación.
+    needs: [scope, framework, build, checks, api-compat]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}

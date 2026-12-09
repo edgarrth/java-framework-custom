@@ -1,0 +1,114 @@
+# Imágenes de infraestructura local (recetas de axiz-demo/local/images) y bases de ejecución: se
+# construyen y se escanean con Trivy cuando cambia una receta, en main y cada semana. Un CVE nuevo de
+# un tercero se detecta aquí sin bloquear los pull requests que no tocan esas imágenes; uno que modifica
+# una receta sí lo ve en su PR. Mantiene además el caché de capas en GHCR que usa demo-nightly.
+name: images
+
+on:
+  pull_request:
+    paths:
+      - 'axiz-demo/local/images/**'
+      - 'axiz-framework/quality/axiz-test-containers/src/main/resources/pe/axiz/quality/containers/images/**'
+      - 'axiz-framework/codegen/axiz-codegen-templates/src/main/resources/axiz/templates/service/local/images/**'
+      - 'trivy.yaml'
+      - '.github/security/**'
+      - '.github/workflows/images.yaml'
+  push:
+    branches: [main]
+    paths:
+      - 'axiz-demo/local/images/**'
+      - 'axiz-framework/quality/axiz-test-containers/src/main/resources/pe/axiz/quality/containers/images/**'
+      - 'axiz-framework/codegen/axiz-codegen-templates/src/main/resources/axiz/templates/service/local/images/**'
+      - 'trivy.yaml'
+      - '.github/security/**'
+      - '.github/workflows/images.yaml'
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  infrastructure-images:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {name: postgres, recipe: postgres, image: 'axiz-local/postgres:17.12-r2'}
+          - {name: valkey, recipe: valkey, image: 'axiz-local/valkey:8.1.8-r1'}
+          - {name: kafka, recipe: kafka, image: 'axiz-local/kafka:4.2.2-r2'}
+          - {name: localstack, recipe: localstack, image: 'axiz-local/localstack:4.14.0-r1'}
+          - {name: keycloak, recipe: keycloak, image: 'axiz-local/keycloak:26.8.2-r1'}
+          - {name: wiremock, recipe: wiremock, image: 'axiz-local/wiremock:3.13.2-r1'}
+          - {name: otel-lgtm, recipe: otel-lgtm, image: 'axiz-local/otel-lgtm:2026.12-r1'}
+          - {name: ryuk, recipe: ryuk, image: 'axiz-local/ryuk:0.14.0-r1'}
+          - {name: java-runtime, recipe: '', image: 'ghcr.io/edgarrth/java-framework-custom/java-jre:25@sha256:48743769b7166a0cc9d115c030027c01312f66df1f88908883640b57d7695a87'}
+          - {name: initializr-runtime, recipe: '', image: 'ghcr.io/edgarrth/java-framework-custom/java-jdk:25@sha256:30a32b9ed0a5437be12ea1651068f38e2f9bb8b36619712559de78bf8b66a1b2'}
+          - {name: native-runtime, recipe: '', image: 'cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709'}
+    name: image (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    # En frío se compilan Grafana, Loki, Tempo, Prometheus y el Collector desde sus fuentes.
+    timeout-minutes: ${{ matrix.name == 'otel-lgtm' && 100 || 45 }}
+    permissions:
+      contents: read
+      security-events: write
+      # caché de capas en GHCR: todos la leen y solo main la escribe
+      packages: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # Caché de capas en GHCR, fuera del caché de Actions (limitado y compartido con Maven): las capas
+      # pesadas, como las compilaciones de Go de otel-lgtm, se reutilizan en CI y en local. Solo main la
+      # escribe. La ejecución programada de cada semana construye sin caché y la renueva, de modo que
+      # recoge los parches de apk upgrade.
+      - name: Referencia del caché de capas
+        if: matrix.recipe != ''
+        id: cache
+        env:
+          NAME: ${{ matrix.name }}
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}/infra-cache:${NAME}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: matrix.recipe != ''
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: matrix.recipe != ''
+      - name: Imagen local construida desde su receta
+        if: matrix.recipe != ''
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: axiz-demo/local/images/${{ matrix.recipe }}
+          tags: ${{ matrix.image }}
+          load: true
+          pull: true
+          no-cache: ${{ github.event_name == 'schedule' }}
+          cache-from: type=registry,ref=${{ steps.cache.outputs.ref }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=registry,ref={0},mode=max', steps.cache.outputs.ref) || '' }}
+      - name: Sin vulnerabilidades MEDIUM, HIGH ni CRITICAL en el sistema ni en las librerías
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ${{ matrix.image }}
+          # Las claves de prueba que traen las herramientas de terceros no son secretos del
+          # repositorio; el secret scanning de GitHub cubre el código propio.
+          scanners: vuln
+          trivy-config: trivy.yaml
+          severity: MEDIUM,HIGH,CRITICAL
+          format: sarif
+          output: trivy-image.sarif
+          limit-severities-for-sarif: true
+          exit-code: '1'
+      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image-${{ matrix.name }}

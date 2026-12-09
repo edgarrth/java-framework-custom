@@ -30,7 +30,8 @@ workflows (`axiz-workflows-vX.Y.Z`). El contrato completo está en [pipelines](d
 | `demo-deploy.yaml` | Manual | Promueve un digest atestiguado de un servicio a dev, qa o prod |
 | `demo-nightly.yaml` | Días hábiles | Demo completa en kind con prueba de humo y DAST, e imágenes nativas |
 | `docs.yaml` | Cada pull request; tag `axiz-docs-v*` | Referencia al día, lint y build estricto; publica en Pages con el tag |
-| `security.yaml` | Cada pull request, main y semanal | CodeQL, revisión de dependencias, Trivy, reglas Semgrep de Axiz e imágenes locales |
+| `security.yaml` | Cada pull request, main y semanal | CodeQL, revisión de dependencias, Trivy sobre las fuentes y reglas Semgrep de Axiz |
+| `images.yaml` | Cambios en las recetas de imágenes, main y semanal | Construye y escanea con Trivy las imágenes de infraestructura local y las bases de ejecución; mantiene el caché de capas en GHCR |
 | `workflows.yaml` | Cada pull request | actionlint y zizmor sobre los workflows |
 | `release-self.yaml` | Cada push a main | release-please del monorepo |
 
@@ -46,6 +47,22 @@ suites. Para un producto afectado, el check de cierre exige éxito en todos sus 
 verificación. Para un producto ajeno al cambio, comprueba que esos jobs se omitieron.
 Un error al determinar el alcance bloquea el check. La verificación Maven de tools exige
 Docker para la prueba de integración de la CLI con PostgreSQL.
+
+Un PR solo se bloquea por lo que su cambio puede romper. Las verificaciones lentas o que
+dependen de terceros corren igual, pero no lo bloquean:
+
+| Verificación | En un PR | Dónde bloquea |
+|---|---|---|
+| Compilación, pruebas, formato, Checkstyle, Error Prone, SpotBugs, JaCoCo | Bloquea | Siempre |
+| Compatibilidad de API (japicmp), con la versión base compilada desde su tag | Bloquea | Siempre |
+| Dependencias nuevas con vulnerabilidades (dependency review), CodeQL, Trivy sobre las fuentes | Bloquea | Siempre |
+| PIT (mutation testing) | No se ejecuta | main, tags y verificaciones nocturnas |
+| Ejemplos generados (`samples`, `samples-quality`) | Informa | Publicación con el tag y cada noche |
+| Imágenes de infraestructura (`images.yaml`) | Solo si el PR cambia una receta | main y la ejecución semanal |
+
+La rama del PR no necesita estar al día con `main` para fusionarse: los checks de `main` y las
+verificaciones nocturnas detectan una integración rota. Un push nuevo cancela la verificación
+anterior de la misma rama o PR; los tags, que publican, nunca se cancelan.
 
 ## Otros archivos
 

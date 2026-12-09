@@ -23,7 +23,8 @@ env:
 
 concurrency:
   group: demo-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Un push nuevo cancela la verificación anterior de la misma rama o PR; los tags (publicación) nunca se cancelan.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   scope:
@@ -58,6 +59,7 @@ jobs:
       working-directory: axiz-demo/services/${{ matrix.service }}
       maven-artifact: ${{ needs.framework.outputs.artifact }}
       publish: ${{ github.event_name == 'push' }}
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
 
   coverage:
     needs: framework

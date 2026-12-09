@@ -21,6 +21,7 @@ release-please actualiza ese tag en las plantillas del generador.
 | `setup-command` | vacío | Comando previo a la compilación |
 | `maven-artifact` | vacío | Artefacto del mismo run con un fragmento del repositorio Maven local, por ejemplo el framework del mismo commit |
 | `publish` | `false` | Publica imagen y chart con atestaciones |
+| `mutation-testing` | `true` | Ejecuta PIT; los pull requests pueden omitirlo y dejarlo para la rama principal, los tags y las verificaciones nocturnas |
 
 El job `verify` compila con el perfil `quality` y ejecuta las pruebas. En los pull requests
 compara el contrato OpenAPI con la rama destino (oasdiff) y falla ante un cambio incompatible.
@@ -75,6 +76,7 @@ todas pueden restaurar.
 | `modules` | vacío | Directorios a construir, separados por espacios; vacío construye todo el proyecto |
 | `cache-key` | vacío | Distingue el caché de dependencias de varias llamadas sobre el mismo proyecto |
 | `maven-threads` | vacío | Módulos en paralelo (`-T`), por ejemplo `1C` |
+| `mutation-testing` | `true` | Ejecuta PIT; los pull requests pueden omitirlo y dejarlo para la rama principal, los tags y las verificaciones nocturnas |
 | `scan-dependencies` | `true` | Escanea el SBOM del proyecto completo |
 | `verify` | `true` | Ejecuta la verificación; se omite al publicar lo que ya verificó otra llamada |
 | `publish` | `false` | Despliega en GitHub Packages |

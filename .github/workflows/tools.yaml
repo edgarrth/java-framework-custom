@@ -25,7 +25,8 @@ env:
 
 concurrency:
   group: tools-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Un push nuevo cancela la verificación anterior de la misma rama o PR; los tags (publicación) nunca se cancelan.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   scope:
@@ -53,6 +54,7 @@ jobs:
     with:
       working-directory: axiz-tools
       maven-args: -Daxiz.it.requireDocker=true
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
       maven-artifact: ${{ needs.framework.outputs.artifact }}
       publish: ${{ startsWith(github.ref, 'refs/tags/axiz-tools-v') }}
 
@@ -67,6 +69,7 @@ jobs:
     with:
       service: axiz-initializr
       working-directory: axiz-tools
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
       module: axiz-initializr
       chart: axiz-initializr/deploy/helm/axiz-initializr
       maven-artifact: ${{ needs.framework.outputs.artifact }}

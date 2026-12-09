@@ -18,6 +18,10 @@ on:
         description: Prefijo del caché de dependencias que comparten los shards
         type: string
         required: true
+      mutation-testing:
+        description: Ejecuta PIT en cada proyecto generado
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -195,7 +199,10 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ inputs.shards }}
+          MUTATION_TESTING: ${{ inputs.mutation-testing }}
         run: |
+          pit=()
+          [[ "$MUTATION_TESTING" == true ]] || pit=(-DskipPitest=true)
           mapfile -t dirs < <(printf '%s\n' target/samples/*/ target/audit-samples/*/ | sort)
           failed=()
           for i in "${!dirs[@]}"; do
@@ -205,7 +212,7 @@ jobs:
             (cd "$dir" && env -u AWS_REGION -u AWS_DEFAULT_REGION -u AWS_PROFILE \
               -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \
               AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
-              ./mvnw -B -ntp -Pquality com.diffplug.spotless:spotless-maven-plugin:check verify) || failed+=("$dir")
+              ./mvnw -B -ntp -Pquality "${pit[@]}" com.diffplug.spotless:spotless-maven-plugin:check verify) || failed+=("$dir")
             echo "::endgroup::"
           done
           if [[ "${#failed[@]}" -gt 0 ]]; then

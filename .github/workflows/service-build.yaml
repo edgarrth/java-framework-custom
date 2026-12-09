@@ -51,6 +51,10 @@ on:
         description: Publica imagen y chart en GHCR con atestaciones
         type: boolean
         default: false
+      mutation-testing:
+        description: Ejecuta PIT (mutation testing) en la verificación; los pull requests pueden omitirlo y dejarlo para main, los tags y las verificaciones nocturnas
+        type: boolean
+        default: true
     outputs:
       image:
         description: Repositorio de la imagen publicada
@@ -169,11 +173,15 @@ jobs:
         working-directory: .
         run: bash -euo pipefail -c "$SETUP_COMMAND"
       - name: Compilación, pruebas y controles de calidad
+        env:
+          MUTATION_TESTING: ${{ inputs.mutation-testing }}
         run: |
+          pit=()
+          [[ "$MUTATION_TESTING" == true ]] || pit=(-DskipPitest=true)
           if [[ "$MODULE" == . ]]; then
-            ./mvnw -B -ntp "-P$PROFILES" verify
+            ./mvnw -B -ntp "-P$PROFILES" "${pit[@]}" verify
           else
-            ./mvnw -B -ntp "-P$PROFILES" -pl "$MODULE" -am verify
+            ./mvnw -B -ntp "-P$PROFILES" "${pit[@]}" -pl "$MODULE" -am verify
           fi
       - name: Ubicación del contrato y del chart
         id: paths
