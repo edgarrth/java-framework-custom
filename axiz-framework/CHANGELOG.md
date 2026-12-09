@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.0.2...axiz-framework-v2.1.0) (2026-12-09)
+
+
+### Features
+
+* **codegen:** omite PIT en los pull requests de los proyectos generados ([4d78bef](https://github.com/edgarrth/java-framework-custom/commit/4d78bef40c84e86642af18b16814a95bc5652002))
+* **codegen:** omite PIT en los pull requests de los proyectos generados ([3662d7c](https://github.com/edgarrth/java-framework-custom/commit/3662d7c217b80f20bfebd7cec4869ba6d422ed1c))
+
 ## [2.0.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.0.1...axiz-framework-v2.0.2) (2026-12-09)
 
 

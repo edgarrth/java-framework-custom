@@ -26,7 +26,7 @@
   </distributionManagement>
 
   <properties>
-    <revision>2.0.2</revision>
+    <revision>2.1.0</revision>
     <axiz.packages.url>https://maven.pkg.github.com/edgarrth/java-framework-custom</axiz.packages.url>
 
     <!-- 4.1.2 gestiona Tomcat 11.0.27 (correcciones de 11.0.25 a 11.0.27, ver la página de seguridad de Tomcat 11) -->

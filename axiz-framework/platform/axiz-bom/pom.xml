@@ -25,7 +25,7 @@
   </distributionManagement>
 
   <properties>
-    <revision>2.0.2</revision>
+    <revision>2.1.0</revision>
     <axiz.packages.url>https://maven.pkg.github.com/edgarrth/java-framework-custom</axiz.packages.url>
   </properties>
 

@@ -8,7 +8,7 @@ structure: layered
 extensions: []
 stack: servlet
 persistence: dynamodb
-axizVersion: 2.0.2
+axizVersion: 2.1.0
 contract:
   openapi: src/main/openapi/openapi.yaml
   asyncapi: null
