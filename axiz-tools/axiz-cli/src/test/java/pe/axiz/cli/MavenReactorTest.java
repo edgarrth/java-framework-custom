@@ -73,6 +73,7 @@ class MavenReactorTest {
   void upgradesAllFrameworkParentsAfterRecipesAndKeepsTheApplicationVersion(@TempDir Path root)
       throws Exception {
     Path project = platform(root);
+    String target = nextMinor(ProjectManifest.read(project).axizVersion());
     String manifestBefore = Files.readString(project.resolve(ProjectManifest.PATH));
     List<String> before =
         MavenReactor.read(project).stream()
@@ -106,13 +107,19 @@ class MavenReactorTest {
             throw new AssertionError(error);
           }
         };
-    assertEquals(0, cli.run("upgrade", "--to", "2.1.0", "--dir", project.toString()), cli.output());
-    assertEquals("2.1.0", ProjectManifest.read(project).axizVersion());
+    assertEquals(0, cli.run("upgrade", "--to", target, "--dir", project.toString()), cli.output());
+    assertEquals(target, ProjectManifest.read(project).axizVersion());
     for (MavenReactor.Module module : MavenReactor.read(project)) {
-      if (module.axizParent()) assertEquals("2.1.0", module.parentVersion());
+      if (module.axizParent()) assertEquals(target, module.parentVersion());
       assertTrue(Files.readString(module.pom()).contains("<version>0.1.0-SNAPSHOT</version>"));
     }
     assertFalse(cli.processes.commands.isEmpty());
+  }
+
+  /** La siguiente versión menor: el destino nunca coincide con la versión actual del framework. */
+  private static String nextMinor(String version) {
+    String[] parts = version.split("\\.");
+    return parts[0] + "." + (Integer.parseInt(parts[1]) + 1) + ".0";
   }
 
   @Test
