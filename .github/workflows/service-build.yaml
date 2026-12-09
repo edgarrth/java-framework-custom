@@ -66,7 +66,7 @@ on:
         description: Repositorio OCI del chart publicado
         value: ${{ jobs.publish.outputs.chart }}
       version:
-        description: Versión de la imagen y del chart
+        description: Versión del chart; en un tag de release es también el tag de la imagen, y fuera de un tag lleva el commit (2.0.0-g<sha>)
         value: ${{ jobs.publish.outputs.version }}
 
 permissions: {}
@@ -363,13 +363,21 @@ jobs:
           [[ "$MODULE" == . ]] || select=(-pl "$MODULE")
           version=$(./mvnw -q "${select[@]}" org.apache.maven.plugins:maven-help-plugin:3.6.0:evaluate -Dexpression=project.version -DforceStdout)
           version=${version%-SNAPSHOT}
+          # Solo un tag de release publica la versión: main y los demás pushes se identifican por
+          # commit, así una versión publicada nunca se sobrescribe con código posterior.
+          tags=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tags=("-Djib.to.tags=$version")
+          else
+            version="$version-g${GITHUB_SHA::12}"
+          fi
           base=()
           [[ -z "$BASE_IMAGE" ]] || base=("-Djib.from.image=$BASE_IMAGE")
           build=(-pl "$MODULE" -am)
           [[ "$MODULE" == . ]] && build=()
           ./mvnw -B -ntp "-P$PROFILES" "${build[@]}" -DskipTests package
           ./mvnw -B -ntp "${select[@]}" "-P$PROFILES" com.google.cloud.tools:jib-maven-plugin:build "${base[@]}" \
-            "-Djib.to.image=$image:$GITHUB_SHA" "-Djib.to.tags=$version" \
+            "-Djib.to.image=$image:$GITHUB_SHA" "${tags[@]}" \
             "-Djib.from.platforms=$PLATFORMS" \
             "-Djib.container.labels=org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY,org.opencontainers.image.revision=$GITHUB_SHA"
           digest=$(cat "$MODULE/target/jib-image.digest")
