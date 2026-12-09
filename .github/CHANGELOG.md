@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.0.2...axiz-workflows-v2.1.0) (2026-12-09)
+
+
+### Features
+
+* **workflows:** permite omitir PIT en la verificación de los pull requests ([fa90e77](https://github.com/edgarrth/java-framework-custom/commit/fa90e7726d7bdd2b01b61444df130d7161aee829))
+* **workflows:** permite omitir PIT en la verificación de los pull requests ([8a0069a](https://github.com/edgarrth/java-framework-custom/commit/8a0069a9f4766dda48e31a8071da62bd58af2859))
+
 ## [2.0.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.0.1...axiz-workflows-v2.0.2) (2026-12-09)
 
 
