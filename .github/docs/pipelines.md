@@ -43,6 +43,19 @@ versión del POM. Las salidas `image`, `digest`, `chart` y `version` alimentan e
 Permisos del llamador: `contents: read`, `packages: write`, `id-token: write` y
 `attestations: write`.
 
+### PIT fuera de los pull requests
+
+`service-build` y `lib-build` ejecutan PIT por defecto. Para que los pull requests no esperen el
+mutation testing y lo dejen para la rama principal y los tags, el llamador pasa:
+
+```yaml
+    with:
+      mutation-testing: ${{ github.event_name != 'pull_request' }}
+```
+
+El resto del perfil `quality` (pruebas, cobertura, análisis estático y SBOM) sigue igual en todos
+los eventos.
+
 ## Artefactos Maven del mismo run
 
 `maven-artifact` recibe el nombre de un artefacto del mismo run cuya raíz es la de un repositorio
