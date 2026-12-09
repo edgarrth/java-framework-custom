@@ -202,7 +202,7 @@
                  que los argumentos del comando, así que un flag de memoria en jvmFlags anularía el
                  javaOpts del chart. Este valor solo aplica cuando nadie define la variable. -->
             <environment>
-              <JAVA_TOOL_OPTIONS>-XX:MaxRAMPercentage=75</JAVA_TOOL_OPTIONS>
+              <JAVA_TOOL_OPTIONS>-XX:MaxRAMPercentage=50</JAVA_TOOL_OPTIONS>
             </environment>
             <!-- Los flags de endurecimiento van en el comando para que ninguna variable los revierta. -->
             <jvmFlags>

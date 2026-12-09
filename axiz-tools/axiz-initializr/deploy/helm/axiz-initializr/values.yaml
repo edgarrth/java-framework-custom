@@ -21,15 +21,15 @@ serviceAccount:
 sharedConfigMap: axiz-common
 
 # No usar _JAVA_OPTIONS; ver la guía operacion-segura-jvm.
-javaOpts: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+javaOpts: "-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError"
 env: []
 
 resources:
   requests:
     cpu: 250m
-    memory: 512Mi
+    memory: 1Gi
   limits:
-    memory: 512Mi
+    memory: 1Gi
 
 podSecurityContext:
   runAsNonRoot: true
