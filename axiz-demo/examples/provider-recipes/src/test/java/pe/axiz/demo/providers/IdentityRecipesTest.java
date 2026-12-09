@@ -69,8 +69,10 @@ class IdentityRecipesTest {
                       "Action=connect",
                       "X-Amz-Signature=",
                       "ASIADEMO",
-                      "X-Amz-Security-Token=synthetic-session",
-                      "X-Amz-Expires=900")
+                      "X-Amz-Security-Token=synthetic-session")
+                  // El SDK resta el instante de firma de la expiración: según la fracción
+                  // de segundo da 900 o 899 segundos, y ambas son los 15 minutos.
+                  .containsPattern("X-Amz-Expires=(899|900)(&|$)")
                   .doesNotContain("synthetic-secret");
             });
 
