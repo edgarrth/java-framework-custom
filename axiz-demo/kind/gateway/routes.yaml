@@ -1,0 +1,15 @@
+# Rutas publicadas en el Gateway: solo la API del canal es pública; el resto de servicios es interno.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: payments-ux
+  namespace: axiz-demo
+spec:
+  parentRefs:
+  - name: axiz-demo
+    namespace: envoy-gateway-system
+    sectionName: http
+  rules:
+  - backendRefs:
+    - name: payments-ux
+      port: 80

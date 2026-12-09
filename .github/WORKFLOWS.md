@@ -17,6 +17,7 @@ workflows (`axiz-workflows-vX.Y.Z`). El contrato completo está en [pipelines](d
 | `service-deploy.yaml` | Verifica la atestación de un digest y lo despliega en un ambiente por GitOps |
 | `release.yaml` | Pull request de release y tags con release-please |
 | `framework-snapshot.yaml` | Uso interno del monorepo: compila el framework una vez por run y lo comparte como artefacto |
+| `framework-samples.yaml` | Uso interno del monorepo: genera los proyectos de ejemplo y los construye con el perfil quality en shards paralelos |
 
 ## Workflows del monorepo
 

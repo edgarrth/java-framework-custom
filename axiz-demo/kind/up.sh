@@ -2,9 +2,10 @@
 # Toda la demo dentro de un clúster kind local, con los mismos charts de Helm que usan los entornos:
 #   kind/up.sh          crea el clúster, construye y carga las imágenes y despliega todo
 #   kind/up.sh down     elimina el clúster
-# Requiere docker, kind, kubectl, helm y jq. La API del canal queda en http://localhost:9080,
-# Keycloak en http://localhost:9180 y Grafana en http://localhost:9300 (la demo local de
-# scripts/demo.sh usa 8080/8180/3000, así que ambas pueden ejecutarse a la vez).
+# Requiere docker, kind, kubectl, helm y jq. La API del canal queda en http://localhost:9080 tras el
+# Gateway (Envoy Gateway con Gateway API), Keycloak en http://localhost:9180 y Grafana en
+# http://localhost:9300 (la demo local de scripts/demo.sh usa 8080/8180/3000, así que ambas pueden
+# ejecutarse a la vez).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root=$(dirname "$here")
 services=(payment-orders beneficiaries banking-core payment-network-gateway payment-process notifications-processor payments-history payments-ux settlement-batch)
@@ -20,12 +21,29 @@ for s in "${services[@]}"; do
   kind load docker-image "axiz/$s:local" --name axiz-demo
 done
 
-# sustitutos de infraestructura
-docker compose -f "$root/local/compose.yaml" build postgres valkey kafka wiremock keycloak localstack otel-lgtm
-kind load docker-image axiz-local/postgres:17.12-r2 axiz-local/valkey:8.1.8-r1 axiz-local/kafka:4.2.2-r1 axiz-local/wiremock:3.13.2-r1 axiz-local/keycloak:26.8.2-r1 axiz-local/localstack:4.14.0-r1 axiz-local/otel-lgtm:2026.12-r1 --name axiz-demo
+# sustitutos de infraestructura. Como docker compose up, solo se construyen las imágenes que faltan: una
+# receta modificada cambia el tag de su imagen (-rN). CI las carga antes desde el caché de capas.
+infra=(postgres valkey kafka wiremock keycloak localstack otel-lgtm)
+images=$(docker compose -f "$root/local/compose.yaml" config --format json)
+missing=()
+for s in "${infra[@]}"; do
+  docker image inspect "$(jq -r --arg s "$s" '.services[$s].image' <<< "$images")" >/dev/null 2>&1 || missing+=("$s")
+done
+if [ ${#missing[@]} -gt 0 ]; then docker compose -f "$root/local/compose.yaml" build "${missing[@]}"; fi
+kind load docker-image axiz-local/postgres:17.12-r2 axiz-local/valkey:8.1.8-r1 axiz-local/kafka:4.2.2-r2 axiz-local/wiremock:3.13.2-r1 axiz-local/keycloak:26.8.2-r1 axiz-local/localstack:4.14.0-r1 axiz-local/otel-lgtm:2026.12-r1 --name axiz-demo
+
+# Envoy Gateway con los CRD de Gateway API; el chart se fija por digest
+helm upgrade --install envoy-gateway \
+  oci://docker.io/envoyproxy/gateway-helm:v1.10.0@sha256:dcb82a14c04b426615a71d97222c7edf9f5ff58b800d241e71ac5784ae6dc7b7 \
+  -n envoy-gateway-system --create-namespace --wait --timeout 5m
+
 kubectl apply -k "$here/deps"
 kubectl -n $ns wait --for=condition=available deploy --all --timeout=300s
 kubectl -n $ns wait --for=condition=complete job/kafka-topics --timeout=300s
+
+# Gateway y rutas públicas (requieren el namespace de la demo)
+kubectl apply -k "$here/gateway"
+kubectl -n envoy-gateway-system wait --for=condition=Programmed gateway/axiz-demo --timeout=300s
 
 # secretos: los charts montan <service>-secrets; en kind provienen de los archivos de dev-secrets
 # configuración compartida por todos los servicios del namespace (la monta cada chart, opcional)

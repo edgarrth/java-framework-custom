@@ -10,7 +10,7 @@ services:
     ports: ["127.0.0.1:3000:3000", "127.0.0.1:4317:4317", "127.0.0.1:4318:4318"]
 
   kafka:
-    image: axiz-local/kafka:4.2.2-r1
+    image: axiz-local/kafka:4.2.2-r2
     build: {context: ../../local/images/kafka}
     ports: ["127.0.0.1:9092:9092"]
     environment:

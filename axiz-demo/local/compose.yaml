@@ -28,7 +28,7 @@ services:
 
   # Sustituto de MSK (un único broker KRaft, texto plano)
   kafka:
-    image: axiz-local/kafka:4.2.2-r1
+    image: axiz-local/kafka:4.2.2-r2
     build: {context: ./images/kafka}
     ports: ["127.0.0.1:9092:9092"]
     environment:
@@ -53,7 +53,7 @@ services:
       retries: 10
 
   kafka-topics:
-    image: axiz-local/kafka:4.2.2-r1
+    image: axiz-local/kafka:4.2.2-r2
     build: {context: ./images/kafka}
     depends_on:
       kafka: {condition: service_healthy}
