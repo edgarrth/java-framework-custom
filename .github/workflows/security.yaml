@@ -101,7 +101,7 @@ jobs:
         include:
           - {name: postgres, recipe: postgres, image: 'axiz-local/postgres:17.12-r2'}
           - {name: valkey, recipe: valkey, image: 'axiz-local/valkey:8.1.8-r1'}
-          - {name: kafka, recipe: kafka, image: 'axiz-local/kafka:4.2.2-r1'}
+          - {name: kafka, recipe: kafka, image: 'axiz-local/kafka:4.2.2-r2'}
           - {name: localstack, recipe: localstack, image: 'axiz-local/localstack:4.14.0-r1'}
           - {name: keycloak, recipe: keycloak, image: 'axiz-local/keycloak:26.8.2-r1'}
           - {name: wiremock, recipe: wiremock, image: 'axiz-local/wiremock:3.13.2-r1'}

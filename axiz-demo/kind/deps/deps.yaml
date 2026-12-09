@@ -171,7 +171,7 @@ spec:
     spec:
       containers:
       - name: kafka
-        image: axiz-local/kafka:4.2.2-r1
+        image: axiz-local/kafka:4.2.2-r2
         imagePullPolicy: Never
         securityContext:
           allowPrivilegeEscalation: false
@@ -250,7 +250,7 @@ spec:
       restartPolicy: OnFailure
       containers:
       - name: topics
-        image: axiz-local/kafka:4.2.2-r1
+        image: axiz-local/kafka:4.2.2-r2
         imagePullPolicy: Never
         securityContext:
           allowPrivilegeEscalation: false

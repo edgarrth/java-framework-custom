@@ -30,7 +30,7 @@ for s in "${infra[@]}"; do
   docker image inspect "$(jq -r --arg s "$s" '.services[$s].image' <<< "$images")" >/dev/null 2>&1 || missing+=("$s")
 done
 if [ ${#missing[@]} -gt 0 ]; then docker compose -f "$root/local/compose.yaml" build "${missing[@]}"; fi
-kind load docker-image axiz-local/postgres:17.12-r2 axiz-local/valkey:8.1.8-r1 axiz-local/kafka:4.2.2-r1 axiz-local/wiremock:3.13.2-r1 axiz-local/keycloak:26.8.2-r1 axiz-local/localstack:4.14.0-r1 axiz-local/otel-lgtm:2026.12-r1 --name axiz-demo
+kind load docker-image axiz-local/postgres:17.12-r2 axiz-local/valkey:8.1.8-r1 axiz-local/kafka:4.2.2-r2 axiz-local/wiremock:3.13.2-r1 axiz-local/keycloak:26.8.2-r1 axiz-local/localstack:4.14.0-r1 axiz-local/otel-lgtm:2026.12-r1 --name axiz-demo
 
 # Envoy Gateway con los CRD de Gateway API; el chart se fija por digest
 helm upgrade --install envoy-gateway \
