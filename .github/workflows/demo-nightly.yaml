@@ -124,7 +124,9 @@ jobs:
         env:
           SMOKE_LOCAL: '0'
           KC_URL: http://localhost:9180
-          CHANNEL_URL: http://localhost:9080
+          # La API del canal entra por el Gateway en HTTPS con el certificado autofirmado de kind/up.sh.
+          CHANNEL_URL: https://localhost:9443
+          CURL_CA_BUNDLE: ${{ github.workspace }}/axiz-demo/target/kind/gateway.crt
           CRUD_URL: http://localhost:9082
           HISTORY_URL: http://localhost:9086
         run: |
@@ -136,12 +138,14 @@ jobs:
         working-directory: axiz-demo
         env:
           KC_URL: http://localhost:9180
+          # El runner de Python valida el certificado autofirmado del Gateway; ZAP acepta cualquiera.
+          SSL_CERT_FILE: ${{ github.workspace }}/axiz-demo/target/kind/gateway.crt
         run: |
           for pair in payment-orders:9081 banking-core:9083 payment-process:9084 payment-network-gateway:9087; do
             kubectl -n axiz-demo port-forward "svc/${pair%%:*}" "${pair##*:}:80" &
           done
           sleep 3
-          DAST_TARGETS="payments-ux=http://localhost:9080 payment-orders=http://localhost:9081 \
+          DAST_TARGETS="payments-ux=https://localhost:9443 payment-orders=http://localhost:9081 \
             beneficiaries=http://localhost:9082 banking-core=http://localhost:9083 \
             payment-process=http://localhost:9084 payments-history=http://localhost:9086 \
             payment-network-gateway=http://localhost:9087" scripts/dast.sh
