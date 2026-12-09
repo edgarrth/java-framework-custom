@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "github>edgarrth/java-framework-custom//.github/renovate/service#axiz-workflows-v2.0.2"
+    "github>edgarrth/java-framework-custom//.github/renovate/service#axiz-workflows-v2.1.0"
   ]
 }

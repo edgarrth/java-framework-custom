@@ -18,7 +18,7 @@ jobs:
   release:
     permissions:
       contents: write
-    uses: edgarrth/java-framework-custom/.github/workflows/release.yaml@axiz-workflows-v2.0.2 # x-release-please-version
+    uses: edgarrth/java-framework-custom/.github/workflows/release.yaml@axiz-workflows-v2.1.0 # x-release-please-version
     secrets:
       RELEASE_APP_CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
