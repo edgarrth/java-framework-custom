@@ -9,10 +9,9 @@ autoscaling:
   enabled: false
 pdb:
   enabled: false
-# Heap de 384Mi (37,5 % de 1Gi) con margen para metaspace, code cache, hilos y buffers directos: con
-# 512Mi y -XX:MaxRAMPercentage=75 los servicios rozan el límite en reposo y el escaneo DAST los lleva a
-# OOMKilled. payments-history necesita además más memoria nativa bajo carga (también se agotaba con 768Mi),
-# así que el límite crece sin agrandar el heap. Sin límite de CPU la JVM ve todos los núcleos del host y
+# Heap de 384Mi (37,5 % de 1Gi). Fuera del heap payments-history usa unos 300Mi (metaspace, code cache,
+# clases y librerías nativas, medido con NativeMemoryTracking durante el DAST): con 768Mi al 50 % el pico
+# ronda los 700Mi, así que 1Gi deja margen. Sin límite de CPU la JVM ve todos los núcleos del host y
 # dimensiona con ellos los hilos de GC, los event loops y las arenas de buffers directos;
 # ActiveProcessorCount lo fija para cualquier máquina.
 javaOpts: -XX:MaxRAMPercentage=37.5 -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom
