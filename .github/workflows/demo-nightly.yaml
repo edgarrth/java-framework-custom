@@ -119,6 +119,21 @@ jobs:
       - name: Clúster kind con la demo completa
         working-directory: axiz-demo
         run: kind/up.sh
+      # Los servicios internos no se publican en el Gateway: la prueba de humo y el DAST los alcanzan con
+      # kubectl port-forward. Un port-forward termina cuando el escáner corta conexiones de forma abrupta,
+      # aunque el pod siga sano, así que cada uno se relanza en bucle; su salida va a un archivo aparte.
+      - name: Acceso a los servicios internos
+        run: |
+          for pair in payment-orders:9081 beneficiaries:9082 banking-core:9083 payment-process:9084 \
+                      payments-history:9086 payment-network-gateway:9087; do
+            ( while true; do
+                kubectl -n axiz-demo port-forward "svc/${pair%%:*}" "${pair##*:}:80" >> "$RUNNER_TEMP/port-forward.log" 2>&1
+                sleep 1
+              done ) &
+          done
+          for port in 9081 9082 9083 9084 9086 9087; do
+            timeout 60 bash -c "until curl -sf -o /dev/null http://localhost:$port/actuator/health; do sleep 1; done"
+          done
       - name: Prueba de humo
         working-directory: axiz-demo
         env:
@@ -129,11 +144,7 @@ jobs:
           CURL_CA_BUNDLE: ${{ github.workspace }}/axiz-demo/target/kind/gateway.crt
           CRUD_URL: http://localhost:9082
           HISTORY_URL: http://localhost:9086
-        run: |
-          kubectl -n axiz-demo port-forward svc/beneficiaries 9082:80 &
-          kubectl -n axiz-demo port-forward svc/payments-history 9086:80 &
-          sleep 3
-          scripts/smoke.sh
+        run: scripts/smoke.sh
       - name: DAST autenticado (OWASP ZAP) de cada contrato REST
         working-directory: axiz-demo
         env:
@@ -141,10 +152,6 @@ jobs:
           # El runner de Python valida el certificado autofirmado del Gateway; ZAP acepta cualquiera.
           SSL_CERT_FILE: ${{ github.workspace }}/axiz-demo/target/kind/gateway.crt
         run: |
-          for pair in payment-orders:9081 banking-core:9083 payment-process:9084 payment-network-gateway:9087; do
-            kubectl -n axiz-demo port-forward "svc/${pair%%:*}" "${pair##*:}:80" &
-          done
-          sleep 3
           DAST_TARGETS="payments-ux=https://localhost:9443 payment-orders=http://localhost:9081 \
             beneficiaries=http://localhost:9082 banking-core=http://localhost:9083 \
             payment-process=http://localhost:9084 payments-history=http://localhost:9086 \
@@ -160,6 +167,7 @@ jobs:
         if: failure()
         run: |
           kubectl -n axiz-demo get pods -o wide
+          echo "relanzamientos de port-forward: $(grep -c 'Forwarding from 127.0.0.1' "$RUNNER_TEMP/port-forward.log" 2>/dev/null || echo 0)"
           for d in $(kubectl -n axiz-demo get deploy -o name); do kubectl -n axiz-demo logs "$d" --tail=200 || true; done
 
   framework:
