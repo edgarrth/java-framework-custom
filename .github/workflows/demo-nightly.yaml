@@ -96,8 +96,9 @@ jobs:
       - name: Imágenes de infraestructura de la demo
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
-          source: .
-          files: axiz-demo/local/compose.yaml
+          # Bake resuelve los contextos del compose respecto a su directorio de trabajo.
+          source: ./axiz-demo/local
+          files: compose.yaml
           targets: postgres,valkey,kafka,localstack,keycloak,wiremock,otel-lgtm
           load: true
           set: |
@@ -341,8 +342,9 @@ jobs:
       - name: Imágenes de infraestructura de la demo
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
-          source: .
-          files: axiz-demo/local/compose.yaml
+          # Bake resuelve los contextos del compose respecto a su directorio de trabajo.
+          source: ./axiz-demo/local
+          files: compose.yaml
           targets: postgres,valkey,kafka,localstack,keycloak,wiremock,otel-lgtm
           load: true
           set: |
