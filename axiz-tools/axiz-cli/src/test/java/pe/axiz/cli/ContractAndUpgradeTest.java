@@ -136,7 +136,8 @@ class ContractAndUpgradeTest {
     Path p = CliHarness.service(tmp);
     String pom = Files.readString(p.resolve("pom.xml"));
     CliHarness h = new CliHarness();
-    assertEquals(0, h.run("upgrade", "--to", "2.3.0", "--dry-run", "--dir", p.toString()));
+    String target = CliHarness.minorAfter(p, 1);
+    assertEquals(0, h.run("upgrade", "--to", target, "--dry-run", "--dir", p.toString()));
     assertEquals(pom, Files.readString(p.resolve("pom.xml")), "nothing is written");
     assertTrue(
         h.processes
@@ -150,9 +151,10 @@ class ContractAndUpgradeTest {
   @Test
   void versionsOnlyRecipesFailingOrWithoutMaven(@TempDir Path tmp) throws Exception {
     Path p = CliHarness.service(tmp);
+    String upgraded = CliHarness.minorAfter(p, 1);
     CliHarness skip = new CliHarness();
-    assertEquals(0, skip.run("upgrade", "--to", "2.3.0", "--skip-rewrite", "--dir", p.toString()));
-    assertEquals("2.3.0", ProjectManifest.read(p).axizVersion());
+    assertEquals(0, skip.run("upgrade", "--to", upgraded, "--skip-rewrite", "--dir", p.toString()));
+    assertEquals(upgraded, ProjectManifest.read(p).axizVersion());
     assertTrue(skip.processes.commands.isEmpty());
     assertTrue(
         skip.output()
@@ -162,10 +164,11 @@ class ContractAndUpgradeTest {
     CliHarness failing = new CliHarness();
     failing.processes.exitCode = 3;
     assertEquals(
-        ExitCodes.PROBLEMS, failing.run("upgrade", "--to", "2.4.0", "--dir", p.toString()));
+        ExitCodes.PROBLEMS,
+        failing.run("upgrade", "--to", CliHarness.minorAfter(p, 1), "--dir", p.toString()));
     assertTrue(failing.output().contains("OpenRewrite exited with 3"), failing.output());
     assertEquals(
-        "2.3.0",
+        upgraded,
         ProjectManifest.read(p).axizVersion(),
         "failed recipes must not advance the manifest");
 
@@ -174,10 +177,11 @@ class ContractAndUpgradeTest {
     CliHarness noMaven = new CliHarness();
     noMaven.processes.installed.clear();
     assertEquals(
-        ExitCodes.PROBLEMS, noMaven.run("upgrade", "--to", "2.5.0", "--dir", p.toString()));
+        ExitCodes.PROBLEMS,
+        noMaven.run("upgrade", "--to", CliHarness.minorAfter(p, 2), "--dir", p.toString()));
     assertTrue(noMaven.output().contains("Maven not found"), noMaven.output());
     assertTrue(noMaven.processes.commands.isEmpty());
-    assertEquals("2.3.0", ProjectManifest.read(p).axizVersion());
+    assertEquals(upgraded, ProjectManifest.read(p).axizVersion());
   }
 
   @Test

@@ -73,7 +73,7 @@ class MavenReactorTest {
   void upgradesAllFrameworkParentsAfterRecipesAndKeepsTheApplicationVersion(@TempDir Path root)
       throws Exception {
     Path project = platform(root);
-    String target = nextMinor(ProjectManifest.read(project).axizVersion());
+    String target = CliHarness.minorAfter(project, 1);
     String manifestBefore = Files.readString(project.resolve(ProjectManifest.PATH));
     List<String> before =
         MavenReactor.read(project).stream()
@@ -114,12 +114,6 @@ class MavenReactorTest {
       assertTrue(Files.readString(module.pom()).contains("<version>0.1.0-SNAPSHOT</version>"));
     }
     assertFalse(cli.processes.commands.isEmpty());
-  }
-
-  /** La siguiente versión menor: el destino nunca coincide con la versión actual del framework. */
-  private static String nextMinor(String version) {
-    String[] parts = version.split("\\.");
-    return parts[0] + "." + (Integer.parseInt(parts[1]) + 1) + ".0";
   }
 
   @Test
