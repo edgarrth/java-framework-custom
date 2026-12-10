@@ -9,7 +9,7 @@ Historial de pagos de cada cliente: modelo de lectura proyectado desde los event
 | Extensiones | `cqrs` |
 | Stack | `reactive` |
 | Persistencia | `aurora` |
-| axiz | `2.1.0` <!-- x-release-please-version --> |
+| axiz | `2.1.1` <!-- x-release-please-version --> |
 | Paquete base | `pe.axiz.payments.history` |
 
 ## Qué muestra

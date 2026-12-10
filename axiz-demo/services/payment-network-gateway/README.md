@@ -9,7 +9,7 @@ Fachada y seguridad para sistemas externos.
 | Extensiones | Ninguna |
 | Stack | `servlet` |
 | Persistencia | `none` |
-| axiz | `2.1.0` <!-- x-release-please-version --> |
+| axiz | `2.1.1` <!-- x-release-please-version --> |
 | Paquete base | `pe.axiz.payments.networkgateway` |
 
 ## En la demo
