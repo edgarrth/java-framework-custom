@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1](https://github.com/edgarrth/java-framework-custom/compare/axiz-docs-v2.0.0...axiz-docs-v2.0.1) (2026-12-10)
+
+
+### Fixes
+
+* **workflows:** solo un tag de release publica la versión de la imagen y del chart ([ab4af6a](https://github.com/edgarrth/java-framework-custom/commit/ab4af6aa15e4bbe18af99feb2f3084fc86161cc4))
+* **workflows:** versiones inmutables y demo sin versión propia ([2f239af](https://github.com/edgarrth/java-framework-custom/commit/2f239af8d5c1462eb767d073f588afc716575110))
+
 ## 2.0.0 (2026-12-04)
 
 
