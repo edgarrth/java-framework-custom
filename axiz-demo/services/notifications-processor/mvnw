@@ -51,6 +51,18 @@ check_sum() {
   if command -v "sha${1}sum" >/dev/null 2>&1; then "sha${1}sum" -c - >/dev/null; else shasum -a "$1" -c - >/dev/null; fi
 }
 
+# unzip si está disponible; si no (Git Bash en Windows no lo trae), el jar del JDK que Maven necesita de todos
+# modos. jar no conserva el permiso de ejecución, así que se restituye en el lanzador de Maven.
+extract() {
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$1" -d "$2"
+  else
+    if command -v jar >/dev/null 2>&1; then JAR=jar; else JAR="${JAVA_HOME:?JAVA_HOME or unzip is required}/bin/jar"; fi
+    (cd "$2" && "$JAR" xf "$1")
+    chmod +x "$2/$NAME/bin/mvn"
+  fi
+}
+
 pinned() {
   if [ -n "$SHA512" ]; then
     echo "sha512:$SHA512"
@@ -114,7 +126,7 @@ if [ "$CACHED" != "true" ]; then
   echo "Downloading $URL" >&2
   fetch "$URL" "$TMP/maven.zip"
   VERIFIED=$(verify "$TMP/maven.zip")
-  unzip -q "$TMP/maven.zip" -d "$HOME_DIR"
+  extract "$TMP/maven.zip" "$HOME_DIR"
   echo "$VERIFIED" > "$MARKER"
 fi
 exec "$HOME_DIR/$NAME/bin/mvn" -f "$BASEDIR/pom.xml" "$@"
