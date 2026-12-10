@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-tools-v2.0.1...axiz-tools-v2.0.2) (2026-12-10)
+
+
+### Fixes
+
+* **codegen:** dimensiona la memoria de los servicios con el consumo medido fuera del heap ([84a4985](https://github.com/edgarrth/java-framework-custom/commit/84a4985c37a240429999cb3b752b853ab71ad8e0)), closes [#23](https://github.com/edgarrth/java-framework-custom/issues/23)
+* **platform:** heap configurable desde el chart y memoria dimensionada ([6d82f85](https://github.com/edgarrth/java-framework-custom/commit/6d82f85cdb18948dee6c4dfa118fad0ee8e056c3))
+
 ## [2.0.1](https://github.com/edgarrth/java-framework-custom/compare/axiz-tools-v2.0.0...axiz-tools-v2.0.1) (2026-12-04)
 
 
