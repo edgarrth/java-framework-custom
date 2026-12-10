@@ -455,9 +455,9 @@ public final class ProjectGenerator {
     c.put(
         "environments",
         List.of(
-            environment("dev", 1, 2, "250m", "512Mi", false),
-            environment("qa", 2, 3, "250m", "512Mi", false),
-            environment("prod", 3, 10, "500m", "1Gi", true)));
+            environment("dev", 1, 2, "250m", "1Gi", false),
+            environment("qa", 2, 3, "250m", "1Gi", false),
+            environment("prod", 3, 10, "500m", "1536Mi", true)));
     return c;
   }
 

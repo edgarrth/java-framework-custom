@@ -8,7 +8,7 @@ structure: bff
 extensions: []
 stack: reactive
 persistence: none
-axizVersion: 2.1.0
+axizVersion: 2.1.1
 contract:
   openapi: src/main/openapi/openapi.yaml
   asyncapi: null

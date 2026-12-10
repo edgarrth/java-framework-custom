@@ -21,7 +21,7 @@ serviceAccount:
 sharedConfigMap: ""
 
 # El verificador comprueba los flags efectivos; no usar _JAVA_OPTIONS. Ver operacion-segura-jvm.
-javaOpts: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+javaOpts: "-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
 env: []
 # Las importaciones se seleccionan antes de cargar application.yaml y los ConfigMaps montados.
 configBootstrap:
@@ -33,9 +33,9 @@ configBootstrap:
 resources:
   requests:
     cpu: 250m
-    memory: 512Mi
+    memory: 1Gi
   limits:
-    memory: 512Mi
+    memory: 1Gi
 
 podSecurityContext:
   runAsNonRoot: true

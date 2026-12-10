@@ -13,7 +13,7 @@ serviceAccount:
   automountToken: false
 sharedConfigMap: axiz-common-2-0-0
 # No usar _JAVA_OPTIONS; ver la guía operacion-segura-jvm.
-javaOpts: -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom
+javaOpts: -XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom
 env: []
 # Las importaciones se seleccionan antes de cargar application.yaml y los ConfigMaps montados.
 configBootstrap:
@@ -24,9 +24,9 @@ configBootstrap:
 resources:
   requests:
     cpu: 250m
-    memory: 512Mi
+    memory: 1Gi
   limits:
-    memory: 512Mi
+    memory: 1Gi
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
