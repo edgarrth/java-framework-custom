@@ -42,7 +42,7 @@ jobs:
           required = true
           if ENV.fetch('EVENT') == 'pull_request'
             product = ENV.fetch('PRODUCT')
-            abort 'Producto desconocido' unless %w[framework demo tools].include?(product)
+            abort 'Producto desconocido' unless %w[framework demo tools docs].include?(product)
             workflow = YAML.safe_load_file(".github/workflows/#{product}.yaml")
             paths = workflow.fetch('on').fetch('push').fetch('paths')
             # El catálogo contiene únicamente rutas literales y directorios terminados en /**.

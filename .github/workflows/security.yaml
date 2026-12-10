@@ -20,11 +20,42 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
+  # CodeQL de Java es el análisis más largo: en un pull request solo corre si cambió código Java o
+  # Kotlin. En main, en el análisis programado y en el manual se analizan todos los lenguajes.
+  languages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      codeql: ${{ steps.codeql.outputs.languages }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Lenguajes que analiza CodeQL
+        id: codeql
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          languages='["python","javascript-typescript","actions"]'
+          # Ante cualquier error de git se analiza Java igual.
+          if [[ "$EVENT" != pull_request ]] ||
+             ! git diff --quiet "$BASE...$HEAD" -- '*.java' '*.kt' .github/workflows/security.yaml; then
+            languages='["java-kotlin","python","javascript-typescript","actions"]'
+          fi
+          echo "languages=$languages" >> "$GITHUB_OUTPUT"
+
   codeql:
+    needs: languages
     strategy:
       fail-fast: false
       matrix:
-        language: [java-kotlin, python, javascript-typescript, actions]
+        language: ${{ fromJSON(needs.languages.outputs.codeql) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -100,7 +131,7 @@ jobs:
 
   axiz-security-pr:
     if: always()
-    needs: [codeql, dependency-review, sources]
+    needs: [languages, codeql, dependency-review, sources]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
