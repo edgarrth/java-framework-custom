@@ -11,7 +11,7 @@ on:
 permissions: {}
 jobs:
   deploy:
-    uses: edgarrth/java-framework-custom/.github/workflows/service-deploy.yaml@axiz-workflows-v2.1.0 # x-release-please-version
+    uses: edgarrth/java-framework-custom/.github/workflows/service-deploy.yaml@axiz-workflows-v2.1.1 # x-release-please-version
     permissions:
       contents: write
       packages: read
