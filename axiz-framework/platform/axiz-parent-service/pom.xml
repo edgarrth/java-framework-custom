@@ -198,6 +198,13 @@
           </to>
           <container>
             <user>65532:65532</user>
+            <!-- El tamaño del heap es un ajuste del despliegue: la JVM lee JAVA_TOOL_OPTIONS antes
+                 que los argumentos del comando, así que un flag de memoria en jvmFlags anularía el
+                 javaOpts del chart. Este valor solo aplica cuando nadie define la variable. -->
+            <environment>
+              <JAVA_TOOL_OPTIONS>-XX:MaxRAMPercentage=50</JAVA_TOOL_OPTIONS>
+            </environment>
+            <!-- Los flags de endurecimiento van en el comando para que ninguna variable los revierta. -->
             <jvmFlags>
               <jvmFlag>-XX:+DisableAttachMechanism</jvmFlag>
               <jvmFlag>-XX:-HeapDumpOnOutOfMemoryError</jvmFlag>
@@ -205,7 +212,6 @@
               <jvmFlag>-XX:-HeapDumpBeforeFullGC</jvmFlag>
               <jvmFlag>-XX:-HeapDumpAfterFullGC</jvmFlag>
               <jvmFlag>-XX:-ManagementServer</jvmFlag>
-              <jvmFlag>-XX:MaxRAMPercentage=75</jvmFlag>
               <jvmFlag>-XX:+ExitOnOutOfMemoryError</jvmFlag>
               <jvmFlag>-Djava.security.egd=file:/dev/./urandom</jvmFlag>
               <jvmFlag>--enable-native-access=ALL-UNNAMED</jvmFlag>
@@ -457,6 +463,7 @@
               <container>
                 <user>65532:65532</user>
                 <jvmFlags combine.self="override"/>
+                <environment combine.self="override"/>
               </container>
               <pluginExtensions>
                 <pluginExtension>
