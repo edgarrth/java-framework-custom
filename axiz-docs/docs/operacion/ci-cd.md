@@ -65,6 +65,10 @@ release-please usa `initial-version`, que la plantilla fija en `0.1.0` (sin ese 
 la menor y un cambio incompatible (`feat!:` o `BREAKING CHANGE`) la mayor. La Initializr sube el
 proyecto con el commit `feat: generate <nombre> with axiz initializr`, que abre el changelog.
 
+Solo el tag de una release publica esa versión: la imagen recibe el tag `<versión>` y el chart se
+publica con ella. `main` publica la imagen con el commit como tag y el chart como
+`<versión del pom>-g<sha>`, así una versión liberada nunca se sobrescribe con código posterior.
+
 ## Configuración del repositorio
 
 | Tipo | Nombre | Para qué |

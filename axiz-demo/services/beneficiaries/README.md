@@ -9,7 +9,7 @@ Beneficiarios frecuentes de cada cliente.
 | Extensiones | Ninguna |
 | Stack | `servlet` |
 | Persistencia | `dynamodb` |
-| axiz | `2.0.0` |
+| axiz | `2.1.0` <!-- x-release-please-version --> |
 | Paquete base | `pe.axiz.payments.beneficiaries` |
 
 ## En la demo
@@ -147,11 +147,9 @@ inmutable de su release:
 - `deploy.yaml`: promueve a un ambiente un digest ya construido y atestiguado; las reglas de
   protección del ambiente de GitHub aportan la aprobación. Volver atrás es desplegar el digest
   anterior; el despliegue nunca recompila.
-- `release.yaml`: release-please mantiene un pull request de release con la siguiente versión y el
-  changelog; al fusionarlo se crea el tag. `version.txt` y `.release-please-manifest.json` guardan
-  la última versión publicada (`0.0.0`: nada publicado todavía); el pom guarda la siguiente
-  (`0.1.0-SNAPSHOT`). La primera release es `0.1.0` (`initial-version` en
-  `release-please-config.json`); las siguientes siguen Conventional Commits.
+- Sin `release.yaml`: los servicios de la demo no tienen versión propia. Sus imágenes y charts se
+  identifican por commit (el chart como `<versión del pom>-g<sha>`), y el pom solo fija las
+  coordenadas Maven de la demo.
 
 Variables opcionales del repositorio: `AXIZ_BASE_IMAGE` (imagen base fijada por digest) y
 `AXIZ_NATIVE` (`true` para la imagen nativa). Secretos del despliegue: `GITOPS_APP_CLIENT_ID` y
