@@ -56,5 +56,10 @@
         <exclude>pe.axiz:axiz-adapter-observability-aws</exclude>
       </excludes><searchTransitive>true</searchTransitive></bannedDependencies></rules></configuration>
     </execution></executions>
+  </plugin>
+  <!-- La petición nativa real con Netty es una prueba de integración: corre con failsafe y queda fuera de
+       PIT, cuya instrumentación la vuelve inestable en un runner cargado. -->
+  <plugin>
+    <groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>
   </plugin></plugins></build>
 </project>

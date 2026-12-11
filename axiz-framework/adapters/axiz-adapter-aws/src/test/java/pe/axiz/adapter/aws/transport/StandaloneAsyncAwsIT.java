@@ -25,9 +25,9 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
  * Primera petición nativa real sobre el classpath mínimo propio del adaptador, sin Spring ni
  * Reactor.
  */
-class StandaloneAsyncAwsTest {
-  // Las esperas solo acotan un fallo: con PIT instrumentando el SDK y Netty, la primera petición
-  // puede tardar varios segundos en un runner cargado.
+class StandaloneAsyncAwsIT {
+  // Las esperas solo acotan un fallo: la primera petición puede tardar varios segundos en un runner
+  // cargado.
   private static final long WAIT_SECONDS = 30;
 
   @Test
