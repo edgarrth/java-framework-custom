@@ -16,7 +16,7 @@ final class Version implements CommandLine.IVersionProvider {
 
   static String axiz() {
     String v = PROPERTIES.getProperty("axizVersion", "");
-    return v.isBlank() || v.startsWith("${") ? "2.1.3" : v; // x-release-please-version
+    return v.isBlank() || v.startsWith("${") ? "2.1.4" : v; // x-release-please-version
   }
 
   static String rewritePlugin() {

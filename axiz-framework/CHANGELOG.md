@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.4](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.1.3...axiz-framework-v2.1.4) (2026-12-11)
+
+
+### Fixes
+
+* **security:** actualiza klauspost/compress a 1.20.2 en la receta de Ryuk ([0020da7](https://github.com/edgarrth/java-framework-custom/commit/0020da715d4bdbf11c2b347920b8716b78c634b5))
+* **security:** actualiza klauspost/compress a 1.20.2 en la receta de Ryuk ([5ccf0d1](https://github.com/edgarrth/java-framework-custom/commit/5ccf0d15c40d2a57d0d4e66f088712113da0d55f))
+
 ## [2.1.3](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.1.2...axiz-framework-v2.1.3) (2026-12-11)
 
 

@@ -10,7 +10,7 @@ pruebas de integración con Failsafe y los estándares de código de `axiz-code-
 <parent>
   <groupId>pe.axiz</groupId>
   <artifactId>axiz-parent-service</artifactId>
-  <version>2.1.3</version>
+  <version>2.1.4</version>
   <relativePath/>
 </parent>
 ```

@@ -9,7 +9,7 @@ Capa anticorrupción del core bancario (REST y SOAP). Las transferencias corresp
 | Extensiones | Ninguna |
 | Stack | `servlet` |
 | Persistencia | `none` |
-| axiz | `2.1.3` <!-- x-release-please-version --> |
+| axiz | `2.1.4` <!-- x-release-please-version --> |
 | Paquete base | `pe.axiz.payments.bankingcore` |
 
 ## En la demo

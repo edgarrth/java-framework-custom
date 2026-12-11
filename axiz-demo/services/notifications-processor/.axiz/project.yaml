@@ -8,7 +8,7 @@ structure: eda
 extensions: []
 stack: servlet
 persistence: dynamodb
-axizVersion: 2.1.3
+axizVersion: 2.1.4
 contract:
   openapi: null
   asyncapi: src/main/asyncapi/asyncapi.yaml
