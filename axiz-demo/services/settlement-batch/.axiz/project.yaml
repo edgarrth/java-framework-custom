@@ -8,7 +8,7 @@ structure: batch
 extensions: []
 stack: servlet
 persistence: aurora
-axizVersion: 2.1.2
+axizVersion: 2.1.3
 contract:
   openapi: null
   asyncapi: null
