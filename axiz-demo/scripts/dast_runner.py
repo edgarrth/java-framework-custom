@@ -40,6 +40,13 @@ def proxy_port():
         return listener.getsockname()[1]
 
 
+def plan_failures(log):
+    # Solo las líneas tabuladas bajo "Automation plan failures:" son fallos del plan; la JVM de ZAP
+    # puede escribir sus propias advertencias después.
+    section = log.partition("Automation plan failures:")[2]
+    return [line.strip() for line in section.splitlines() if line.startswith("\t")]
+
+
 def wait_reachable(target, seconds=60):
     # En el clúster de CI los servicios internos llegan por kubectl port-forward, que se relanza si deja de
     # escuchar: cada pasada de ZAP espera a que el destino vuelva a aceptar conexiones.
@@ -144,8 +151,8 @@ def scan(service, targets, image, minutes, destination):
         original = private / "original"
         raw = execute(original, False)
         if raw.returncode == 1:
-            failure = (original / 'zap.log').read_text().partition('Automation plan failures:')[2].strip()
-            if failure != 'An alert has been raised with a risk of at least: Medium':
+            failures = plan_failures((original / 'zap.log').read_text())
+            if failures != ['An alert has been raised with a risk of at least: Medium']:
                 raise ValueError('Unfiltered native plan failed beyond its severity gate')
         review_original(original / "alerts.json", original / "scan.har", reviewed, raw.returncode, run_id)
         shutil.copy2(original / "alerts.json", private / "alerts-original.json")
