@@ -35,5 +35,4 @@ axiz.messaging.kafka.authentication: configured
 ## Módulos
 
 - [`axiz-messaging-msk-spring-boot-autoconfigure`](../referencia/spring/axiz-messaging-msk-spring-boot-autoconfigure.md)
-- [`axiz-core-commons`](../referencia/core/axiz-core-commons.md)
 - [`axiz-core-messaging`](../referencia/core/axiz-core-messaging.md)
