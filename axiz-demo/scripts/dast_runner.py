@@ -40,6 +40,22 @@ def proxy_port():
         return listener.getsockname()[1]
 
 
+def wait_reachable(target, seconds=60):
+    # En el clúster de CI los servicios internos llegan por kubectl port-forward, que se relanza si deja de
+    # escuchar: cada pasada de ZAP espera a que el destino vuelva a aceptar conexiones.
+    url = urlsplit(target)
+    port = url.port or (443 if url.scheme == "https" else 80)
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            with socket.create_connection((url.hostname, port), timeout=5):
+                return
+        except OSError:
+            if time.monotonic() > deadline:
+                raise ValueError("DAST target is not accepting connections") from None
+            time.sleep(1)
+
+
 def token(service, machine, budget):
     fields = {"client_id": "dast-" + service + ("-machine" if machine else "")}
     if machine:
@@ -102,6 +118,7 @@ def scan(service, targets, image, minutes, destination):
         AXIZ_DAST_MACHINE_TOKEN=machine)
 
     def execute(directory, apply_reviews):
+        wait_reachable(targets[service])
         directory.mkdir(mode=0o700, exist_ok=True)
         (directory / "contract.yaml").write_text(yaml.safe_dump(derived, sort_keys=False))
         (directory / "plan.yaml").write_text(yaml.safe_dump(plan(service, targets[service], minutes, apply_reviews), sort_keys=False))
