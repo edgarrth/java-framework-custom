@@ -57,7 +57,13 @@ demo y workflows compartidos. Mantienen el repositorio seguro para servicios ban
 `axiz-framework/.github/scripts/samples.sh` genera los proyectos de ejemplo por defecto del
 catálogo; `MODE=all` genera la matriz completa de estructuras, extensiones, stacks y persistencia.
 `reactive-native-sample.sh` requiere GraalVM JDK 25 y Docker: genera un servicio reactivo, ejecuta
-sus pruebas en la JVM y luego compila la imagen nativa con sus pruebas nativas.
+sus pruebas en la JVM, compila el ejecutable nativo y lo arranca con sus dependencias locales hasta
+que todas las sondas de salud responden UP.
+
+Las pruebas no se ejecutan dentro de una imagen nativa (`native:test`): ArchUnit lee archivos de
+clase, Mockito genera clases en ejecución y BlockHound se instala como agente, y nada de eso existe
+en un ejecutable nativo. Las comprobaciones de bytecode e instrumentación corren en la JVM; el
+ejecutable nativo se verifica de extremo a extremo con sus dependencias reales.
 
 ## Compatibilidad
 
