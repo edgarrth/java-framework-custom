@@ -32,7 +32,7 @@ import pe.axiz.codegen.render.TemplateSet;
 
 class ProjectGeneratorTest {
   /** Release de los workflows reutilizables de Axiz que usan los proyectos generados. */
-  private static final String WORKFLOWS = "axiz-workflows-v2.1.1"; // x-release-please-version
+  private static final String WORKFLOWS = "axiz-workflows-v2.1.2"; // x-release-please-version
 
   private static final Pattern UNRENDERED = Pattern.compile("(?<!\\$)\\{\\{");
   private static final Pattern PACKAGE = Pattern.compile("^package ([\\w.]+);", Pattern.MULTILINE);
