@@ -9,7 +9,7 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dast_evidence import verify, operations, match_operation, load_json
-from dast_runner import plan, local_url
+from dast_runner import plan, plan_failures, local_url
 from dast_filters import filters, accepted, review_original
 
 
@@ -237,6 +237,16 @@ class EvidenceTest(unittest.TestCase):
         self.assertTrue(any(j['type'] == 'activeScan' for j in jobs))
         for url in ('https://bank.example', 'http://localhost@other.test', 'http://localhost/?token=secret'):
             with self.assertRaises(ValueError): local_url(url)
+
+    def test_plan_failures_ignore_jvm_warnings_after_the_section(self):
+        log = ("Job exitStatus finished, time taken: 00:00:00\n"
+               "Automation plan failures:\n"
+               "\tAn alert has been raised with a risk of at least: Medium\n"
+               "Dec 11, 2026 2:21:14 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode\n"
+               "WARNING: Could not lock User prefs.  Unix error code 2.\n")
+        self.assertEqual(plan_failures(log), ["An alert has been raised with a risk of at least: Medium"])
+        self.assertEqual(plan_failures("Automation plan succeeded!\n"), [])
+        self.assertEqual(len(plan_failures("Automation plan failures:\n\tA\n\tB\n")), 2)
 
 
 if __name__ == '__main__':
