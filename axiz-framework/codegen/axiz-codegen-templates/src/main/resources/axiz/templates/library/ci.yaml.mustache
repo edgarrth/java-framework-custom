@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
-    uses: edgarrth/java-framework-custom/.github/workflows/lib-build.yaml@axiz-workflows-v2.1.2 # x-release-please-version
+    uses: edgarrth/java-framework-custom/.github/workflows/lib-build.yaml@axiz-workflows-v2.1.3 # x-release-please-version
     permissions:
       contents: read
       packages: write
