@@ -76,6 +76,20 @@ rama por defecto lo guarda. Las demás ramas y los pull requests leen el de la r
 ocupar espacio propio, de modo que el límite de caché del repositorio no expulsa el único caché que
 todas pueden restaurar.
 
+## Imágenes de Docker Hub
+
+Los `setup-buildx-action` declaran `mirror.gcr.io`, la caché pública de Google de las imágenes de
+Docker Hub, como espejo de `docker.io` en la configuración de BuildKit. Si una imagen no está en el
+espejo o este falla, BuildKit recurre a Docker Hub. Los nombres de las imágenes no cambian en el
+repositorio y los digests fijados se verifican igual.
+
+El daemon de Docker no usa el espejo: los runners de GitHub se autentican en Docker Hub y el daemon
+envía esas credenciales también al espejo, que las rechaza y hace volver a Docker Hub. Por eso
+Testcontainers, kind y `docker pull` siguen descargando de Docker Hub.
+
+`actionlint`, `shellcheck` y `pyflakes` no se descargan como imagen: el job de `workflows.yaml`
+instala sus binarios oficiales en versiones fijas y los verifica por SHA-256 antes de usarlos.
+
 ## lib-build
 
 | Entrada | Por defecto | Descripción |
