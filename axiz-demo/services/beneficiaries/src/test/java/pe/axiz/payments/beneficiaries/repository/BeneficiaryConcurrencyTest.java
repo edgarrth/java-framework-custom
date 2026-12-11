@@ -16,9 +16,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.Timeout;
+import org.testcontainers.localstack.LocalStackContainer;
 import pe.axiz.core.api.Page;
 import pe.axiz.core.crypto.AesGcm;
 import pe.axiz.core.crypto.FieldEncryptor;
@@ -44,15 +47,27 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 /**
  * Dos instancias independientes del servicio, transacciones reales de Dynamo y filas cifradas
- * desacopladas.
+ * desacopladas. El contenedor arranca antes de la prueba: construir su imagen sin caché puede
+ * tardar minutos y no forma parte del tiempo que se limita.
  */
 @Timeout(180)
 class BeneficiaryConcurrencyTest {
+  private static final LocalStackContainer LOCAL = AxizContainers.localstack();
   private static final NewBeneficiary FIRST =
       new NewBeneficiary("Synthetic", "Synthetic Holder", "00219100123456789053", "PEN");
   private static final NewBeneficiary OTHER =
       new NewBeneficiary("Synthetic", "Synthetic Holder", "00319300987654321003", "PEN");
   private final AtomicInteger ids = new AtomicInteger();
+
+  @BeforeAll
+  static void startLocalStack() {
+    LOCAL.start();
+  }
+
+  @AfterAll
+  static void stopLocalStack() {
+    LOCAL.stop();
+  }
 
   private BeneficiariesService service(
       BeneficiaryRepository repository, SimpleMeterRegistry metrics, int maximum) {
@@ -69,40 +84,37 @@ class BeneficiaryConcurrencyTest {
   void transactionsEnforceUniquenessAndLimitsAndReadsObserveOtherReplicaRevocation(
       TestReporter evidence) throws Exception {
     var meters = new SimpleMeterRegistry();
-    try (var local = AxizContainers.localstack()) {
-      local.start();
-      try (var client =
-              DynamoDbClient.builder()
-                  .endpointOverride(local.getEndpoint())
-                  .region(Region.of(local.getRegion()))
-                  .credentialsProvider(
-                      StaticCredentialsProvider.create(
-                          AwsBasicCredentials.create(local.getAccessKey(), local.getSecretKey())))
-                  .build();
-          var keys = new StaticKeyProvider("test", Map.of("test", AesGcm.newKey()))) {
-        var enhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(client).build();
-        enhanced
-            .table("example-beneficiaries", TableSchema.fromBean(BeneficiaryItem.class))
-            .createTable();
-        client.waiter().waitUntilTableExists(r -> r.tableName("example-beneficiaries"));
-        var repository =
-            new DynamoBeneficiaryRepository(
-                new DynamoRepositories(enhanced, "example-", () -> new CursorCodec(keys, false)),
-                new FieldEncryptor(keys));
-        race(repository, meters, "unique", FIRST, 50);
-        race(repository, meters, "limit", OTHER, 1);
-        var first = service(repository, meters, 50);
-        var second = service(repository, meters, 50);
-        var registered = first.create("revocation", FIRST);
-        var detached = second.get("revocation", registered.getBeneficiaryId());
-        first.remove("revocation", registered.getBeneficiaryId());
-        assertFalse(
-            detached.removed(), "SDK reads return independent objects, not a reference-cache fake");
-        assertThrows(
-            NotFoundException.class, () -> second.get("revocation", registered.getBeneficiaryId()));
-        assertEquals(0, repository.allActive("revocation").size());
-        assertNotNull(second.create("revocation", FIRST));
-      }
+    try (var client =
+            DynamoDbClient.builder()
+                .endpointOverride(LOCAL.getEndpoint())
+                .region(Region.of(LOCAL.getRegion()))
+                .credentialsProvider(
+                    StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(LOCAL.getAccessKey(), LOCAL.getSecretKey())))
+                .build();
+        var keys = new StaticKeyProvider("test", Map.of("test", AesGcm.newKey()))) {
+      var enhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(client).build();
+      enhanced
+          .table("example-beneficiaries", TableSchema.fromBean(BeneficiaryItem.class))
+          .createTable();
+      client.waiter().waitUntilTableExists(r -> r.tableName("example-beneficiaries"));
+      var repository =
+          new DynamoBeneficiaryRepository(
+              new DynamoRepositories(enhanced, "example-", () -> new CursorCodec(keys, false)),
+              new FieldEncryptor(keys));
+      race(repository, meters, "unique", FIRST, 50);
+      race(repository, meters, "limit", OTHER, 1);
+      var first = service(repository, meters, 50);
+      var second = service(repository, meters, 50);
+      var registered = first.create("revocation", FIRST);
+      var detached = second.get("revocation", registered.getBeneficiaryId());
+      first.remove("revocation", registered.getBeneficiaryId());
+      assertFalse(
+          detached.removed(), "SDK reads return independent objects, not a reference-cache fake");
+      assertThrows(
+          NotFoundException.class, () -> second.get("revocation", registered.getBeneficiaryId()));
+      assertEquals(0, repository.allActive("revocation").size());
+      assertNotNull(second.create("revocation", FIRST));
     } finally {
       meters.close();
     }

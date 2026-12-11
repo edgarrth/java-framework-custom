@@ -115,15 +115,24 @@ jobs:
         working-directory: axiz-demo
         run: kind/up.sh
       # Los servicios internos no se publican en el Gateway: la prueba de humo y el DAST los alcanzan con
-      # kubectl port-forward. Un port-forward termina cuando el escáner corta conexiones de forma abrupta,
-      # aunque el pod siga sano, así que cada uno se relanza en bucle; su salida va a un archivo aparte.
+      # kubectl port-forward. Con las conexiones que el escáner corta de forma abrupta, un port-forward puede
+      # terminar o dejar de escuchar aunque el pod siga sano: cada uno se relanza en ambos casos y su salida
+      # va a un archivo aparte. El runner del DAST espera a que el puerto vuelva antes de cada pasada.
       - name: Acceso a los servicios internos
         run: |
           for pair in payment-orders:9081 beneficiaries:9082 banking-core:9083 payment-process:9084 \
                       payments-history:9086 payment-network-gateway:9087; do
             ( while true; do
-                kubectl -n axiz-demo port-forward "svc/${pair%%:*}" "${pair##*:}:80" >> "$RUNNER_TEMP/port-forward.log" 2>&1
-                sleep 1
+                kubectl -n axiz-demo port-forward "svc/${pair%%:*}" "${pair##*:}:80" >> "$RUNNER_TEMP/port-forward.log" 2>&1 &
+                forward=$!
+                sleep 3
+                # ss mira si el puerto sigue escuchando sin abrir conexiones a través del port-forward.
+                while kill -0 "$forward" 2>/dev/null && ss -Hltn "sport = :${pair##*:}" | grep -q .; do
+                  sleep 2
+                done
+                kill "$forward" 2>/dev/null || true
+                wait "$forward" 2>/dev/null || true
+                echo "port-forward ${pair%%:*} relanzado" >> "$RUNNER_TEMP/port-forward.log"
               done ) &
           done
           for port in 9081 9082 9083 9084 9086 9087; do
@@ -162,7 +171,8 @@ jobs:
         if: failure()
         run: |
           kubectl -n axiz-demo get pods -o wide
-          echo "relanzamientos de port-forward: $(grep -c 'Forwarding from 127.0.0.1' "$RUNNER_TEMP/port-forward.log" 2>/dev/null || echo 0)"
+          echo "relanzamientos de port-forward: $(grep -c ' relanzado$' "$RUNNER_TEMP/port-forward.log" 2>/dev/null || echo 0)"
+          grep -v '^Handling connection' "$RUNNER_TEMP/port-forward.log" | tail -n 100 || true
           for d in $(kubectl -n axiz-demo get deploy -o name); do kubectl -n axiz-demo logs "$d" --tail=200 || true; done
       # Solo la rama principal guarda el caché: las demás ramas y los pull requests lo leen sin
       # ocupar espacio que expulse el de la rama principal, el único que todas pueden restaurar.
