@@ -2,14 +2,16 @@ import copy
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import socket
 import sys
 import tempfile
+import time
 import unittest
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dast_evidence import verify, operations, match_operation, load_json
-from dast_runner import plan, plan_failures, local_url
+from dast_runner import plan, plan_failures, local_url, run_while_reachable
 from dast_filters import filters, accepted, review_original
 
 
@@ -247,6 +249,56 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(plan_failures(log), ["An alert has been raised with a risk of at least: Medium"])
         self.assertEqual(plan_failures("Automation plan succeeded!\n"), [])
         self.assertEqual(len(plan_failures("Automation plan failures:\n\tA\n\tB\n")), 2)
+
+
+class ReachabilityTest(unittest.TestCase):
+    """Simula el port-forward: un listener local que deja de escuchar y se relanza en el mismo puerto."""
+
+    def setUp(self):
+        self.listener = self.listen(0)
+        self.port = self.listener.getsockname()[1]
+        self.target = f'http://127.0.0.1:{self.port}'
+        self.addCleanup(lambda: self.listener.close())
+
+    @staticmethod
+    def listen(port):
+        listener = socket.socket()
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(('127.0.0.1', port))
+        listener.listen(64)
+        return listener
+
+    def relaunch(self):
+        self.listener.close()
+        time.sleep(1.5)
+        self.listener = self.listen(self.port)
+
+    def test_pass_with_continuous_connectivity_runs_once(self):
+        runs = []
+        def run():
+            runs.append(1)
+            time.sleep(1.2)
+            return 'result'
+        self.assertEqual(run_while_reachable(self.target, run), 'result')
+        self.assertEqual(len(runs), 1)
+
+    def test_pass_that_lost_the_target_is_repeated(self):
+        runs = []
+        def run():
+            runs.append(1)
+            if len(runs) == 1:
+                self.relaunch()
+            return len(runs)
+        self.assertEqual(run_while_reachable(self.target, run), 2)
+
+    def test_target_lost_on_every_attempt_fails(self):
+        runs = []
+        def run():
+            runs.append(1)
+            self.relaunch()
+        with self.assertRaisesRegex(ValueError, 'refused connections during every active scan attempt'):
+            run_while_reachable(self.target, run)
+        self.assertEqual(len(runs), 2)
 
 
 if __name__ == '__main__':

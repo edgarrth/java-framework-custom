@@ -56,7 +56,11 @@ permiso 700 y contienen HAR, reportes nativos y logs que pueden incluir credenci
 y payloads: no deben subirse como artefactos públicos. Los resúmenes conservan los
 hashes de los originales para vincular la evidencia sin divulgarla.
 
-`DAST_MAX_MINUTES` acota cada escaneo (1–45, predeterminado 10). `DAST_TARGETS` permite
+`DAST_MAX_MINUTES` acota cada escaneo (1–45, predeterminado 10). Durante cada pasada el runner
+sondea el destino cada medio segundo: ZAP no registra las peticiones que no conectan, así que
+un port-forward caído a mitad del escaneo dejaría reglas sin ejecutar y la pasada parecería
+completa. Si alguna sonda es rechazada, la pasada se descarta y se repite una vez; si vuelve
+a ocurrir, el servicio falla. El presupuesto del token cubre ese reintento. `DAST_TARGETS` permite
 seleccionar servicios y puertos locales; las referencias de otros servicios usan
 los puertos de la demo. El runner rechaza destinos remotos y tags de imagen sin digest.
 
