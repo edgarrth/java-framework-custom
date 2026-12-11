@@ -31,8 +31,8 @@ propio parent puede importar ambos sin heredar nada.
 
 ## Ramas, versiones y releases
 
-- `main` contiene lo liberado; `develop`, `release/*` y `hotfix/*` se construyen como `main`; las
-  ramas de trabajo solo corren los checks del PR.
+- `main` contiene lo liberado y solo recibe cambios por pull request; las ramas de trabajo corren los
+  checks del PR y no hay ramas `develop`, `release/*` ni `hotfix/*`.
 - Versionado SemVer con un tren alineado a la minor de Spring Boot; se soportan la versión actual y
   la minor anterior.
 - release-please mantiene un PR de release por componente con la próxima versión y el changelog
