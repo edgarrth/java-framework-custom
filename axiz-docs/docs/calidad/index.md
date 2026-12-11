@@ -22,7 +22,7 @@ las referencian: un servicio no copia archivos de configuración.
 | Cobertura | Pruebas propias obligatorias con Surefire y JaCoCo por módulo sobre el código escrito; los modelos generados se filtran mediante `@Generated`. Ver [Cobertura de fuentes y modelos](#cobertura-de-fuentes-y-modelos) | al menos 80 % de líneas y 70 % de ramas; falla si faltan pruebas en un módulo no exento |
 | Calidad de pruebas | PIT en core y en servicios que heredan `axiz-parent-service` | umbral de mutación 81 por módulo, sin reducciones |
 | Integración | Failsafe + Testcontainers + LocalStack; BlockHound en reactivo | obligatorio por starter |
-| Nativo | compilación y pruebas nativas del demo y de un servicio por arquetipo | nocturno en verde |
+| Nativo | ejecutable nativo del demo (flujo de pago y escenarios) y de un servicio por arquetipo (arranque con dependencias reales); las pruebas corren en la JVM, ver [Pruebas](../guias/pruebas.md#nativo) | nocturno en verde |
 | SAST | CodeQL (`security-extended`, sobre el código que se distribuye: excluye `src/test`) y las reglas Semgrep de axiz | sin alertas abiertas |
 | Vulnerabilidades | Trivy sobre dependencias (SBOM), filesystem e imagen | bloquea siempre MEDIUM/HIGH/CRITICAL, incluidas dependencias de desarrollo |
 | SBOM y procedencia | CycloneDX por artefacto; procedencia SLSA y SBOM como atestaciones de GitHub | en cada imagen y artefacto publicado |

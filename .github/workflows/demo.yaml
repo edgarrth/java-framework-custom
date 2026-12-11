@@ -138,9 +138,25 @@ jobs:
             ~/.m2/wrapper
           key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
+  # Pruebas unitarias del runner DAST (evidencia, filtros revisados y reintento por conexión perdida). Usan
+  # el python3 del runner, el mismo con el que demo-nightly ejecuta el escaneo.
+  dast-scripts:
+    needs: scope
+    if: needs.scope.outputs.required == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Pruebas del runner DAST
+        run: python3 -I -m unittest discover -v -s axiz-demo/scripts/test -t axiz-demo/scripts/test
+
   axiz-demo-pr:
     if: always()
-    needs: [scope, framework, service, coverage]
+    needs: [scope, framework, service, coverage, dast-scripts]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}

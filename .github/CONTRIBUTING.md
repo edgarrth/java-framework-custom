@@ -17,13 +17,17 @@ demo y workflows compartidos. Mantienen el repositorio seguro para servicios ban
 
 ## Ramas y commits
 
-- `main` contiene el código publicado. El trabajo ocurre en ramas de vida corta; `develop`, `release/*`
-  y `hotfix/*` ejecutan el mismo CI que `main`.
+- `main` contiene el código publicado. El trabajo ocurre en ramas de vida corta que llegan a `main` por
+  pull request; no hay ramas `develop`, `release/*` ni `hotfix/*`. El CI corre en cada pull request, en
+  cada push a `main` y en los tags de publicación.
 - Los mensajes de commit y los títulos de los pull requests siguen Conventional Commits (`feat:`, `fix:`,
   `refactor:`, `docs:`, etc.). release-please deriva de ellos las versiones y los changelogs; un cambio
   incompatible se marca con `!` y un pie `BREAKING CHANGE:`. Ver [RELEASING.md](../RELEASING.md).
-- Los commits se firman (GPG, SSH o S/MIME) y las ramas están protegidas: sin push directo a `main` ni a
-  `develop`, historial lineal y comprobaciones obligatorias en verde.
+- `main` está protegida por los rulesets `axiz-main-bootstrap` y `axiz-revision-code-owner`: no admite
+  push directo, force push ni borrado, y todo cambio entra por pull request con los hilos de revisión
+  resueltos y las seis comprobaciones obligatorias en verde (`axiz-framework-pr`, `axiz-demo-pr`,
+  `axiz-tools-pr`, `axiz-docs-site-pr`, `axiz-security-pr` y `axiz-workflows-policy`). Nadie puede
+  omitir esas comprobaciones. Se permiten merge, squash y rebase. La firma de commits no es obligatoria.
 - En WSL con `core.filemode=false`, los wrappers y los puntos de entrada de shell nuevos o renombrados
   se agregan con `git -c core.filemode=true add --all` para que su bit de ejecución llegue al commit. La
   comprobación de entradas del build verifica el índice.
@@ -40,8 +44,9 @@ demo y workflows compartidos. Mantienen el repositorio seguro para servicios ban
   las fuentes generadas quedan a cargo de su generador.
 - El `README.md` del módulo y el sitio de documentación se actualizan cuando cambia el comportamiento o
   el uso. Las APIs públicas llevan Javadoc.
-- Revisiones: al menos una aprobación de un code owner; dos aprobaciones (una del equipo de seguridad)
-  para cambios de seguridad, criptografía, autenticación, flujos de pago y CI/CD.
+- Revisiones: una aprobación de un code owner (`.github/CODEOWNERS`), que se descarta si llegan
+  commits nuevos. El mantenedor puede fusionar sus propios pull requests sin esa aprobación, pero no
+  sin las comprobaciones obligatorias.
 
 ## Comprobaciones locales
 
@@ -57,7 +62,13 @@ demo y workflows compartidos. Mantienen el repositorio seguro para servicios ban
 `axiz-framework/.github/scripts/samples.sh` genera los proyectos de ejemplo por defecto del
 catálogo; `MODE=all` genera la matriz completa de estructuras, extensiones, stacks y persistencia.
 `reactive-native-sample.sh` requiere GraalVM JDK 25 y Docker: genera un servicio reactivo, ejecuta
-sus pruebas en la JVM y luego compila la imagen nativa con sus pruebas nativas.
+sus pruebas en la JVM, compila el ejecutable nativo y lo arranca con sus dependencias locales hasta
+que todas las sondas de salud responden UP.
+
+Las pruebas no se ejecutan dentro de una imagen nativa (`native:test`): ArchUnit lee archivos de
+clase, Mockito genera clases en ejecución y BlockHound se instala como agente, y nada de eso existe
+en un ejecutable nativo. Las comprobaciones de bytecode e instrumentación corren en la JVM; el
+ejecutable nativo se verifica de extremo a extremo con sus dependencias reales.
 
 ## Compatibilidad
 

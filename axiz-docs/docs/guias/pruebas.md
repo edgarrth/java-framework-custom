@@ -33,10 +33,22 @@ class PaymentOrdersIT { ... }
 |---|---|
 | Cobertura (JaCoCo, por módulo) | al menos 80 % de líneas y 70 % de ramas (`-Pquality`) |
 | Mutation testing (PIT, capa 1) | al menos 81 % de mutantes eliminados |
-| Nativo | compilación y pruebas nativas del demo y de un servicio por arquetipo, cada noche |
+| Nativo | ejecutable nativo del demo y de un servicio por arquetipo, verificado de extremo a extremo cada noche (ver [Nativo](#nativo)) |
 
 Ninguna prueba puede afirmar un comportamiento defectuoso para subir cobertura: una prueba
 documenta el comportamiento esperado.
+
+## Nativo
+
+Las pruebas unitarias y de integración corren en la JVM, no dentro de una imagen nativa
+(`native:test`): ArchUnit lee archivos de clase, Mockito genera clases en ejecución y BlockHound se
+instala como agente, y nada de eso existe en un ejecutable nativo. El ejecutable nativo se verifica
+cada noche con sus dependencias reales:
+
+- **Demo**: los nueve servicios nativos arrancan juntos sobre su Docker Compose y ejecutan el flujo
+  de pago y los escenarios funcionales y de seguridad (`scripts/scenarios.sh`).
+- **Proyectos generados**: un servicio por arquetipo y uno reactivo se compilan en nativo y arrancan
+  con su infraestructura local hasta que todas las sondas de salud responden UP.
 
 ## De extremo a extremo
 
