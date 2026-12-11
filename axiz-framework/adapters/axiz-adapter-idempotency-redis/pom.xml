@@ -38,6 +38,5 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-commons</artifactId><version>${project.version}</version></dependency>
   </dependencies>
 </project>

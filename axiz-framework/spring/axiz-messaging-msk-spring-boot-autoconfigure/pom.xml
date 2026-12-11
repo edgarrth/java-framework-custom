@@ -25,8 +25,6 @@
 
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-foundation-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
 
-    <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-commons</artifactId><version>${project.version}</version></dependency>
-
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-messaging</artifactId><version>${project.version}</version></dependency>
 
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-messaging-spring-boot-autoconfigure</artifactId><version>${project.version}</version></dependency>
