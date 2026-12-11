@@ -9,7 +9,7 @@ API de pagos para los canales.
 | Extensiones | Ninguna |
 | Stack | `reactive` |
 | Persistencia | `none` |
-| axiz | `2.1.3` <!-- x-release-please-version --> |
+| axiz | `2.1.4` <!-- x-release-please-version --> |
 | Paquete base | `pe.axiz.payments.ux` |
 
 ## En la demo

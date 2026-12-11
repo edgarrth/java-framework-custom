@@ -9,7 +9,7 @@ Dueño de las órdenes de pago.
 | Extensiones | `cqrs` |
 | Stack | `servlet` |
 | Persistencia | `aurora` |
-| axiz | `2.1.3` <!-- x-release-please-version --> |
+| axiz | `2.1.4` <!-- x-release-please-version --> |
 | Paquete base | `pe.axiz.payments.orders` |
 
 ## En la demo

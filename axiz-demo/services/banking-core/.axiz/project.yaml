@@ -8,7 +8,7 @@ structure: hexagonal
 extensions: []
 stack: servlet
 persistence: none
-axizVersion: 2.1.3
+axizVersion: 2.1.4
 contract:
   openapi: src/main/openapi/openapi.yaml
   asyncapi: null
