@@ -4,7 +4,8 @@
 
 | Versión | Estado | Correcciones de seguridad | Correcciones de errores |
 |---|---|---|---|
-| 2.0.x | vigente | sí | sí |
+| 2.1.x | vigente | sí | sí |
+| 2.0.x | anterior | hasta el 09-06-2027 | no |
 
 Política de soporte:
 

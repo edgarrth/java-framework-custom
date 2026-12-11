@@ -6,14 +6,16 @@ el perfil `native` añade la imagen GraalVM `<tag>-native`), generación de mode
 `src/main/openapi/openapi.yaml`, el perfil `quality` (SpotBugs/FindSecBugs, umbrales de JaCoCo),
 pruebas de integración con Failsafe y los estándares de código de `axiz-code-standards`.
 
+<!-- x-release-please-start-version -->
 ```xml
 <parent>
   <groupId>pe.axiz</groupId>
   <artifactId>axiz-parent-service</artifactId>
-  <version>2.0.0</version>
+  <version>2.1.2</version>
   <relativePath/>
 </parent>
 ```
+<!-- x-release-please-end -->
 
 Propiedades que un servicio puede sobrescribir: `axiz.image.registry`, `axiz.image.base`,
 `axiz.image.native-base`, `axiz.image.tag`.
