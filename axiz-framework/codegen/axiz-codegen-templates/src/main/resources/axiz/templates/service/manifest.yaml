@@ -142,7 +142,6 @@ files:
   - {template: local/images/otel-lgtm/datasources.yaml, path: local/images/otel-lgtm/datasources.yaml, binary: true}
   - {template: local/images/otel-lgtm/grafana-dependencies.patch, path: local/images/otel-lgtm/grafana-dependencies.patch, binary: true}
   - {template: local/images/otel-lgtm/grafana.ini, path: local/images/otel-lgtm/grafana.ini, binary: true}
-  - {template: local/images/otel-lgtm/loki-dependencies.patch, path: local/images/otel-lgtm/loki-dependencies.patch, binary: true}
   - {template: local/images/otel-lgtm/loki.yaml, path: local/images/otel-lgtm/loki.yaml, binary: true}
   - {template: local/images/otel-lgtm/prometheus-dependencies.patch, path: local/images/otel-lgtm/prometheus-dependencies.patch, binary: true}
   - {template: local/images/otel-lgtm/prometheus.yaml, path: local/images/otel-lgtm/prometheus.yaml, binary: true}
