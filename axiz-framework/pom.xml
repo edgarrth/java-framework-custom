@@ -74,7 +74,7 @@
   </distributionManagement>
 
   <properties>
-    <revision>2.1.2</revision>
+    <revision>2.1.3</revision>
     <!-- versión de axiz que usan los hijos (los estándares de código); se resuelve cuando se publican los parents -->
     <axiz.version>${revision}</axiz.version>
     <axiz.api.breakBuildOnIncompatible>true</axiz.api.breakBuildOnIncompatible>

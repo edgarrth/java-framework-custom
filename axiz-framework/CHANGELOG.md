@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.3](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.1.2...axiz-framework-v2.1.3) (2026-12-11)
+
+
+### Fixes
+
+* corrige los hallazgos de la revisión de la estabilización del CI ([082fff6](https://github.com/edgarrth/java-framework-custom/commit/082fff6967f84a8ee30c2779c62718afc4fc6d1a))
+
+
+### Documentation
+
+* versiones vigentes en soporte y ejemplos, y release-please sin archivos eliminados ([3cb4b5e](https://github.com/edgarrth/java-framework-custom/commit/3cb4b5e2e25a91a370ef6f6b367208579e49525d))
+
 ## [2.1.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.1.1...axiz-framework-v2.1.2) (2026-12-11)
 
 
