@@ -100,15 +100,6 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      # Docker descarga primero de mirror.gcr.io, la caché pública de Google de las imágenes de Docker Hub,
-      # y recurre a Docker Hub cuando la imagen no está en el espejo. Los digests fijados se verifican igual.
-      - name: Espejo de Docker Hub
-        run: |
-          { sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}'; } \
-            | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' > "$RUNNER_TEMP/daemon.json"
-          sudo install -m 644 "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
-          sudo systemctl reload docker
-          timeout 30 bash -c 'until docker info --format "{{json .RegistryConfig.Mirrors}}" | grep -q mirror.gcr.io; do sleep 1; done'
       - name: Vulnerabilidades, configuración y secretos de las fuentes
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:

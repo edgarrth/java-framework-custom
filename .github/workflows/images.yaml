@@ -82,7 +82,8 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: matrix.recipe != ''
         with:
-          # BuildKit corre en su propio contenedor y no lee la configuración del daemon: el espejo se declara aquí.
+          # BuildKit descarga primero de mirror.gcr.io, la caché pública de Google de las imágenes de Docker Hub,
+          # y recurre a Docker Hub cuando la imagen no está en el espejo. Los digests fijados se verifican igual.
           buildkitd-config-inline: |
             [registry."docker.io"]
               mirrors = ["mirror.gcr.io"]
