@@ -78,6 +78,15 @@ jobs:
           </settings>
           EOF
           echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
+      # Docker descarga primero de mirror.gcr.io, la caché pública de Google de las imágenes de Docker Hub,
+      # y recurre a Docker Hub cuando la imagen no está en el espejo. Los digests fijados se verifican igual.
+      - name: Espejo de Docker Hub
+        run: |
+          { sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}'; } \
+            | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' > "$RUNNER_TEMP/daemon.json"
+          sudo install -m 644 "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
+          sudo systemctl reload docker
+          timeout 30 bash -c 'until docker info --format "{{json .RegistryConfig.Mirrors}}" | grep -q mirror.gcr.io; do sleep 1; done'
       # Caché propio de este job: la clave restaura el anterior aunque cambie un pom.
       - id: maven-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -150,6 +159,15 @@ jobs:
           </settings>
           EOF
           echo "MAVEN_ARGS=$MAVEN_ARGS -gs $RUNNER_TEMP/maven-central-mirror.xml" >> "$GITHUB_ENV"
+      # Docker descarga primero de mirror.gcr.io, la caché pública de Google de las imágenes de Docker Hub,
+      # y recurre a Docker Hub cuando la imagen no está en el espejo. Los digests fijados se verifican igual.
+      - name: Espejo de Docker Hub
+        run: |
+          { sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}'; } \
+            | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' > "$RUNNER_TEMP/daemon.json"
+          sudo install -m 644 "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
+          sudo systemctl reload docker
+          timeout 30 bash -c 'until docker info --format "{{json .RegistryConfig.Mirrors}}" | grep -q mirror.gcr.io; do sleep 1; done'
       # Caché propio de este job: la clave restaura el anterior aunque cambie un pom.
       - id: maven-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

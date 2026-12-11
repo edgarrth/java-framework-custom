@@ -71,6 +71,18 @@ ejecuta Maven declara, con un settings global (`-gs` en `MAVEN_ARGS`), el espejo
 Central en Google Cloud Storage como primer repositorio; Central queda de respaldo para lo que
 todavía no llega al espejo. Las descargas se verifican con los mismos checksums en ambos casos.
 
+## Imágenes de Docker Hub
+
+Los jobs que descargan o construyen imágenes (Testcontainers, Buildx, kind y los escaneos con
+imágenes de terceros) configuran `mirror.gcr.io`, la caché pública de Google de las imágenes de
+Docker Hub, como espejo del registro. El daemon de Docker lo declara en `registry-mirrors` y Buildx
+en la configuración de BuildKit, porque corre en su propio contenedor. Si una imagen no está en el
+espejo o este falla, la descarga recurre a Docker Hub. Los nombres de las imágenes no cambian en el
+repositorio y los digests fijados se verifican igual.
+
+`actionlint`, `shellcheck` y `pyflakes` no se descargan como imagen: el job de `workflows.yaml`
+instala sus binarios oficiales en versiones fijas y los verifica por SHA-256 antes de usarlos.
+
 El caché de dependencias (`~/.m2/repository`) se restaura en todas las ejecuciones, pero solo la
 rama por defecto lo guarda. Las demás ramas y los pull requests leen el de la rama por defecto sin
 ocupar espacio propio, de modo que el límite de caché del repositorio no expulsa el único caché que
