@@ -8,7 +8,9 @@ import re
 import subprocess
 import socket
 import shutil
+import threading
 import time
+from contextlib import contextmanager
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 import uuid
@@ -22,6 +24,8 @@ DEFAULTS = dict(zip(
     ("payments-ux", "payment-orders", "beneficiaries", "banking-core", "payment-process",
      "payments-history", "payment-network-gateway"),
     (f"http://localhost:{port}" for port in (8080, 8081, 8082, 8083, 8084, 8086, 8087))))
+# Intentos por pasada de ZAP cuando el destino deja de aceptar conexiones durante el escaneo.
+ATTEMPTS = 2
 
 
 def local_url(value):
@@ -47,20 +51,59 @@ def plan_failures(log):
     return [line.strip() for line in section.splitlines() if line.startswith("\t")]
 
 
+def endpoint(target):
+    url = urlsplit(target)
+    return url.hostname, url.port or (443 if url.scheme == "https" else 80)
+
+
 def wait_reachable(target, seconds=60):
     # En el clúster de CI los servicios internos llegan por kubectl port-forward, que se relanza si deja de
     # escuchar: cada pasada de ZAP espera a que el destino vuelva a aceptar conexiones.
-    url = urlsplit(target)
-    port = url.port or (443 if url.scheme == "https" else 80)
     deadline = time.monotonic() + seconds
     while True:
         try:
-            with socket.create_connection((url.hostname, port), timeout=5):
+            with socket.create_connection(endpoint(target), timeout=5):
                 return
         except OSError:
             if time.monotonic() > deadline:
                 raise ValueError("DAST target is not accepting connections") from None
             time.sleep(1)
+
+
+@contextmanager
+def watch_reachability(target, interval=0.5):
+    # ZAP no registra en el HAR ni en su log las peticiones que no logran conectar: si el destino deja de
+    # escuchar a mitad del escaneo, las reglas restantes terminan sin tráfico y la pasada parece completa.
+    # Una sonda periódica marca la pasada como inválida en cuanto una conexión es rechazada.
+    stop, lost = threading.Event(), threading.Event()
+
+    def probe():
+        while not stop.wait(interval):
+            try:
+                with socket.create_connection(endpoint(target), timeout=5):
+                    pass
+            except OSError:
+                lost.set()
+
+    thread = threading.Thread(target=probe, daemon=True)
+    thread.start()
+    try:
+        yield lost
+    finally:
+        stop.set()
+        thread.join()
+
+
+def run_while_reachable(target, run, attempts=ATTEMPTS):
+    """Solo acepta una pasada durante la cual el destino aceptó conexiones de principio a fin."""
+    for _ in range(attempts):
+        wait_reachable(target)
+        with watch_reachability(target) as lost:
+            result = run()
+        if not lost.is_set():
+            return result
+        print(f"DAST {target}: target refused connections during the scan; repeating the pass", flush=True)
+    raise ValueError("DAST target refused connections during every active scan attempt")
 
 
 def token(service, machine, budget):
@@ -115,7 +158,7 @@ def scan(service, targets, image, minutes, destination):
     private.mkdir(mode=0o700)
     budget = minutes * 60 + 180
     reviewed = filters(service, targets[service])
-    token_budget = budget * (2 if reviewed else 1)
+    token_budget = budget * (2 if reviewed else 1) * ATTEMPTS
     user, machine = token(service, False, token_budget), token(service, True, token_budget)
     contract = yaml.safe_load((ROOT / "contracts" / (service + ".yaml")).read_text())
     reference, derived = prepare(service, targets, user, machine, contract, run_id)
@@ -125,26 +168,29 @@ def scan(service, targets, image, minutes, destination):
         AXIZ_DAST_MACHINE_TOKEN=machine)
 
     def execute(directory, apply_reviews):
-        wait_reachable(targets[service])
         directory.mkdir(mode=0o700, exist_ok=True)
         (directory / "contract.yaml").write_text(yaml.safe_dump(derived, sort_keys=False))
         (directory / "plan.yaml").write_text(yaml.safe_dump(plan(service, targets[service], minutes, apply_reviews), sort_keys=False))
-        name = "axiz-dast-" + str(uuid.uuid4())
-        command = ["docker", "run", "--rm", "--name", name, "--network", "host",
-                   "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
-                   "-v", str(directory) + ":/work", "-v", str(ROOT / "dast") + ":/axiz:ro"]
-        for variable in ("AXIZ_DAST_TARGET", "AXIZ_DAST_RUN", "AXIZ_DAST_TOKEN", "AXIZ_DAST_MACHINE_TOKEN"):
-            command += ["-e", variable]
-        command += [image, "zap.sh", "-cmd", "-silent", "-host", "127.0.0.1", "-port", str(proxy_port()),
-                    "-dir", "/tmp/zap-home", "-config", "scanner.persistTemporaryMessages=true", "-autorun", "/work/plan.yaml"]
-        try:
-            with (directory / "zap.log").open("w") as log:
-                return subprocess.run(command, env=environment, stdout=log, stderr=subprocess.STDOUT,
-                                      timeout=budget, check=False)
-        except subprocess.TimeoutExpired:
-            subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, check=False)
-            raise ValueError("ZAP exceeded its bounded run time") from None
+
+        def run():
+            name = "axiz-dast-" + str(uuid.uuid4())
+            command = ["docker", "run", "--rm", "--name", name, "--network", "host",
+                       "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
+                       "-v", str(directory) + ":/work", "-v", str(ROOT / "dast") + ":/axiz:ro"]
+            for variable in ("AXIZ_DAST_TARGET", "AXIZ_DAST_RUN", "AXIZ_DAST_TOKEN", "AXIZ_DAST_MACHINE_TOKEN"):
+                command += ["-e", variable]
+            command += [image, "zap.sh", "-cmd", "-silent", "-host", "127.0.0.1", "-port", str(proxy_port()),
+                        "-dir", "/tmp/zap-home", "-config", "scanner.persistTemporaryMessages=true", "-autorun", "/work/plan.yaml"]
+            try:
+                with (directory / "zap.log").open("w") as log:
+                    return subprocess.run(command, env=environment, stdout=log, stderr=subprocess.STDOUT,
+                                          timeout=budget, check=False)
+            except subprocess.TimeoutExpired:
+                subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, check=False)
+                raise ValueError("ZAP exceeded its bounded run time") from None
+
+        return run_while_reachable(targets[service], run)
 
     started = time.time()
     if reviewed:
