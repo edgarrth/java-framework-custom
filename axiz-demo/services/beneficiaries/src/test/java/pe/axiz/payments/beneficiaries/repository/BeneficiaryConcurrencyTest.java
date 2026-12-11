@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.Timeout;
+import org.testcontainers.localstack.LocalStackContainer;
 import pe.axiz.core.api.Page;
 import pe.axiz.core.crypto.AesGcm;
 import pe.axiz.core.crypto.FieldEncryptor;
@@ -36,7 +37,6 @@ import pe.axiz.payments.beneficiaries.model.BeneficiaryPolicy;
 import pe.axiz.payments.beneficiaries.model.NewBeneficiary;
 import pe.axiz.payments.beneficiaries.service.BeneficiariesService;
 import pe.axiz.spring.dynamodb.DynamoRepositories;
-import org.testcontainers.localstack.LocalStackContainer;
 import pe.axiz.spring.test.AxizContainers;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -47,8 +47,8 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 /**
  * Dos instancias independientes del servicio, transacciones reales de Dynamo y filas cifradas
- * desacopladas. El contenedor arranca antes de la prueba: construir su imagen sin caché puede tardar
- * minutos y no forma parte del tiempo que se limita.
+ * desacopladas. El contenedor arranca antes de la prueba: construir su imagen sin caché puede
+ * tardar minutos y no forma parte del tiempo que se limita.
  */
 @Timeout(180)
 class BeneficiaryConcurrencyTest {
