@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.1.3](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.1.2...axiz-workflows-v2.1.3) (2026-12-11)
+
+
+### Fixes
+
+* corrige los hallazgos de la revisión de la estabilización del CI ([082fff6](https://github.com/edgarrth/java-framework-custom/commit/082fff6967f84a8ee30c2779c62718afc4fc6d1a))
+
+
+### Documentation
+
+* describe la verificación nativa real en lugar de pruebas dentro de la imagen nativa ([e7069fd](https://github.com/edgarrth/java-framework-custom/commit/e7069fd9482059b93ea4b8ef18961faab55d294b))
+* las reglas de ramas y revisiones describen lo que aplican los rulesets de main ([99d27bd](https://github.com/edgarrth/java-framework-custom/commit/99d27bdfb88085ab03422fbea2a98ca9ba471a61))
+* versiones vigentes en soporte y ejemplos, y release-please sin archivos eliminados ([3cb4b5e](https://github.com/edgarrth/java-framework-custom/commit/3cb4b5e2e25a91a370ef6f6b367208579e49525d))
+
 ## [2.1.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.1.1...axiz-workflows-v2.1.2) (2026-12-11)
 
 
