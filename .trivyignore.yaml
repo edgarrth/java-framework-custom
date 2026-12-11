@@ -11,31 +11,6 @@ misconfigurations:
       is host-dependent, so UID 0 is explicit; changing the UID does not remove daemon-level
       authority from a process that can control Docker. Run only on isolated development/CI
       workers. This does not suppress vulnerability scanning of Ryuk or its Go dependencies.
-  - id: KSV-0109
-    paths:
-      - axiz-demo/kind/rendered/wiremock-mappings.yaml
-    expired_at: 2027-02-12
-    statement: >-
-      Only the rendered ConfigMap/wiremock-mappings in namespace axiz-demo.
-      core-token.json deliberately returns local-core-token, a public synthetic token matched
-      by the local WireMock debit/reversal fixtures. It grants access only to these stand-ins
-      and is not a credential for any real service. Do not add actual credentials to the mappings.
-      Acceptance renders this ConfigMap into its own file; other ConfigMaps remain scanned.
-  - id: KSV-0013
-    paths:
-      - .github/gitops/tests/resources.yaml
-    expired_at: 2027-02-12
-    statement: >-
-      Deliberately invalid admission test inputs, including latest and missing digests.
-      Kyverno tests must prove rejection. These resources are never deployment manifests.
-  - id: KSV-0125
-    paths:
-      - .github/gitops/tests/resources.yaml
-      - .github/gitops/tests/ephemeral/resources.yaml
-    expired_at: 2027-02-12
-    statement: >-
-      Offline admission fixtures use reserved .test registry domains, including foreign images
-      that must be rejected. No pull or deployment is performed by the policy test harness.
   - id: KSV-0125
     paths:
       - axiz-demo/kind/deps/deps.yaml

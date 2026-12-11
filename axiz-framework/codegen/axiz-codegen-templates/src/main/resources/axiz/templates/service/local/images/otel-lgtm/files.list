@@ -11,7 +11,6 @@ collector.yaml
 datasources.yaml
 grafana-dependencies.patch
 grafana.ini
-loki-dependencies.patch
 loki.yaml
 prometheus-dependencies.patch
 prometheus.yaml

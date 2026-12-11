@@ -18,6 +18,7 @@ workflows (`axiz-workflows-vX.Y.Z`). El contrato completo está en [pipelines](d
 | `release.yaml` | Pull request de release y tags con release-please |
 | `framework-snapshot.yaml` | Uso interno del monorepo: compila el framework una vez por run y lo comparte como artefacto |
 | `framework-samples.yaml` | Uso interno del monorepo: genera los proyectos de ejemplo y los construye con el perfil quality en shards paralelos |
+| `product-scope.yaml` | Uso interno del monorepo: decide si un pull request afecta a un producto comparando el cambio con las rutas de su filtro de push |
 
 ## Workflows del monorepo
 
@@ -28,6 +29,7 @@ workflows (`axiz-workflows-vX.Y.Z`). El contrato completo está en [pipelines](d
 | `tools.yaml` | Cambios en `axiz-tools` o el framework; tag `axiz-tools-v*` | CLI, Initializr y recetas; con el tag publica artefactos, imagen y binarios nativos |
 | `demo.yaml` | Cambios en `axiz-demo` o el framework | Cada servicio con `service-build`; cobertura de capacidades |
 | `demo-deploy.yaml` | Manual | Promueve un digest atestiguado de un servicio a dev, qa o prod |
+| `java-bases.yaml` | Manual | Construye, escanea con Trivy y publica en GHCR las bases Java 25 (`java-jre` y `java-jdk`, amd64 y arm64) con su manifiesto multiplataforma atestiguado |
 | `demo-nightly.yaml` | Días hábiles | Demo completa en kind con prueba de humo y DAST, e imágenes nativas |
 | `docs.yaml` | Cada pull request; tag `axiz-docs-v*` | Referencia al día, lint y build estricto; publica en Pages con el tag |
 | `security.yaml` | Cada pull request, main y semanal | CodeQL, revisión de dependencias, Trivy sobre las fuentes y reglas Semgrep de Axiz |

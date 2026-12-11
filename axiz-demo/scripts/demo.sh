@@ -35,7 +35,6 @@ infra_ports=(5432 6379 9092 4566 8180 8089 3000 4317 4318)
 
 red() { printf '\033[31m%s\033[0m\n' "$*"; }
 green() { printf '\033[32m%s\033[0m\n' "$*"; }
-yellow() { printf '\033[33m%s\033[0m\n' "$*"; }
 # -E: las funciones heredan el trap de ERR, de modo que un fallo inesperado nunca termina el script en silencio
 trap 'red "demo.sh: unexpected failure (exit $?) at line $LINENO: $BASH_COMMAND" >&2' ERR
 

@@ -33,5 +33,4 @@ axiz.messaging.destinations.notifications: arn:aws:sns:<region>:<account>:notifi
 ## Módulos
 
 - [`axiz-messaging-sns-spring-boot-autoconfigure`](../referencia/spring/axiz-messaging-sns-spring-boot-autoconfigure.md)
-- [`axiz-core-commons`](../referencia/core/axiz-core-commons.md)
 - [`axiz-core-messaging`](../referencia/core/axiz-core-messaging.md)

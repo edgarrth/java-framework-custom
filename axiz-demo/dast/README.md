@@ -87,8 +87,18 @@ filtros. Una evidencia o ruta diferente permanece bloqueante.
 
 No se filtra la regla 6 para otros valores, parámetros, rutas, métodos o evidencias.
 La alerta 30001 de beneficiarios se corrige validando el tamaño del identificador
-antes de DynamoDB; no tiene excepción. Las pruebas nativas comprueban un Medium
-real, un filtro exacto y el rechazo de detalles de salud fuera de su alcance.
+antes de DynamoDB; no tiene excepción.
+
+`scripts/test/zap_native_probe.py` valida el digest fijado de ZAP contra un servidor de prueba:
+el gate nativo falla ante un Medium real, el filtro exacto de `/actuator/health` se aplica y una
+respuesta de salud con detalles se rechaza. Requiere Docker y se ejecuta al cambiar
+`zap-image.txt`; un argumento opcional limita la ejecución a uno de sus casos (`clean`,
+`medium-with-unrelated-filter`, `health-original-rejected`, `health-filter` o
+`health-details-rejected`).
+
+```bash
+python3 scripts/test/zap_native_probe.py
+```
 
 [Contrato oficial de filtros](https://www.zaproxy.org/docs/desktop/addons/alert-filters/automation/).
 

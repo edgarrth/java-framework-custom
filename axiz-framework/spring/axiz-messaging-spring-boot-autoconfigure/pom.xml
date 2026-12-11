@@ -27,7 +27,6 @@
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-messaging-properties</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-resilience</artifactId><version>${project.version}</version></dependency>
 
-
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-concurrent</artifactId><version>${project.version}</version></dependency>
 
     <dependency><groupId>pe.axiz</groupId><artifactId>axiz-core-context</artifactId><version>${project.version}</version></dependency>
@@ -44,11 +43,6 @@
     <dependency>
       <groupId>pe.axiz</groupId>
       <artifactId>axiz-core-messaging</artifactId>
-      <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>pe.axiz</groupId>
-      <artifactId>axiz-core-commons</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>

@@ -646,7 +646,7 @@ La CLI genera un servicio desde un contrato OpenAPI con la estructura y las capa
 elegidas, y lo mantiene alineado al contrato:
 
 ```bash
-alias axiz='java -jar axiz-tools/axiz-cli/target/axiz-cli-2.0.0-jar-with-dependencies.jar'
+alias axiz='java -jar axiz-tools/axiz-cli/target/axiz-cli-*-jar-with-dependencies.jar'
 axiz catalog archetypes
 axiz new payment-orders --archetype business --structure hexagonal \
   --persistence aurora --openapi payments.yaml -c outbox -c messaging-kafka
