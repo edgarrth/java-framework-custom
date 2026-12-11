@@ -121,7 +121,6 @@ class AsyncAwsClientsTest {
   }
 
   /** Builder real que además entrega el ejecutor de finalizaciones que recibe el SDK. */
-  @SuppressWarnings("unchecked")
   private static DynamoDbAsyncClientBuilder capturing(AtomicReference<Executor> executor) {
     var real = DynamoDbAsyncClient.builder();
     return (DynamoDbAsyncClientBuilder)
@@ -130,15 +129,9 @@ class AsyncAwsClientsTest {
             new Class<?>[] {DynamoDbAsyncClientBuilder.class},
             (proxy, method, args) -> {
               if (method.getName().equals("asyncConfiguration") && args != null) {
-                var configuration =
-                    args[0] instanceof Consumer<?> mutation
-                        ? ClientAsyncConfiguration.builder()
-                            .applyMutation((Consumer<ClientAsyncConfiguration.Builder>) mutation)
-                            .build()
-                        : (ClientAsyncConfiguration) args[0];
                 executor.set(
-                    configuration.advancedOption(
-                        SdkAdvancedAsyncClientOption.FUTURE_COMPLETION_EXECUTOR));
+                    asyncConfiguration(args[0])
+                        .advancedOption(SdkAdvancedAsyncClientOption.FUTURE_COMPLETION_EXECUTOR));
               }
               try {
                 Object result = method.invoke(real, args);
@@ -147,6 +140,20 @@ class AsyncAwsClientsTest {
                 throw failure.getCause();
               }
             });
+  }
+
+  /**
+   * La configuración que recibe {@code asyncConfiguration} en cualquiera de sus dos sobrecargas.
+   */
+  // El proxy recibe el argumento con el tipo genérico borrado. La única sobrecarga de
+  // asyncConfiguration que acepta un Consumer lo declara como
+  // Consumer<ClientAsyncConfiguration.Builder>,
+  // así que la conversión no puede fallar.
+  @SuppressWarnings("unchecked")
+  private static ClientAsyncConfiguration asyncConfiguration(Object argument) {
+    if (argument instanceof ClientAsyncConfiguration configuration) return configuration;
+    var mutation = (Consumer<ClientAsyncConfiguration.Builder>) argument;
+    return ClientAsyncConfiguration.builder().applyMutation(mutation).build();
   }
 
   private static void await(CountDownLatch latch) {
