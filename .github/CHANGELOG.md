@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.1.1...axiz-workflows-v2.1.2) (2026-12-11)
+
+
+### Fixes
+
+* **demo:** estabiliza el nightly de la demo ([1751865](https://github.com/edgarrth/java-framework-custom/commit/17518654c4878c0015ca8846154ac777cb8b3927))
+* **demo:** estabiliza el nightly de la demo (DAST de payments-history y prueba nativa de beneficiaries) ([840a649](https://github.com/edgarrth/java-framework-custom/commit/840a6492b2fd750900b5cf54ade830a46583fc3c))
+
 ## [2.1.1](https://github.com/edgarrth/java-framework-custom/compare/axiz-workflows-v2.1.0...axiz-workflows-v2.1.1) (2026-12-10)
 
 
