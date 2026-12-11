@@ -9,7 +9,7 @@ Saga de pagos.
 | Extensiones | Ninguna |
 | Stack | `servlet` |
 | Persistencia | `aurora` |
-| axiz | `2.1.1` <!-- x-release-please-version --> |
+| axiz | `2.1.2` <!-- x-release-please-version --> |
 | Paquete base | `pe.axiz.payments.process` |
 
 ## En la demo

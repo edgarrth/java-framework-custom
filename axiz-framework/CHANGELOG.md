@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.1.1...axiz-framework-v2.1.2) (2026-12-11)
+
+
+### Fixes
+
+* **build:** el wrapper de Maven extrae la distribución con jar si no hay unzip ([e2b8045](https://github.com/edgarrth/java-framework-custom/commit/e2b804516eebe1b14e550b9b65d0849f4e8da3f3))
+* **build:** el wrapper de Maven extrae la distribución con jar si no hay unzip ([d71f407](https://github.com/edgarrth/java-framework-custom/commit/d71f4079e2d7e90ffd21b8ac005c3ec74f6013f1))
+
 ## [2.1.1](https://github.com/edgarrth/java-framework-custom/compare/axiz-framework-v2.1.0...axiz-framework-v2.1.1) (2026-12-10)
 
 
