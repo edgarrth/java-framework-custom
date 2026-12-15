@@ -1,9 +1,10 @@
 {
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "urn:uuid:56d3f84c-2601-4a13-b381-1e83c892b158",
-  "author": "Axiz source review (Codex)",
+  "author": "Axiz",
   "timestamp": "2026-11-19T13:30:00Z",
-  "version": 3,
+  "last_updated": "2026-12-15T02:48:04Z",
+  "version": 4,
   "x_axiz_review_by": "2027-01-18T00:00:00Z",
   "statements": [
     {

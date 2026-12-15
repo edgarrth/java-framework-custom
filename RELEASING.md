@@ -24,7 +24,8 @@ Todo artefacto publicado lleva su atestación de procedencia de GitHub y se veri
   de su cuenta y se aplica únicamente a través de un PR. Los checks técnicos siguen siendo obligatorios.
 - **Releases inmutables:** activas en Settings > General > Releases, de modo que un tag publicado
   nunca cambia de contenido.
-- **Secret scanning:** con push protection; la revisión de dependencias y CodeQL corren en `security.yaml`.
+- GitHub protege los pushes con secret scanning. Dependabot evalúa las dependencias y
+  `security.yaml` ejecuta CodeQL.
 - **Ambientes:** `dev`, `qa` y `prod` con sus reglas de protección (revisores requeridos y ramas
   permitidas), y `github-pages` para el sitio.
 

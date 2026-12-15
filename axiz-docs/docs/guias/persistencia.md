@@ -159,4 +159,7 @@ La implementación de reservas independientes es común, pero cada capacidad y p
 
 Por ejemplo, `B=20` y un HPA de hasta 10 réplicas permiten 260 conexiones. Añadir las réplicas temporales del despliegue, otros servicios y administración antes de comparar con `max_connections`; reservar margen operativo. No sumar una reserva por cada ruta de auditoría.
 
-`axiz.sequence.pool`, `axiz.saga.pool` y `axiz.audit.pool` comparten el tipo `IndependentPoolPolicy`: `max-size=2` (rango 1–32) y `acquire-timeout=5s` (mínimo 250ms). Sobrescribir una propiedad conserva el otro default. Los recursos prestados no se cierran al apagar el contexto; Axiz cierra los pools que crea.
+`axiz.sequence.pool`, `axiz.saga.pool` y `axiz.audit.pool` comparten el tipo `IndependentPoolPolicy`.
+El tamaño predeterminado es `max-size=2` y admite valores de 1 a 32. El tiempo de espera predeterminado
+es `acquire-timeout=5s`, con un mínimo de `250ms`. Cada propiedad se configura de forma independiente.
+Al apagar el contexto, Axiz cierra los pools que creó y conserva abiertos los recursos prestados.

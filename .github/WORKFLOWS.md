@@ -81,6 +81,28 @@ pertenece a las actualizaciones rutinarias de versión, deshabilitadas en la ent
 Las plantillas de servicios, librerías y starters incluyen `.github/dependabot.yml`. Cada repositorio
 generado activa las dos opciones de Dependabot en su propia configuración de GitHub.
 
+### Resolución y publicación del grafo Maven
+
+1. `framework / install` instala el framework del mismo commit y guarda el repositorio Maven local
+   de Axiz como artefacto de la ejecución.
+2. `resolve` ejecuta `dependency:tree` con el perfil `quality` para cada reactor. Maven guarda
+   `target/dependency-tree.json` por módulo y `maven-dependency-snapshot.py` genera un JSON por
+   reactor. El JSON registra el POM de origen, las versiones resueltas y las relaciones directas y
+   transitivas.
+3. `submit` envía los tres JSON a la API de Dependency Submission con el `GITHUB_TOKEN` del job
+   y el permiso `contents: write`. Este job se ejecuta desde `main`.
+
+### Verificación del flujo
+
+1. En **Settings → Advanced Security**, confirma que **Dependabot alerts** y **Dependabot security
+   updates** estén habilitados.
+2. En **Actions → maven-dependency-graph**, ejecuta **Run workflow** y selecciona `main`. Comprueba
+   que la instalación del framework y los tres jobs `resolve` terminen correctamente.
+3. Abre el log de `submit` y comprueba que la API devuelva `SUCCESS` para cada reactor. Consulta el
+   inventario en **Insights → Dependency graph** y las alertas en **Security → Dependabot**.
+4. Si hay un PR de seguridad abierto, comprueba que apunte a `main`, esté vinculado a su alerta y
+   ejecute los checks requeridos del repositorio.
+
 ## Otros archivos
 
 - `dependabot.yml`: configuración de los PR de seguridad Maven del monorepo.

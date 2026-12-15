@@ -10,6 +10,9 @@ seguridad OAuth2, errores RFC 9457, dinero exacto, enmascaramiento de datos sens
 encadenada, outbox e inbox, idempotencia, locks, sagas, observabilidad y reglas de arquitectura
 que se verifican en cada build.
 
+Para probar el flujo de pagos, empieza en [Requisitos](#requisitos) y sigue la
+[ejecución de la demo](#ejecución-de-la-demo).
+
 ## Caso de uso de la demo
 
 La demo `axiz-demo` implementa un procesador de pagos inmediatos. Un cliente registra
@@ -24,6 +27,111 @@ sobre Kafka publicados mediante outbox transaccional, consumo idempotente con in
 orquestada con compensaciones y recuperación, integraciones REST y SOAP con sistemas externos
 simulados, y un modelo de lectura reactivo sobre R2DBC. Todos los nombres, cuentas y datos son
 ficticios.
+
+## Arquitectura general
+
+```mermaid
+flowchart TB
+  subgraph build["Framework y generación"]
+    platform["Parents Maven y BOM"]
+    framework["Core, adaptadores, kits, Spring y extensiones"]
+    quality["Reglas de calidad y arquitectura"]
+    contracts["Contratos OpenAPI y AsyncAPI"]
+    tools["CLI axiz e Initializr"]
+    services["Servicios generados"]
+    platform --> framework
+    quality -.->|Verifica| framework
+    contracts --> tools
+    framework --> tools
+    tools --> services
+    framework --> services
+  end
+
+  subgraph delivery["Integración y despliegue"]
+    ci["GitHub Actions: Maven, Jib y Helm"]
+    releases["Release Please"]
+    repo_graph["Grafo de dependencias de GitHub"]
+    dependabot["Dependabot"]
+    packages["GitHub Packages y GHCR"]
+    gitops["GitOps con Argo CD y Kyverno"]
+    pages["Documentación en GitHub Pages"]
+    releases -->|Tags de versión| ci
+    ci -->|Árboles Maven de main| repo_graph
+    repo_graph --> dependabot
+    ci -->|JAR, imágenes y charts| packages
+    packages -->|Imágenes y charts| gitops
+    ci -->|Actualiza el digest| gitops
+    ci -->|Sitio MkDocs| pages
+  end
+
+  subgraph demo["Servicios de la demo de pagos"]
+    ux["payments-ux"]
+    beneficiaries["beneficiaries"]
+    orders["payment-orders"]
+    process["payment-process"]
+    core["banking-core"]
+    gateway["payment-network-gateway"]
+    notify["notifications-processor"]
+    history["payments-history"]
+    batch["settlement-batch"]
+    ux --> beneficiaries & orders
+    process --> orders & core & gateway
+  end
+
+  subgraph infrastructure["Infraestructura e integraciones"]
+    identity["OAuth2/OIDC: Keycloak en local"]
+    sql["PostgreSQL / Aurora"]
+    dynamodb["DynamoDB"]
+    redis["Valkey / Redis"]
+    kafka["Kafka / MSK"]
+    queue["SQS"]
+    sns["SNS"]
+    storage["S3"]
+    core_system["Core bancario simulado"]
+    network["Red interbancaria simulada"]
+    telemetry["OpenTelemetry / Grafana LGTM"]
+  end
+
+  client["Cliente web o móvil"]
+  client --> ux
+  client -->|Historial| history
+  identity -->|Tokens| client
+  framework & services --> ci
+  services -.->|Ejemplos de uso| demo
+  gitops -.->|Despliegue en Kubernetes| demo
+  orders -->|Outbox| kafka
+  kafka --> process & history & notify
+  core -->|REST y SOAP| core_system
+  gateway -->|Transferencia| network
+  core & gateway -->|Auditoría| queue
+  queue --> notify
+  notify --> sns & storage
+  network -->|Archivo de liquidación| storage
+  storage --> batch
+  batch -->|Resumen| storage
+  orders & process & history & batch --> sql
+  beneficiaries & notify --> dynamodb
+  ux & core & gateway --> redis
+  demo -.->|OTLP| telemetry
+```
+
+Docker Compose reproduce la infraestructura de la demo en local con PostgreSQL, Kafka, Valkey,
+LocalStack y WireMock. Los diagramas de [capas del framework](#capas-del-framework) y de
+[arquitectura de la demo](#arquitectura-de-la-demo) detallan el código y el flujo de pagos.
+
+## Proyectos del repositorio
+
+| Proyecto | Contenido |
+|---|---|
+| [axiz-framework](axiz-framework/README.md) | Librerías del framework organizadas en módulos Maven y capas |
+| [axiz-tools](axiz-tools/README.md) | CLI `axiz`, Initializr web y recetas OpenRewrite que mantienen los servicios alineados |
+| [axiz-demo](axiz-demo/README.md) | Nueve servicios de pagos, contratos, infraestructura local, scripts de prueba y despliegue |
+| [axiz-docs](axiz-docs/README.md) | Guías, catálogo de capacidades y referencia de módulos publicados con MkDocs |
+| [.github](.github/WORKFLOWS.md) | Workflows de build, publicación y despliegue, acciones reutilizables y políticas de seguridad |
+
+El framework, las herramientas y la demo tienen su propio wrapper Maven. El framework, las
+herramientas, los workflows y el sitio de documentación se versionan de forma independiente.
+Consulta el [flujo de publicación](RELEASING.md) para ver cómo se libera cada componente.
 
 ## Tecnologías principales
 
@@ -43,19 +151,6 @@ ficticios.
 | Testcontainers | Pruebas de integración contra la infraestructura real en contenedores |
 | Jib, Docker Compose, kind y Helm | Imágenes, ejecución local y despliegue en Kubernetes |
 | ArchUnit, Error Prone, NullAway, SpotBugs, PIT y JaCoCo | Reglas de arquitectura, análisis estático, mutación y cobertura |
-
-## Proyectos del repositorio
-
-| Proyecto | Contenido |
-|---|---|
-| [axiz-framework](axiz-framework/README.md) | Librerías del framework: módulos con responsabilidades explícitas Maven organizados en capas |
-| [axiz-tools](axiz-tools/README.md) | CLI `axiz`, Initializr web y recetas OpenRewrite que mantienen los servicios alineados |
-| [axiz-demo](axiz-demo/README.md) | Nueve servicios de pagos, contratos, infraestructura local, scripts de prueba y despliegue |
-| [axiz-docs](axiz-docs/README.md) | Guías, catálogo de capacidades y referencia de módulos publicados con MkDocs |
-| [.github](.github/WORKFLOWS.md) | Workflows de build, publicación y despliegue, acciones reutilizables y políticas de seguridad |
-
-Cada proyecto tiene su propio wrapper Maven y se versiona de forma independiente. La
-publicación de versiones se describe en [RELEASING.md](RELEASING.md).
 
 ## Capas del framework
 
@@ -155,98 +250,6 @@ tras una caída nunca duplican un efecto.
 | `transfer` | Se envía la transferencia a la red (paso pivote) | Ninguna |
 | `complete` | La orden pasa a COMPLETED | Ninguna; la liquidación concilia un cierre pendiente |
 
-## Estructura del repositorio
-
-```text
-.
-├── axiz-framework/          librerías del framework
-│   ├── platform/            parents, BOM y versiones
-│   ├── core/                contratos y algoritmos en Java puro
-│   ├── adapters/            implementaciones tecnológicas de los puertos
-│   ├── kits/                APIs de persistencia
-│   ├── spring/              autoconfiguraciones y starters por capacidad
-│   ├── structures/          estructuras de servicio
-│   ├── extensions/          CQRS
-│   ├── codegen/             motor, catálogos y plantillas
-│   ├── quality/             reglas de arquitectura y soporte de pruebas
-│   └── docs/api/            inventario de la API pública
-├── axiz-tools/              CLI, Initializr y recetas OpenRewrite
-├── axiz-demo/
-│   ├── contracts/           OpenAPI de cada servicio, AsyncAPI de eventos y sistemas externos
-│   ├── services/            los nueve servicios
-│   ├── examples/            variantes de proveedores que la demo no necesita
-│   ├── coverage/            verificación de que la demo usa todas las capacidades
-│   ├── local/               infraestructura y aplicaciones en Docker Compose
-│   ├── kind/                despliegue en un clúster kind
-│   ├── bruno/               colección de peticiones para Bruno
-│   └── scripts/             arranque, pruebas y escaneo de seguridad
-├── axiz-docs/               sitio de documentación
-├── scripts/build.sh         compilación de todos los proyectos
-└── .github/                 workflows, acciones y políticas
-```
-
-## Código principal
-
-En el framework, los puntos de entrada más relevantes son:
-
-- `pe.axiz.core.money.Money`: importe exacto con moneda; rechaza escalas inválidas y obliga a
-  declarar el redondeo.
-- `pe.axiz.core.saga.SagaDefinition` y `SagaOrchestrator`: definición de pasos con acción,
-  verificación y compensación; persisten el estado y distinguen un fallo definitivo de uno
-  incierto antes de compensar.
-- `pe.axiz.core.outbox.OutboxRelay` e `pe.axiz.core.inbox`: publicación al menos una vez desde
-  la transacción de negocio y deduplicación en el consumidor.
-- `pe.axiz.core.sensitive.SensitiveKeys` y `PanDetector`: clasificación de campos sensibles y
-  detección de números de tarjeta en logs, auditoría y respuestas.
-- `pe.axiz.core.errors.Failures`: descripción de fallos por tipo y origen, sin mensajes que
-  puedan contener datos.
-- `pe.axiz.spring.security.AxizSecurityAutoConfiguration`: emisores confiables, audiencias,
-  autorización previa al binding y límites de tasa.
-- `pe.axiz.codegen.ContractSync` y `OpenApiLinter`: sincronización del código con el contrato y
-  reglas del contrato (montos exactos, objetos cerrados, cadenas acotadas, acceso explícito).
-
-En la demo, el recorrido del pago se sigue en estas clases:
-
-| Clase | Servicio | Función |
-|---|---|---|
-| `PaymentsComposition` | payments-ux | Valida el beneficiario del cliente y registra la orden con el token del usuario |
-| `CreatePaymentOrderHandler` | payment-orders | Aplica límites y calendario, numera la operación y publica el evento por outbox |
-| `PaymentOrderCreatedHandler` | payment-process | Consume el evento y arranca la saga |
-| `PaymentSaga` | payment-process | Define los pasos, verificaciones y compensaciones del pago |
-| `SagaRecoveryJob` | payment-process | Reanuda sagas interrumpidas bajo ShedLock |
-| `DebitAccountUseCase` | banking-core | Debita con lock por cuenta y traduce los errores del core |
-| `PaymentOrderStatusChangedHandler` | payments-history | Proyecta cada cambio de estado en el modelo de lectura |
-| `PaymentNotificationHandler` | notifications-processor | Notifica al cliente con su contacto cifrado |
-
-## Endpoints de la demo
-
-Los endpoints se listan en el orden en que participan en el flujo de pago. Los servicios
-validan tokens de Keycloak (realm `axiz`); los endpoints de servicio a servicio exigen el scope
-`payments:process`, que solo tienen las cuentas de servicio.
-
-| Orden | Método y ruta | Servicio | Descripción funcional | Descripción técnica |
-|---|---|---|---|---|
-| 1 | `POST /v1/customers/{customerId}/beneficiaries` | beneficiaries | Registra un beneficiario frecuente | Escritura condicional en DynamoDB, `Idempotency-Key` obligatoria |
-| 2 | `GET /v1/customers/{customerId}/beneficiaries` | beneficiaries | Lista los beneficiarios del cliente | Paginación por cursor autenticado y ligado a la consulta |
-| 3 | `GET /v1/customers/{customerId}/beneficiaries/{beneficiaryId}` | beneficiaries | Consulta un beneficiario | Lectura fuertemente consistente |
-| 4 | `PUT /v1/customers/{customerId}/beneficiaries/{beneficiaryId}` | beneficiaries | Cambia el alias | Bloqueo optimista por versión |
-| 5 | `DELETE /v1/customers/{customerId}/beneficiaries/{beneficiaryId}` | beneficiaries | Elimina un beneficiario | Borrado lógico |
-| 6 | `GET /v1/beneficiaries` | payments-ux | Beneficiarios del cliente autenticado | Composición reactiva, datos enmascarados |
-| 7 | `POST /v1/payments` | payments-ux | Paga a un beneficiario | Token relay, idempotencia en Redis, traducción de errores |
-| 8 | `GET /v1/payments/{paymentId}` | payments-ux | Estado del pago con su beneficiario | Composición con partes opcionales |
-| 9 | `POST /v1/payment-orders` | payment-orders | Registra una orden de pago | JPA, secuencia diaria, cifrado con índice ciego, outbox |
-| 10 | `GET /v1/payment-orders` | payment-orders | Órdenes de un cliente | Bus de consultas CQRS, paginación por página |
-| 11 | `GET /v1/payment-orders/{orderId}` | payment-orders | Consulta una orden | Autorización por propietario (404 para otros) |
-| 12 | `POST /v1/payment-orders/{orderId}/status` | payment-orders | Cambia el estado de la orden | Solo cuentas de servicio; transición validada en el dominio |
-| 13 | `POST /v1/payment-processes` | payment-process | Inicia la saga de una orden | Saga persistida con compensaciones |
-| 14 | `GET /v1/payment-processes/{processId}` | payment-process | Estado de la saga | Estado y paso fallido |
-| 15 | `POST /v1/debits` | banking-core | Debita la cuenta del titular | Cliente REST con client credentials, lock por cuenta, auditoría a SQS |
-| 16 | `POST /v1/debits/{movementId}/reversal` | banking-core | Revierte un débito | Compensación idempotente |
-| 17 | `POST /v1/credits` | banking-core | Abona en la cuenta | Cliente SOAP con WS-Security |
-| 18 | `POST /v1/transfers` | payment-network-gateway | Envía la transferencia interbancaria | API key desde secretos, idempotencia en Redis |
-| 19 | `GET /v1/payments/{paymentId}` | payments-history | Estado proyectado del pago | Lectura reactiva en R2DBC |
-| 20 | `GET /v1/customers/{customerId}/payments` | payments-history | Historial del cliente | Orden por último cambio |
-
 ## Requisitos
 
 El repositorio se ejecuta en Fedora sobre WSL 2 con Docker activo. Los paquetes se instalan con:
@@ -327,6 +330,35 @@ imágenes se publican en Docker local como `axiz/<servicio>:local`.
 | Keycloak | <http://localhost:8180> (admin `admin` / `local-only`) |
 | Grafana | <http://localhost:3000>, tableros de servicios, pagos, mensajería y dependencias |
 | WireMock | <http://localhost:8089/__admin/mappings> |
+
+## Endpoints de la demo
+
+Los endpoints se listan en el orden en que participan en el flujo de pago. Los servicios
+validan tokens de Keycloak (realm `axiz`); los endpoints de servicio a servicio exigen el scope
+`payments:process`, que solo tienen las cuentas de servicio.
+
+| Orden | Método y ruta | Servicio | Descripción funcional | Descripción técnica |
+|---|---|---|---|---|
+| 1 | `POST /v1/customers/{customerId}/beneficiaries` | beneficiaries | Registra un beneficiario frecuente | Escritura condicional en DynamoDB, `Idempotency-Key` obligatoria |
+| 2 | `GET /v1/customers/{customerId}/beneficiaries` | beneficiaries | Lista los beneficiarios del cliente | Paginación por cursor autenticado y ligado a la consulta |
+| 3 | `GET /v1/customers/{customerId}/beneficiaries/{beneficiaryId}` | beneficiaries | Consulta un beneficiario | Lectura fuertemente consistente |
+| 4 | `PUT /v1/customers/{customerId}/beneficiaries/{beneficiaryId}` | beneficiaries | Cambia el alias | Bloqueo optimista por versión |
+| 5 | `DELETE /v1/customers/{customerId}/beneficiaries/{beneficiaryId}` | beneficiaries | Elimina un beneficiario | Borrado lógico |
+| 6 | `GET /v1/beneficiaries` | payments-ux | Beneficiarios del cliente autenticado | Composición reactiva, datos enmascarados |
+| 7 | `POST /v1/payments` | payments-ux | Paga a un beneficiario | Token relay, idempotencia en Redis, traducción de errores |
+| 8 | `GET /v1/payments/{paymentId}` | payments-ux | Estado del pago con su beneficiario | Composición con partes opcionales |
+| 9 | `POST /v1/payment-orders` | payment-orders | Registra una orden de pago | JPA, secuencia diaria, cifrado con índice ciego, outbox |
+| 10 | `GET /v1/payment-orders` | payment-orders | Órdenes de un cliente | Bus de consultas CQRS, paginación por página |
+| 11 | `GET /v1/payment-orders/{orderId}` | payment-orders | Consulta una orden | Autorización por propietario (404 para otros) |
+| 12 | `POST /v1/payment-orders/{orderId}/status` | payment-orders | Cambia el estado de la orden | Solo cuentas de servicio; transición validada en el dominio |
+| 13 | `POST /v1/payment-processes` | payment-process | Inicia la saga de una orden | Saga persistida con compensaciones |
+| 14 | `GET /v1/payment-processes/{processId}` | payment-process | Estado de la saga | Estado y paso fallido |
+| 15 | `POST /v1/debits` | banking-core | Debita la cuenta del titular | Cliente REST con client credentials, lock por cuenta, auditoría a SQS |
+| 16 | `POST /v1/debits/{movementId}/reversal` | banking-core | Revierte un débito | Compensación idempotente |
+| 17 | `POST /v1/credits` | banking-core | Abona en la cuenta | Cliente SOAP con WS-Security |
+| 18 | `POST /v1/transfers` | payment-network-gateway | Envía la transferencia interbancaria | API key desde secretos, idempotencia en Redis |
+| 19 | `GET /v1/payments/{paymentId}` | payments-history | Estado proyectado del pago | Lectura reactiva en R2DBC |
+| 20 | `GET /v1/customers/{customerId}/payments` | payments-history | Historial del cliente | Orden por último cambio |
 
 ## Pruebas con curl
 
@@ -657,6 +689,87 @@ axiz doctor
 
 `axiz new -i` pregunta los parámetros de forma interactiva. El Initializr web usa el mismo motor
 y valida las mismas combinaciones del [catálogo](axiz-docs/docs/arquetipos/catalogo.md).
+
+## Seguridad de dependencias
+
+En **Settings → Advanced Security**, **Dependabot alerts** evalúa las dependencias de `main`
+cuando cambia el grafo o aparece un nuevo aviso de seguridad. **Dependabot security updates**
+intenta abrir un PR para cada alerta con una corrección aplicable. Los PR pasan por las pruebas y
+la revisión habituales. Las alertas se consultan en **Security → Dependabot**.
+
+Cuando cambian los POM en `main`, el [workflow del grafo Maven](.github/workflows/maven-dependency-graph.yaml)
+envía a GitHub las dependencias directas y transitivas resueltas del framework, la demo y las
+herramientas. [`.github/dependabot.yml`](.github/dependabot.yml) configura las rutas Maven y
+desactiva los PR rutinarios de versión.
+
+Para verificar el grafo, ejecuta **Actions → maven-dependency-graph → Run workflow** desde `main`.
+Comprueba que `submit` termine correctamente y consulta el inventario en **Insights → Dependency
+graph**. Los archivos que genera cada job y los pasos de verificación están en la
+[guía de workflows](.github/WORKFLOWS.md#actualizaciones-de-seguridad-de-dependencias). La
+[política de seguridad](.github/SECURITY.md) describe cómo revisar y atender las alertas.
+
+## Estructura del repositorio
+
+```text
+.
+├── axiz-framework/          librerías del framework
+│   ├── platform/            parents, BOM y versiones
+│   ├── core/                contratos y algoritmos en Java puro
+│   ├── adapters/            implementaciones tecnológicas de los puertos
+│   ├── kits/                APIs de persistencia
+│   ├── spring/              autoconfiguraciones y starters por capacidad
+│   ├── structures/          estructuras de servicio
+│   ├── extensions/          CQRS
+│   ├── codegen/             motor, catálogos y plantillas
+│   ├── quality/             reglas de arquitectura y soporte de pruebas
+│   └── docs/api/            inventario de la API pública
+├── axiz-tools/              CLI, Initializr y recetas OpenRewrite
+├── axiz-demo/
+│   ├── contracts/           OpenAPI de cada servicio, AsyncAPI de eventos y sistemas externos
+│   ├── services/            los nueve servicios
+│   ├── examples/            variantes de proveedores que la demo no necesita
+│   ├── coverage/            verificación de que la demo usa todas las capacidades
+│   ├── local/               infraestructura y aplicaciones en Docker Compose
+│   ├── kind/                despliegue en un clúster kind
+│   ├── bruno/               colección de peticiones para Bruno
+│   └── scripts/             arranque, pruebas y escaneo de seguridad
+├── axiz-docs/               sitio de documentación
+├── scripts/build.sh         compilación de todos los proyectos
+└── .github/                 workflows, acciones y políticas
+```
+
+## Código principal
+
+En el framework, los puntos de entrada más relevantes son:
+
+- `pe.axiz.core.money.Money`: importe exacto con moneda; rechaza escalas inválidas y obliga a
+  declarar el redondeo.
+- `pe.axiz.core.saga.SagaDefinition` y `SagaOrchestrator`: definición de pasos con acción,
+  verificación y compensación; persisten el estado y distinguen un fallo definitivo de uno
+  incierto antes de compensar.
+- `pe.axiz.core.outbox.OutboxRelay` e `pe.axiz.core.inbox`: publicación al menos una vez desde
+  la transacción de negocio y deduplicación en el consumidor.
+- `pe.axiz.core.sensitive.SensitiveKeys` y `PanDetector`: clasificación de campos sensibles y
+  detección de números de tarjeta en logs, auditoría y respuestas.
+- `pe.axiz.core.errors.Failures`: descripción de fallos por tipo y origen, sin mensajes que
+  puedan contener datos.
+- `pe.axiz.spring.security.AxizSecurityAutoConfiguration`: emisores confiables, audiencias,
+  autorización previa al binding y límites de tasa.
+- `pe.axiz.codegen.ContractSync` y `OpenApiLinter`: sincronización del código con el contrato y
+  reglas del contrato (montos exactos, objetos cerrados, cadenas acotadas, acceso explícito).
+
+En la demo, el recorrido del pago se sigue en estas clases:
+
+| Clase | Servicio | Función |
+|---|---|---|
+| `PaymentsComposition` | payments-ux | Valida el beneficiario del cliente y registra la orden con el token del usuario |
+| `CreatePaymentOrderHandler` | payment-orders | Aplica límites y calendario, numera la operación y publica el evento por outbox |
+| `PaymentOrderCreatedHandler` | payment-process | Consume el evento y arranca la saga |
+| `PaymentSaga` | payment-process | Define los pasos, verificaciones y compensaciones del pago |
+| `SagaRecoveryJob` | payment-process | Reanuda sagas interrumpidas bajo ShedLock |
+| `DebitAccountUseCase` | banking-core | Debita con lock por cuenta y traduce los errores del core |
+| `PaymentOrderStatusChangedHandler` | payments-history | Proyecta cada cambio de estado en el modelo de lectura |
+| `PaymentNotificationHandler` | notifications-processor | Notifica al cliente con su contacto cifrado |
 
 ## Documentación
 
