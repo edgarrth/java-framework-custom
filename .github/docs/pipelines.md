@@ -29,13 +29,12 @@ Un cambio incompatible intencional se acepta de forma explícita en
 `src/main/openapi/breaking-changes.txt`, junto al contrato: una línea por cambio con el método,
 la ruta y el texto que reporta oasdiff. El archivo pasa por la revisión del code owner, y los
 contratos nunca se suben a servicios externos. Además, valida el chart para cada
-`values*.yaml` (`helm lint --strict` y kubeconform) y escanea el SBOM del grafo de dependencias
-resuelto con Trivy. Una vulnerabilidad MEDIUM, HIGH o CRITICAL rompe el build. Las excepciones
-se declaran en `.trivyignore.yaml` con fecha de vencimiento y justificación, y las revisa el
-code owner.
+`values*.yaml` (`helm lint --strict` y kubeconform). Dependabot evalúa las librerías Maven y
+propone los PR de seguridad desde la configuración de cada repositorio.
 
 El job `publish` construye la imagen con Jib directamente en `ghcr.io/<owner>/<service>`,
-etiquetada con el commit y la versión, y la escanea por digest. Luego publica dos atestaciones
+etiquetada con el commit y la versión, y analiza por digest los paquetes del sistema operativo.
+Una vulnerabilidad MEDIUM, HIGH o CRITICAL en esos paquetes rompe el job. Luego publica dos atestaciones
 en el registro: la procedencia SLSA (`actions/attest-build-provenance`) y el SBOM CycloneDX
 (`actions/attest-sbom`). El chart se publica en `oci://ghcr.io/<owner>/charts/<service>` con la
 versión del POM. Las salidas `image`, `digest`, `chart` y `version` alimentan el despliegue.
@@ -53,7 +52,7 @@ mutation testing y lo dejen para la rama principal y los tags, el llamador pasa:
       mutation-testing: ${{ github.event_name != 'pull_request' }}
 ```
 
-El resto del perfil `quality` (pruebas, cobertura, análisis estático y SBOM) sigue igual en todos
+El resto del perfil `quality` (pruebas, cobertura y análisis estático) sigue igual en todos
 los eventos.
 
 ## Artefactos Maven del mismo run
@@ -104,11 +103,10 @@ instala sus binarios oficiales en versiones fijas y los verifica por SHA-256 ant
 | `cache-key` | vacío | Distingue el caché de dependencias de varias llamadas sobre el mismo proyecto |
 | `maven-threads` | vacío | Módulos en paralelo (`-T`), por ejemplo `1C` |
 | `mutation-testing` | `true` | Ejecuta PIT; los pull requests pueden omitirlo y dejarlo para la rama principal, los tags y las verificaciones nocturnas |
-| `scan-dependencies` | `true` | Escanea el SBOM del proyecto completo |
 | `verify` | `true` | Ejecuta la verificación; se omite al publicar lo que ya verificó otra llamada |
 | `publish` | `false` | Despliega en GitHub Packages |
 
-`verify` compila con el perfil `quality` y escanea el SBOM con Trivy. Con `modules`, varias llamadas
+`verify` compila con el perfil `quality` y ejecuta las pruebas. Con `modules`, varias llamadas
 en una matriz reparten un proyecto grande en jobs paralelos; los módulos que no forman parte de la
 selección se resuelven del repositorio local, por ejemplo desde `maven-artifact`. `publish` ejecuta
 `mvn -Prelease deploy` hacia GitHub Packages y atestigua la procedencia de cada jar.

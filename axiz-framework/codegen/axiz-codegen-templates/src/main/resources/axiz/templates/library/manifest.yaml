@@ -14,7 +14,7 @@ files:
   - {template: /service/static/gitleaks.toml, path: .gitleaks.toml, binary: true}
   - {template: /service/static/semgrepignore, path: .semgrepignore, binary: true}
   - {template: /service/static/pre-commit-config.yaml, path: .pre-commit-config.yaml, binary: true}
-  - {template: /service/static/renovate.json, path: renovate.json, binary: true}
+  - {template: /service/static/dependabot.yml, path: .github/dependabot.yml, binary: true}
   - {template: /service/static/pull_request_template.md, path: .github/pull_request_template.md, binary: true}
   - {template: /service/static/CODEOWNERS, path: .github/CODEOWNERS, binary: true}
   - {template: ci.yaml.mustache, path: .github/workflows/ci.yaml}

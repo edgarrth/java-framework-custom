@@ -20,7 +20,7 @@ files:
   - {template: static/gitleaks.toml, path: .gitleaks.toml, binary: true}
   - {template: static/semgrepignore, path: .semgrepignore, binary: true}
   - {template: /service/static/pre-commit-config.yaml, path: .pre-commit-config.yaml, binary: true}
-  - {template: static/renovate.json, path: renovate.json, binary: true}
+  - {template: static/dependabot.yml, path: .github/dependabot.yml, binary: true}
   - {template: static/pull_request_template.md, path: .github/pull_request_template.md, binary: true}
   - {template: static/CODEOWNERS, path: .github/CODEOWNERS, binary: true}
   - {template: github/ci.yaml.mustache, path: .github/workflows/ci.yaml}

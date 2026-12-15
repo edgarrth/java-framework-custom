@@ -64,10 +64,11 @@ externos), luego el framework y después las herramientas y la documentación.
 
 ## Mantenimiento de versiones
 
-Renovate mantiene las dependencias con `renovate.json`: agrupa plugins y librerías de prueba,
-fija las acciones por SHA con el comentario de su versión y las imágenes por digest. Los
-servicios generados usan el preset `.github/renovate/service.json`, que solo actualiza el parent
-de Axiz. Las referencias del monorepo a sí mismo las mueve release-please, no Renovate.
+Dependabot abre PR de seguridad a partir del grafo de GitHub, que el monorepo actualiza con los
+tres reactores Maven. El cambio en el POM pasa por las pruebas y la revisión habitual. Los
+repositorios generados llevan `.github/dependabot.yml` y habilitan las alertas y las correcciones
+en su configuración de GitHub. Release-please mueve las referencias del monorepo a sus versiones
+publicadas. Las acciones se fijan por SHA y las imágenes por tag y digest.
 
 ## Bases Java para Jib
 

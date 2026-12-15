@@ -2,7 +2,7 @@
 <!--
   axiz-dependencies: versiones de terceros gobernadas por la plataforma (BOM, importado, no heredado).
   El orden importa: el primer BOM importado prevalece para un artefacto dado.
-  Renovate mantiene estas versiones al día (ver renovate.json).
+  Dependabot propone las correcciones de seguridad que puede aplicar a los POM.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>

@@ -11,6 +11,10 @@ control aplica cuando no existe una corrección en el origen. El componente afec
 reemplaza o se elimina, y se conserva un escaneo nuevo y completo antes de publicar. Una severidad
 desconocida, un reporte ausente o un escáner fallido no es un resultado limpio.
 
+Dependabot evalúa las dependencias de la rama por defecto. Al revisar un merge o una publicación,
+el responsable comprueba las alertas abiertas que afecten al artefacto y confirma la corrección en
+el grafo. El control automático de imágenes se ejecuta sobre el digest del artefacto.
+
 Los plazos de respuesta de abajo rigen la gestión de incidentes; no autorizan publicar un artefacto
 afectado. Las aceptaciones de riesgo previas, las mitigaciones y la aprobación del propietario no
 pueden eximir de este control. Esos registros se conservan para trazabilidad sin usarlos para suprimir
@@ -45,7 +49,8 @@ No se abre un issue público, un pull request ni un hilo de chat por una vulnera
    cuando se incorpora otro mantenedor autorizado. La aceptación no puede eximir del control de release
    anterior ni de los requisitos externos obligatorios.
 3. Los servicios que dependen de una versión afectada se identifican a partir de los SBOM y se les
-   notifica con el camino de actualización. Renovate abre los pull requests de actualización.
+   notifica con el camino de actualización. Dependabot intenta abrir los pull requests de seguridad
+   cuando el aviso está en la base de GitHub y encuentra una versión corregida aplicable.
 4. El aviso se publica para la organización interna cuando la corrección está disponible (divulgación
    coordinada). Los detalles bajo embargo se comparten solo con las personas que los necesitan.
 
@@ -58,6 +63,7 @@ No se abre un issue público, un pull request ni un hilo de chat por una vulnera
 - `axiz-demo`: `services/*/src/main/java/**/security` y `deploy/`.
 - `.github`: `workflows/`, `actions/` y `gitops/policies/`.
 
-Las vulnerabilidades de dependencias se siguen de forma automática (Trivy sobre el SBOM, dependency
-review en los pull requests, actualizaciones de seguridad de Renovate fuera del calendario semanal);
-se reportan aquí solo cuando el propio framework las hace explotables.
+Las vulnerabilidades en librerías se siguen en **Security → Dependabot**. GitHub evalúa el grafo
+cuando cambia un manifiesto de la rama por defecto o se incorpora un aviso a su base. El workflow
+`maven-dependency-graph.yaml` publica el árbol Maven resuelto desde `main`. Las vulnerabilidades de
+una dependencia se reportan mediante esta política cuando el propio framework las hace explotables.

@@ -4,5 +4,4 @@
 /.github/                 @edgarrth
 /trivy.yaml               @edgarrth
 /.trivyignore.yaml        @edgarrth
-/renovate.json            @edgarrth
 /release-please-config.json @edgarrth

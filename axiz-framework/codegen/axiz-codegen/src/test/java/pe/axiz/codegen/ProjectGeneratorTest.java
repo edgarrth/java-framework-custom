@@ -281,6 +281,7 @@ class ProjectGeneratorTest {
     assertTrue(p.text("mvnw").startsWith("#!/bin/sh"), "Maven wrapper included");
     assertTrue(p.text(".mvn/wrapper/maven-wrapper.properties").contains("distributionUrl="));
     assertTrue(p.text(".mvn/jvm.config").contains("jdk.compiler"), "Error Prone needs the exports");
+    assertTrue(p.text(".github/dependabot.yml").contains("open-pull-requests-limit: 0"));
     String ci = p.text(".github/workflows/ci.yaml");
     assertTrue(ci.contains("service: orders"), ci);
     assertTrue(ci.contains("service-build.yaml@" + WORKFLOWS), ci);
@@ -677,6 +678,7 @@ class ProjectGeneratorTest {
         generator.generate(
             Fixtures.request("library", Structure.NONE, Stack.SERVLET, "none", List.of()));
     assertTrue(lib.text("pom.xml").contains("<artifactId>axiz-parent-core</artifactId>"));
+    assertTrue(lib.text(".github/dependabot.yml").contains("open-pull-requests-limit: 0"));
     String libCi = lib.text(".github/workflows/ci.yaml");
     assertTrue(libCi.contains("lib-build.yaml@" + WORKFLOWS), libCi);
     assertTrue(libCi.contains("publish: ${{ startsWith(github.ref, 'refs/tags/v') }}"), libCi);
@@ -709,6 +711,7 @@ class ProjectGeneratorTest {
             .extensions(List.of())
             .build();
     GeneratedProject s = generator.generate(starter);
+    assertEquals(lib.text(".github/dependabot.yml"), s.text(".github/dependabot.yml"));
     // un starter se publica con su tag, igual que una librería
     assertTrue(s.text(".github/workflows/ci.yaml").contains("lib-build.yaml@" + WORKFLOWS));
     assertFalse(s.files().containsKey(".github/workflows/deploy.yaml"));

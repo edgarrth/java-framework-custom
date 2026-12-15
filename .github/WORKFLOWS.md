@@ -1,7 +1,7 @@
 # Workflows
 
 Los pipelines usan funciones nativas de GitHub y herramientas estándar: atestaciones de
-artefactos para procedencia y SBOM, CodeQL, revisión de dependencias, secret scanning con push
+artefactos para procedencia y SBOM, CodeQL, Dependabot, secret scanning con push
 protection, ambientes con reglas de protección y release-please. No hay acciones propias; los
 pocos scripts que quedan son pruebas de producto del framework.
 
@@ -32,7 +32,8 @@ workflows (`axiz-workflows-vX.Y.Z`). El contrato completo está en [pipelines](d
 | `java-bases.yaml` | Manual | Construye, escanea con Trivy y publica en GHCR las bases Java 25 (`java-jre` y `java-jdk`, amd64 y arm64) con su manifiesto multiplataforma atestiguado |
 | `demo-nightly.yaml` | Días hábiles | Demo completa en kind con prueba de humo y DAST, e imágenes nativas |
 | `docs.yaml` | Cada pull request; tag `axiz-docs-v*` | Referencia al día, lint y build estricto; publica en Pages con el tag |
-| `security.yaml` | Cada pull request, main y semanal | CodeQL, revisión de dependencias, Trivy sobre las fuentes y reglas Semgrep de Axiz |
+| `security.yaml` | Cada pull request, main y semanal | CodeQL, reglas Semgrep de Axiz, configuración insegura y secretos en las fuentes |
+| `maven-dependency-graph.yaml` | Cambios de Maven en PR y main, o manual en main | Resuelve los tres reactores Maven y publica sus dependencias directas y transitivas en el grafo de GitHub desde main |
 | `images.yaml` | Cambios en las recetas de imágenes, main y semanal | Construye y escanea con Trivy las imágenes de infraestructura local y las bases de ejecución; mantiene el caché de capas en GHCR |
 | `workflows.yaml` | Cada pull request | actionlint y zizmor sobre los workflows |
 | `release-self.yaml` | Cada push a main | release-please del monorepo |
@@ -57,7 +58,8 @@ dependen de terceros corren igual, pero no lo bloquean:
 |---|---|---|
 | Compilación, pruebas, formato, Checkstyle, Error Prone, SpotBugs, JaCoCo | Bloquea | Siempre |
 | Compatibilidad de API (japicmp), con la versión base compilada desde su tag | Bloquea | Siempre |
-| Dependencias nuevas con vulnerabilidades (dependency review), CodeQL, Trivy sobre las fuentes | Bloquea | Siempre |
+| CodeQL, Semgrep, configuración insegura y secretos en las fuentes | Bloquea | Siempre |
+| Vulnerabilidades de librerías en Dependabot | Dependabot abre un PR si encuentra una corrección | Revisión de alertas según la [política de seguridad](SECURITY.md) |
 | PIT (mutation testing) | No se ejecuta | main, tags y verificaciones nocturnas |
 | Ejemplos generados (`samples`, `samples-quality`) | Informa | Publicación con el tag y cada noche |
 | Imágenes de infraestructura (`images.yaml`) | Solo si el PR cambia una receta | main y la ejecución semanal |
@@ -66,9 +68,22 @@ La rama del PR no necesita estar al día con `main` para fusionarse: los checks 
 verificaciones nocturnas detectan una integración rota. Un push nuevo cancela la verificación
 anterior de la misma rama o PR; los tags, que publican, nunca se cancelan.
 
+## Actualizaciones de seguridad de dependencias
+
+En **Settings → Advanced Security**, el repositorio usa **Dependabot alerts** y **Dependabot
+security updates**. Dependabot intenta abrir el PR contra `main` al detectar una alerta con
+corrección disponible. Los PR pasan por los checks y la aprobación habituales.
+
+El workflow de Maven publica en el grafo el árbol resuelto de `axiz-framework`, `axiz-demo` y
+`axiz-tools`. En un PR el workflow valida la resolución. GitHub recibe los snapshots en `main` y
+Dependabot los usa para evaluar las dependencias transitivas. El intervalo de `dependabot.yml`
+pertenece a las actualizaciones rutinarias de versión, deshabilitadas en la entrada de Maven.
+Las plantillas de servicios, librerías y starters incluyen `.github/dependabot.yml`. Cada repositorio
+generado activa las dos opciones de Dependabot en su propia configuración de GitHub.
+
 ## Otros archivos
 
-- `renovate/service.json`: preset de Renovate para los servicios generados.
+- `dependabot.yml`: configuración de los PR de seguridad Maven del monorepo.
 - `gitops/`: plantillas de Argo CD y la política de admisión de Kyverno.
 - `security/`: datos de Trivy y declaraciones VEX revisadas.
 - `scripts/`: sincronización de las recetas de contenedores locales y generación de la receta de

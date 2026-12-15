@@ -5,7 +5,7 @@ Un único repositorio contiene cuatro componentes con versiones independientes y
 | Directorio | Contenido | Versión y tag |
 |---|---|---|
 | `axiz-framework` | Plataforma, capas 1 a 4, motor de generación y plantillas, arquetipos, estándares de código, pruebas de arquitectura | Única para todos sus módulos (`${revision}`); `axiz-framework-vX.Y.Z` |
-| `.github` | Workflows reutilizables, acciones compuestas, presets de Renovate, referencias GitOps | `axiz-workflows-vX.Y.Z`, inmutable |
+| `.github` | Workflows reutilizables, configuración de seguridad y referencias GitOps | `axiz-workflows-vX.Y.Z`, inmutable |
 | `axiz-tools` | `axiz-initializr`, `axiz-cli`, recetas de OpenRewrite | Propia; `axiz-tools-vX.Y.Z` |
 | `axiz-docs` | Este sitio, guías de uso y actualización, dashboards de Grafana | Propia; `axiz-docs-vX.Y.Z` |
 | `axiz-demo` | Servicios demo de todos los arquetipos y su entorno local | Sigue la versión del framework; no se publica |

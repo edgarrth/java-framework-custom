@@ -39,7 +39,7 @@ Las atestaciones las firma Sigstore sin llave con la identidad OIDC del workflow
 (`.github/gitops/policies/verify-images.yaml.template`) admite en los namespaces de los servicios
 solo imágenes de GHCR por digest con esa procedencia (issuer
 `https://token.actions.githubusercontent.com` y el workflow `service-build` de Axiz como firmante).
-Las imágenes base se fijan por tag y digest; Renovate actualiza ambos.
+Las imágenes base se fijan por tag y digest. Al actualizar una base, el PR modifica ambos valores.
 
 ## Configuración y secretos por ambiente
 
