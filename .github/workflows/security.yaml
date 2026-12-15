@@ -89,6 +89,9 @@ jobs:
           persist-credentials: false
       - name: Configuración insegura y secretos en las fuentes
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          # El análisis de los archivos puede reconocer POM. Evita consultar Maven Central.
+          TRIVY_OFFLINE_SCAN: 'true'
         with:
           version: v0.76.2
           scan-type: fs
