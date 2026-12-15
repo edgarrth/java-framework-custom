@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directories:
+      - /axiz-framework
+      - /axiz-framework/platform/axiz-dependencies
+      - /axiz-demo
+      - /axiz-tools
+    # Los PR de seguridad se abren al detectarse una alerta en main.
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: fix

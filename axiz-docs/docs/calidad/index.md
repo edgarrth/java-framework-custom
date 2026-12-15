@@ -24,10 +24,10 @@ las referencian: un servicio no copia archivos de configuración.
 | Integración | Failsafe + Testcontainers + LocalStack; BlockHound en reactivo | obligatorio por starter |
 | Nativo | ejecutable nativo del demo (flujo de pago y escenarios) y de un servicio por arquetipo (arranque con dependencias reales); las pruebas corren en la JVM, ver [Pruebas](../guias/pruebas.md#nativo) | nocturno en verde |
 | SAST | CodeQL (`security-extended`, sobre el código que se distribuye: excluye `src/test`) y las reglas Semgrep de axiz | sin alertas abiertas |
-| Vulnerabilidades | Trivy sobre dependencias (SBOM), filesystem e imagen | bloquea siempre MEDIUM/HIGH/CRITICAL, incluidas dependencias de desarrollo |
+| Vulnerabilidades en librerías | Dependabot sobre el grafo de GitHub, incluidas las dependencias Maven de prueba | alerta y PR si hay corrección aplicable. Las alertas se revisan antes del merge y la publicación |
+| Seguridad de imágenes | Trivy sobre los paquetes de las imágenes de servicio y de infraestructura | bloquea MEDIUM/HIGH/CRITICAL según el alcance del escaneo |
 | SBOM y procedencia | CycloneDX por artefacto; procedencia SLSA y SBOM como atestaciones de GitHub | en cada imagen y artefacto publicado |
 | Secretos | secret scanning de GitHub con push protection y gitleaks en pre-commit (`.pre-commit-config.yaml`) | cero detecciones |
-| Licencias | dependency review con licencias denegadas (AGPL, GPL-3.0, SSPL) | falla el PR |
 | Otros linters | Spectral (OpenAPI, AsyncAPI), actionlint y zizmor (workflows), helm lint y kubeconform, markdownlint (docs) | falla el PR |
 | Documentación | README obligatorio por módulo (enforcer), metadata de propiedades y ejemplos de uso | falla el build si falta el README |
 

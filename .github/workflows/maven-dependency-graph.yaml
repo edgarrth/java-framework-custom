@@ -1,0 +1,123 @@
+name: maven-dependency-graph
+
+on:
+  pull_request:
+    paths: &maven-paths
+      - 'axiz-*/**/pom.xml'
+      - 'axiz-*/.mvn/**'
+      - 'axiz-*/mvnw'
+      - '.github/scripts/maven-dependency-snapshot.py'
+      - '.github/workflows/framework-snapshot.yaml'
+      - '.github/workflows/maven-dependency-graph.yaml'
+  push:
+    branches: [main]
+    paths: *maven-paths
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: maven-dependency-graph-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  framework:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/framework-snapshot.yaml
+    permissions:
+      contents: read
+
+  resolve:
+    needs: framework
+    strategy:
+      fail-fast: false
+      matrix:
+        reactor: [axiz-framework, axiz-demo, axiz-tools]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      REACTOR: ${{ matrix.reactor }}
+      MAVEN_ARGS: >-
+        -Daether.connector.http.retryHandler.count=8
+        -Daether.connector.http.retryHandler.interval=10000
+        -Daether.connector.http.retryHandler.intervalMax=120000
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.framework.outputs.artifact }}
+          path: ${{ runner.temp }}/maven-artifact
+      - name: Instalar los artefactos del framework del mismo commit
+        run: |
+          mkdir -p ~/.m2/repository
+          cp -r "$RUNNER_TEMP/maven-artifact/." ~/.m2/repository/
+      - name: Resolver el árbol efectivo de cada módulo
+        working-directory: ${{ matrix.reactor }}
+        run: |
+          # Consulta el espejo oficial de Maven Central primero y conserva Central como respaldo.
+          cat > "$RUNNER_TEMP/maven-central-settings.xml" <<'EOF'
+          <settings>
+            <profiles>
+              <profile>
+                <id>maven-central-mirror</id>
+                <repositories>
+                  <repository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>maven-central-mirror</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>maven-central-mirror</activeProfile>
+            </activeProfiles>
+          </settings>
+          EOF
+          ./mvnw -B -ntp -Pquality org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree \
+            -gs "$RUNNER_TEMP/maven-central-settings.xml" -DoutputType=json -DoutputFile=target/dependency-tree.json
+      - name: Generar el snapshot de GitHub
+        run: python3 .github/scripts/maven-dependency-snapshot.py "$REACTOR" "$RUNNER_TEMP/$REACTOR.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-graph-${{ matrix.reactor }}
+          path: ${{ runner.temp }}/${{ matrix.reactor }}.json
+          retention-days: 1
+          if-no-files-found: error
+
+  submit:
+    needs: resolve
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dependency-graph-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/snapshots
+      - name: Publicar las dependencias Maven en el grafo de GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for reactor in axiz-framework axiz-demo axiz-tools; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/dependency-graph/snapshots" \
+              --input "$RUNNER_TEMP/snapshots/$reactor.json" --jq '{id, result}'
+          done

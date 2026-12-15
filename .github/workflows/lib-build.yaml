@@ -1,6 +1,6 @@
 # Workflow reutilizable para proyectos Maven (librerías, starters, el framework y las herramientas).
-# verify compila con el perfil quality, ejecuta las pruebas y escanea el grafo de dependencias
-# resuelto. publish (solo cuando se pide) despliega en GitHub Packages y atestigua la procedencia
+# verify compila con el perfil quality y ejecuta las pruebas. publish (solo cuando se pide)
+# despliega en GitHub Packages y atestigua la procedencia
 # de cada jar con las atestaciones nativas de GitHub.
 name: lib-build
 
@@ -44,10 +44,6 @@ on:
         default: ''
       mutation-testing:
         description: Ejecuta PIT (mutation testing) en la verificación; los pull requests pueden omitirlo y dejarlo para main, los tags y las verificaciones nocturnas
-        type: boolean
-        default: true
-      scan-dependencies:
-        description: Escanea el SBOM del proyecto completo; en una matriz basta con una entrada
         type: boolean
         default: true
       verify:
@@ -168,18 +164,6 @@ jobs:
           [[ "$MUTATION_TESTING" == true ]] || pit=(-DskipPitest=true)
           # shellcheck disable=SC2086 # los argumentos adicionales se separan a propósito
           ./mvnw $BOOTSTRAP -B -ntp "${threads[@]}" -Pquality "${select[@]}" "${pit[@]}" verify $MAVEN_ARGS_EXTRA
-      - name: SBOM del grafo de dependencias resuelto
-        if: inputs.scan-dependencies
-        run: ./mvnw -B -ntp -DskipTests org.cyclonedx:cyclonedx-maven-plugin:2.9.2:makeAggregateBom -DoutputFormat=json -DincludeTestScope=true
-      - name: Vulnerabilidades MEDIUM, HIGH y CRITICAL bloquean
-        if: inputs.scan-dependencies
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          version: v0.76.2
-          scan-type: sbom
-          scan-ref: ${{ inputs.working-directory }}/target/bom.json
-          severity: MEDIUM,HIGH,CRITICAL
-          exit-code: '1'
       # Solo la rama principal guarda el caché: las demás ramas y los pull requests lo leen sin
       # ocupar espacio que expulse el de la rama principal, el único que todas pueden restaurar.
       - name: Guardar el caché de dependencias

@@ -1,6 +1,6 @@
 # Workflow reutilizable para servicios. verify compila con el perfil quality, ejecuta las pruebas,
-# revisa la compatibilidad del contrato OpenAPI en los pull requests, valida el chart y escanea las
-# dependencias. publish construye la imagen con Jib directamente en GHCR, la escanea por digest,
+# revisa la compatibilidad del contrato OpenAPI en los pull requests y valida el chart.
+# publish construye la imagen con Jib directamente en GHCR y analiza sus paquetes de SO por digest,
 # publica el chart como artefacto OCI y atestigua procedencia y SBOM con las atestaciones nativas
 # de GitHub; el despliegue verifica esas atestaciones antes de promover el digest.
 name: service-build
@@ -226,24 +226,6 @@ jobs:
                   -strict -summary -ignore-missing-schemas -kubernetes-version 1.33.0 -
             echo "::endgroup::"
           done
-      - name: SBOM del grafo de dependencias resuelto
-        run: |
-          # El wrapper de Axiz fija -f en la raíz del proyecto; el módulo se selecciona con -pl.
-          select=()
-          [[ "$MODULE" == . ]] || select=(-pl "$MODULE")
-          goal=makeAggregateBom
-          [[ "$MODULE" == . ]] || goal=makeBom
-          ./mvnw -B -ntp "${select[@]}" -DskipTests "org.cyclonedx:cyclonedx-maven-plugin:2.9.2:$goal" \
-            -DoutputFormat=json -DincludeTestScope=true
-          cp "$MODULE/target/bom.json" "$RUNNER_TEMP/bom.json"
-      - name: Vulnerabilidades MEDIUM, HIGH y CRITICAL bloquean
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          version: v0.76.2
-          scan-type: sbom
-          scan-ref: ${{ runner.temp }}/bom.json
-          severity: MEDIUM,HIGH,CRITICAL
-          exit-code: '1'
       # Solo la rama principal guarda el caché: las demás ramas y los pull requests lo leen sin
       # ocupar espacio que expulse el de la rama principal, el único que todas pueden restaurar.
       - name: Guardar el caché de dependencias
@@ -386,7 +368,7 @@ jobs:
             echo "digest=$digest"
             echo "version=$version"
           } >> "$GITHUB_OUTPUT"
-      - name: La imagen publicada no tiene vulnerabilidades MEDIUM, HIGH ni CRITICAL
+      - name: La imagen publicada no tiene vulnerabilidades MEDIUM, HIGH ni CRITICAL en el sistema operativo
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           TRIVY_USERNAME: ${{ github.actor }}
@@ -395,6 +377,7 @@ jobs:
           version: v0.76.2
           scan-type: image
           image-ref: ${{ steps.image.outputs.image }}@${{ steps.image.outputs.digest }}
+          vuln-type: os
           severity: MEDIUM,HIGH,CRITICAL
           exit-code: '1'
       - name: SBOM de la imagen

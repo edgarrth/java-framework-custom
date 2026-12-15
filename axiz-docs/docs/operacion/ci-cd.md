@@ -3,16 +3,17 @@
 Los pipelines son **workflows reutilizables** del monorepo `edgarrth/java-framework-custom` que
 cada servicio o librería invoca fijados por el tag inmutable de su release
 (`axiz-workflows-vX.Y.Z`). Se apoyan en funciones nativas de GitHub (atestaciones de artefactos,
-ambientes con reglas de protección, CodeQL, revisión de dependencias, secret scanning) y en
+ambientes con reglas de protección, CodeQL, Dependabot, secret scanning) y en
 herramientas estándar (Maven, Jib, Helm, Trivy, oasdiff); no hay acciones propias.
 
 | Workflow | Disparador | Qué hace |
 |---|---|---|
-| `service-build.yaml` | pull request y push del servicio | `verify -Pquality` (Spotless, Checkstyle, Error Prone con NullAway, SpotBugs con FindSecBugs, ArchUnit, JaCoCo, PIT), compatibilidad del contrato OpenAPI (oasdiff), chart (helm lint y kubeconform por ambiente) y escaneo del SBOM; en `main` y en los tags, imagen con Jib en GHCR, escaneo por digest, chart OCI y atestaciones de procedencia y SBOM |
+| `service-build.yaml` | pull request y push del servicio | `verify -Pquality` (Spotless, Checkstyle, Error Prone con NullAway, SpotBugs con FindSecBugs, ArchUnit, JaCoCo, PIT), compatibilidad del contrato OpenAPI (oasdiff) y chart (helm lint y kubeconform por ambiente). En `main` y en los tags publica la imagen con Jib en GHCR, analiza los paquetes del sistema operativo por digest y atestigua la procedencia y el SBOM |
 | `service-deploy.yaml` | después del build en `main` (dev) o manual | verifica la atestación del digest con `gh attestation verify` y escribe el estado deseado en el repositorio GitOps (ver [Despliegue](despliegue.md)) |
-| `lib-build.yaml` | pull request y push de una librería | `verify -Pquality` y escaneo del SBOM; con un tag, `deploy` a GitHub Packages con procedencia atestiguada de cada jar |
+| `lib-build.yaml` | pull request y push de una librería | `verify -Pquality`. Con un tag ejecuta `deploy` a GitHub Packages con procedencia atestiguada de cada jar |
 | `release.yaml` | push a `main` | release-please: pull request de release con versión y changelog; al fusionarlo, tag y release |
-| Renovate | programado | pull requests de dependencias y del parent de axiz (con la nota de `axiz upgrade`) |
+| Dependabot | cambios de manifiestos en la rama por defecto o avisos nuevos de GitHub | evalúa el grafo y abre PR de seguridad si encuentra una corrección aplicable |
+| `maven-dependency-graph.yaml` | cambios de Maven en el monorepo | valida la resolución en los PR y publica en GitHub las dependencias directas y transitivas de `main` |
 
 El contrato completo de entradas, salidas y permisos está en `.github/docs/pipelines.md`.
 
@@ -33,7 +34,8 @@ y volver atrás reutilizan la misma imagen, sin ejecutar Maven ni Jib.
 
 ## Reglas de seguridad
 
-- Acciones de terceros **fijadas por SHA** con el comentario de su versión; Renovate las mantiene.
+- Acciones de terceros **fijadas por SHA** con el comentario de su versión. Dependabot puede
+  proponer actualizaciones de seguridad para las acciones que GitHub identifica en el grafo.
   Los workflows de Axiz se fijan por el tag de una release inmutable.
 - Permisos mínimos por job: `packages: write`, `id-token: write` y `attestations: write` solo en
   los jobs que publican.
@@ -43,14 +45,15 @@ y volver atrás reutilizan la misma imagen, sin ejecutar Maven ni Jib.
   despliegue no empieza hasta cumplirlas.
 - Toda imagen se publica con su procedencia SLSA y su SBOM como atestaciones de GitHub;
   `service-deploy` y la política de admisión de Kyverno las verifican.
-- Una vulnerabilidad MEDIUM, HIGH o CRITICAL rompe el build. Las excepciones viven en
-  `.trivyignore.yaml` con justificación y fecha de vencimiento, y las revisa el code owner.
+- Dependabot evalúa las vulnerabilidades de librerías. Las alertas se revisan antes del merge y
+  de publicar. El escaneo de imágenes bloquea vulnerabilidades MEDIUM, HIGH o CRITICAL en los
+  paquetes que inspecciona. Las excepciones de Trivy se documentan con justificación y vigencia.
 - El wrapper de Maven verifica la distribución contra el SHA-512 fijado en
   `maven-wrapper.properties` antes de ejecutarla.
 - Un cambio incompatible en el contrato OpenAPI rompe el pull request, salvo que se acepte de forma
   explícita en `src/main/openapi/breaking-changes.txt`, que revisa el code owner.
-- `security.yaml` ejecuta CodeQL, la revisión de dependencias, Trivy y las reglas Semgrep de axiz
-  en cada pull request, en `main` y semanalmente; los resultados quedan en code scanning.
+- `security.yaml` ejecuta CodeQL, Semgrep y los controles de configuración y secretos de Trivy
+  en cada pull request, en `main` y semanalmente. Los resultados quedan en code scanning.
 
 ## Ramas y versiones
 
@@ -70,6 +73,16 @@ publica con ella. `main` publica la imagen con el commit como tag y el chart com
 `<versión del pom>-g<sha>`, así una versión liberada nunca se sobrescribe con código posterior.
 
 ## Configuración del repositorio
+
+Los servicios, librerías y starters generados incluyen `.github/dependabot.yml`. Habilita
+**Dependency graph**, **Dependabot alerts** y **Dependabot security updates** en
+**Settings → Advanced Security** del repositorio. Dependabot abre los PR contra la rama por
+defecto cuando hay una alerta y una corrección aplicable. El intervalo del YAML se reserva
+para actualizaciones rutinarias de versión, desactivadas en la entrada Maven.
+
+El monorepo publica el árbol resuelto de sus tres reactores mediante el workflow del grafo.
+En repositorios generados con un POM en la raíz, la opción **Automatic dependency submission**
+de GitHub permite incorporar las dependencias Maven transitivas que descubre durante el build.
 
 | Tipo | Nombre | Para qué |
 |---|---|---|

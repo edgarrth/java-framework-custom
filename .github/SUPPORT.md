@@ -14,8 +14,8 @@ Política de soporte:
   la siguiente versión menor.
 - Una versión mayor tiene soporte durante doce meses después de publicarse la siguiente versión mayor.
 - El fin del soporte se anuncia en las notas de release y en el sitio de documentación con al menos
-  tres meses de anticipación. Renovate propone las actualizaciones y `axiz upgrade` aplica las
-  convenciones vigentes (`pe.axiz.UpgradeToAxiz`).
+  tres meses de anticipación. Dependabot propone las actualizaciones de seguridad disponibles.
+  `axiz upgrade` aplica las convenciones vigentes (`pe.axiz.UpgradeToAxiz`).
 
 El runtime admitido es el que declara la release: Java 25 y la línea de Spring Boot del BOM. Otras combinaciones no tienen
 soporte.

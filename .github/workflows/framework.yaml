@@ -56,17 +56,16 @@ jobs:
         # en secuencia con PIT en todos los núcleos: sus pruebas de tiempos y de Testcontainers fallan
         # por contención de CPU con módulos en paralelo.
         include:
-          - {group: core, modules: 'platform core', scan: true, threads: 1C, pit: 2}
+          - {group: core, modules: 'platform core', threads: 1C, pit: 2}
           # El test de arquitectura lee target/classes de todos los propietarios de @ConfigurationProperties.
-          - {group: spring, modules: 'spring structures extensions quality/axiz-architecture-tests', scan: false, threads: '', pit: 4}
-          - {group: integrations, modules: 'adapters kits', scan: false, threads: 1C, pit: 2}
-          - {group: codegen, modules: 'codegen', scan: false, threads: 1C, pit: 2}
+          - {group: spring, modules: 'spring structures extensions quality/axiz-architecture-tests', threads: '', pit: 4}
+          - {group: integrations, modules: 'adapters kits', threads: 1C, pit: 2}
+          - {group: codegen, modules: 'codegen', threads: 1C, pit: 2}
           - group: quality
             modules: >-
               quality/axiz-archunit-rules quality/axiz-code-standards
               quality/axiz-store-contract-tests quality/axiz-store-integration-tests
               quality/axiz-test-containers quality/axiz-test-support
-            scan: false
             threads: ''
             pit: 4
     name: build (${{ matrix.group }})
@@ -88,7 +87,6 @@ jobs:
       mutation-testing: ${{ github.event_name != 'pull_request' }}
       maven-args: -Daxiz.it.requireDocker=true -Daxiz.pit.threads=${{ matrix.pit }}
       maven-artifact: ${{ needs.framework.outputs.artifact }}
-      scan-dependencies: ${{ matrix.scan }}
 
   publish:
     if: startsWith(github.ref, 'refs/tags/axiz-framework-v')

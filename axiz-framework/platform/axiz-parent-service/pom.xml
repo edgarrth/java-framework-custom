@@ -25,15 +25,12 @@
     <!-- Imagen de contenedor -->
     <axiz.image.registry>ghcr.io/edgarrth/java-framework-custom</axiz.image.registry>
     <axiz.image.repository>${axiz.image.registry}/${project.artifactId}</axiz.image.repository>
-    <!-- Imágenes base por tag y digest: Renovate fija y actualiza el digest (customManagers del
-         preset de axiz); una imagen de release solo se construye desde una base fijada (service-ci) -->
-    <!-- renovate: datasource=docker depName=ghcr.io/edgarrth/java-framework-custom/java-jre -->
+    <!-- Las bases se fijan por tag y digest. service-build verifica la referencia al publicar. -->
     <axiz.image.base>ghcr.io/edgarrth/java-framework-custom/java-jre:25@sha256:48743769b7166a0cc9d115c030027c01312f66df1f88908883640b57d7695a87</axiz.image.base>
     <!-- BlockHound (servicios reactivos) redefine clases del JDK; se ignora donde la JVM no tiene el flag -->
     <!-- acceso nativo: ver Enable-Native-Access más abajo; las pruebas arrancan los mismos servidores Netty -->
     <axiz.test.argLine>-XX:+IgnoreUnrecognizedVMOptions -XX:+AllowRedefinitionToAddDeleteMethods --enable-native-access=ALL-UNNAMED -Djava.security.egd=file:/dev/./urandom</axiz.test.argLine>
     <!-- imágenes nativas: base glibc sin JVM, sin root -->
-    <!-- renovate: datasource=docker depName=cgr.dev/chainguard/wolfi-base -->
     <axiz.image.native-base>cgr.dev/chainguard/wolfi-base@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709</axiz.image.native-base>
     <jib-native-image-extension.version>0.1.0</jib-native-image-extension.version>
     <axiz.image.tag>${project.version}</axiz.image.tag>

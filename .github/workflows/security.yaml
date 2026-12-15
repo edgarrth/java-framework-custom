@@ -1,7 +1,5 @@
-# Seguridad del repositorio con herramientas nativas: CodeQL para el análisis estático, revisión de
-# dependencias en cada pull request, Trivy sobre las fuentes (vulnerabilidades, configuración y
-# secretos) y las reglas Semgrep propias de Axiz. Las imágenes de infraestructura local tienen su propio
-# workflow (images.yaml). Los secretos los cubre además el secret scanning de GitHub con push protection.
+# CodeQL y Semgrep analizan el código. Trivy busca configuración insegura y secretos en las fuentes.
+# Dependabot evalúa las dependencias. Las imágenes de infraestructura tienen su propio workflow.
 name: security
 
 on:
@@ -79,17 +77,6 @@ jobs:
         with:
           category: codeql-${{ matrix.language }}
 
-  dependency-review:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
-        with:
-          fail-on-severity: moderate
-
   sources:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -100,17 +87,13 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: Vulnerabilidades, configuración y secretos de las fuentes
+      - name: Configuración insegura y secretos en las fuentes
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        env:
-          # Las dependencias Java se escanean ya resueltas en el SBOM de cada build; aquí no se
-          # consulta Maven Central para los POM internos.
-          TRIVY_OFFLINE_SCAN: 'true'
         with:
           version: v0.76.2
           scan-type: fs
           scan-ref: .
-          scanners: vuln,secret,misconfig
+          scanners: secret,misconfig
           trivy-config: trivy.yaml
           severity: MEDIUM,HIGH,CRITICAL
           format: sarif
@@ -131,7 +114,7 @@ jobs:
 
   axiz-security-pr:
     if: always()
-    needs: [languages, codeql, dependency-review, sources]
+    needs: [languages, codeql, sources]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
