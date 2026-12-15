@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.3](https://github.com/edgarrth/java-framework-custom/compare/axiz-docs-v2.0.2...axiz-docs-v2.0.3) (2026-12-15)
+
+
+### Fixes
+
+* activa la autorremediación de dependencias con Dependabot ([#60](https://github.com/edgarrth/java-framework-custom/issues/60)) ([734fd69](https://github.com/edgarrth/java-framework-custom/commit/734fd69f64c32e29533999a9bfd8c311ffb1aa28))
+
 ## [2.0.2](https://github.com/edgarrth/java-framework-custom/compare/axiz-docs-v2.0.1...axiz-docs-v2.0.2) (2026-12-11)
 
 
